@@ -267,6 +267,10 @@ class Parada {
             etiqueta.className = 'p3-etiqueta';
             etiqueta.textContent = poi.commonName;
             etiqueta.hidden = true;
+            // el ave a 5 m mide unos 10 px: el nombre tambien abre la ficha, para no tener que atinarle
+            etiqueta.setAttribute('role', 'button');
+            etiqueta.setAttribute('aria-label', `Ver ficha: ${poi.commonName}`);
+            etiqueta.addEventListener('click', () => abrirFicha(poi));
             document.body.appendChild(etiqueta);
             if (poi.type === 'fauna' && poi.modelUrl) {
                 try {
