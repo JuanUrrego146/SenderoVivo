@@ -10,9 +10,9 @@ grado en el centro de la lente, asi que 10240 x 5120 es su resolucion nativa.
 
 Por parada:
 1. Cosido a 10240 x 5120 con Lanczos (coser.py), guardado en E:/SenderoV2/base10k.
-2. Color natural (color.corregir_suave) y disco del suelo (parche_suelo: mismo casquete ajustado a la
+2. Color natural (color.corregir_suave), enfoque leve de salida (enfoque_salida) y disco del suelo (parche_suelo: mismo casquete ajustado a la
    silueta de quien lleva la camara).
-3. Mosaicos JPEG para Photo Sphere Viewer (EquirectangularTilesAdapter), en <salida>/pNNN/:
+3. Mosaicos JPEG para el visor v2/recorrido3d.js, en <salida>/pNNN/ (v2/panoramas/pNNN):
    base.jpg (2048 x 1024, se carga primero), nivel 0 de 5120 en 4 x 2 mosaicos y nivel 1 de 10240 en
    8 x 4, todos de 1280 x 1280 (n{nivel}_{col}_{fila}.jpg). 41 archivos por parada: Cloudflare Pages
    admite 20.000 por sitio.
@@ -36,6 +36,20 @@ NIVELES = ((5120, 4, 2), (10240, 8, 4))
 CALIDAD = 85
 
 
+def enfoque_salida(im, sigma=0.8, cantidad=0.45, umbral=2):
+    """Enfoque leve de salida, solo en la luminancia (pedido de Juan del 28/11: «un poco la resolucion»).
+    Medido en p042 sobre el letrero, en JPEG 85: la varianza del laplaciano pasa de 1.395 a 2.075 y el
+    peso por parada sube un 8 %. Con sigma 1,0 y cantidad 0,7 (2.519) aparecen halos en las hojas, por eso
+    se queda en el leve. El umbral deja quieto el ruido plano del cielo y la sombra."""
+    import numpy as np
+    lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB)
+    L = lab[..., 0].astype(np.float32)
+    d = L - cv2.GaussianBlur(L, (0, 0), sigma)
+    d = np.where(np.abs(d) < umbral, 0, d - np.sign(d) * umbral)
+    lab[..., 0] = np.clip(L + cantidad * d, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+
 def una(repo, salida, n, archivo, extra):
     os.makedirs(BASE10K, exist_ok=True)
     bp = os.path.join(BASE10K, n + ".jpg")
@@ -44,7 +58,7 @@ def una(repo, salida, n, archivo, extra):
     else:
         im = coser.coser(os.path.join(ORIGEN, archivo), ANCHO, interp=cv2.INTER_LANCZOS4)
         cv2.imwrite(bp, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    im = color.corregir_suave(im)
+    im = enfoque_salida(color.corregir_suave(im))
     sil = cv2.imread(os.path.join(parche_suelo.SILUETA, n + ".png"), cv2.IMREAD_GRAYSCALE)
     rho, el, az = parche_suelo.casquete(sil, extra)
     parche = cv2.imread(os.path.join(repo, "v2/parche/parche.png"), cv2.IMREAD_UNCHANGED)

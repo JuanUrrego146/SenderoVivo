@@ -12,6 +12,7 @@
 
 const CLAVE_MUDO = 'sendero.v2.mudo';
 const VOLUMEN_AMBIENTE = 0.25;
+const VIENTO_PERIODO = 18;           // s del bucle de viento (sonidos/viento-cumbre.mp3 lo trae tres veces)
 
 export class Sonido {
     constructor(fuentes, ambienteUrl) {
@@ -38,6 +39,7 @@ export class Sonido {
             this.fondo = this.ctx.createGain();
             this.fondo.connect(this.maestro);
             this._iniciarAmbiente();
+            if (this.vientoActivo) this.viento(true);
         }
         if (this.ctx.state === 'suspended') await this.ctx.resume();
     }
@@ -61,7 +63,33 @@ export class Sonido {
         this.ambiente = audio;
     }
 
-    // ----- Efectos cortos (los pasos del tramo de prueba) -----
+    // ----- Viento de la Cumbre: un bucle que sube al llegar al claro y baja al salir -----
+    // El MP3 trae el mismo bucle de 18 s tres veces seguidas y se repite solo la copia del medio con un
+    // AudioBufferSourceNode, que empalma a la muestra exacta. Repetir el archivo entero dejaba un clic en
+    // cada vuelta: el MP3 codifica distinto el comienzo y el final y además agrega relleno; la copia del
+    // medio tiene sonido continuo a los dos lados y cualquier tramo de 18 s de ahí empalma limpio.
+    viento(activo) {
+        this.vientoActivo = activo;
+        if (!this.ctx || !this.vientoUrl) return;
+        if (!this.vientoGanancia) {
+            if (!activo) return;
+            this.vientoGanancia = this.ctx.createGain();
+            this.vientoGanancia.gain.value = 0;
+            this.vientoGanancia.connect(this.fondo);
+            fetch(this.vientoUrl).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((buf) => {
+                const fuente = this.ctx.createBufferSource();
+                fuente.buffer = buf;
+                fuente.loop = true;
+                fuente.loopStart = VIENTO_PERIODO;
+                fuente.loopEnd = 2 * VIENTO_PERIODO;
+                fuente.connect(this.vientoGanancia);
+                fuente.start(0, VIENTO_PERIODO);
+            }).catch(() => {});
+        }
+        this.vientoGanancia.gain.setTargetAtTime(activo ? 1.3 : 0, this.ctx.currentTime, 1.2);
+    }
+
+    // ----- Efectos cortos (los pasos) -----
     efecto(url, ganancia = 1) {
         if (!url || this.forzadoMudo || this.mudo || !this.ctx) return;
         const audio = new Audio(url);

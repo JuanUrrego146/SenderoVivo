@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Paso 2 del cosido: tapa a quien lleva la camara con un disco de papel en el suelo y deja los
-panoramas listos para la web.
+Paso 2 del cosido: tapa a quien lleva la camara con un disco de papel en el suelo. Sus funciones
+(casquete, pintar) las usa mosaicos.py, que hace los panoramas que se publican; este script queda para
+revisar el disco en todas las fotos.
 
 El disco es el medallon del estilo D (v2/parche/parche.png) puesto sobre la esfera como un casquete:
 en el visor se ve como un circulo de papel en el piso. No va centrado en el nadir: la persona va
@@ -16,9 +17,9 @@ v2/inventario/ajustes_parche.csv (orden, grados) y se vuelve a correr solo esa f
 Antes del disco, cada panorama pasa por color.py (balance de blancos, velo, contraste local, luces
 y enfoque). El dibujo se pone con su parte de arriba hacia adelante en el camino (rumbo 0).
 
-Salidas: v2/panoramas/escritorio/pNNN.webp (6144, calidad 70), v2/panoramas/celular/pNNN.webp
-(3072, calidad 70), E:/SenderoV2/revisar/pNNN.jpg (2048) y v2/inventario/parche.csv con el casquete
-de cada foto.
+Salidas: E:/SenderoV2/revisar/pNNN.jpg (2048, para revisar a ojo) y v2/inventario/parche.csv con el
+casquete de cada foto. Hasta el 28/11 escribia tambien los panoramas WebP de 6144 y 3072 del primer
+visor, reemplazados por los mosaicos de mosaicos.py.
 
 uso: python parche_suelo.py <repo> [pNNN ...]   (sin lista: todas; con lista: solo esas, rehaciendo)
 """
@@ -111,9 +112,6 @@ def trabajo(t):
     parche = cv2.imread(os.path.join(repo, "v2/parche/parche.png"), cv2.IMREAD_UNCHANGED)
     im = color.corregir(cv2.imread(os.path.join(BASE, n + ".jpg")))
     im, adelante, atras = pintar(im, parche, rho, el, az)
-    cv2.imwrite(os.path.join(repo, "v2/panoramas/escritorio", n + ".webp"), im, [cv2.IMWRITE_WEBP_QUALITY, 70])
-    cv2.imwrite(os.path.join(repo, "v2/panoramas/celular", n + ".webp"),
-                cv2.resize(im, (3072, 1536), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 70])
     cv2.imwrite(os.path.join(REVISAR, n + ".jpg"), cv2.resize(im, (2048, 1024), interpolation=cv2.INTER_AREA),
                 [cv2.IMWRITE_JPEG_QUALITY, 85])
     return dict(orden=int(n[1:]), radio=round(rho, 1), centro_elev=el, centro_rumbo=az, extra=extra,
@@ -123,8 +121,6 @@ def trabajo(t):
 def main():
     repo = sys.argv[1]
     solo = set(sys.argv[2:])
-    for d in ("v2/panoramas/escritorio", "v2/panoramas/celular"):
-        os.makedirs(os.path.join(repo, d), exist_ok=True)
     os.makedirs(REVISAR, exist_ok=True)
     filas = [f for f in csv.DictReader(open(os.path.join(repo, "v2/inventario/eleccion.csv"), encoding="utf-8"))
              if f["estado"] == "elegida"]
