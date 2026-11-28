@@ -39,6 +39,8 @@ const FOV = MOVIL ? 75 : 65;
 // paradas en memoria pasarían de 800 MB de la tarjeta gráfica. Antes el celular se quedaba en 5120, unos
 // 14 px por grado contra los 21 de su pantalla, y se veía blando.
 const COLS = 8, FILAS = 4, SEG = MOVIL ? 24 : 28;
+const FLECHA_DIST = 3.6;     // m por delante, sobre el piso
+const T_SALTO = 650;         // ms del fundido al saltar a un punto de la barra
 const N1_MAX = 16;
 const RUTAS = ['modelUrl', 'previewUrl', 'birdCallUrl', 'narrationUrl', 'transcriptUrl'];
 const desdeRaiz = (u) => (u && !/^(https?:|\/|\.\.\/)/.test(u) ? `../${u}` : u);
@@ -166,6 +168,34 @@ async function leerProfundidad(url) {
     };
 }
 
+// Color al dibujar (Juan, 28/11: «se ve muy apagado el color, los verdes muy apagados»). Se aplica en el
+// sombreador y no en las fotos, para no rehacer ni volver a subir los 4 GB de mosaicos: viveza (sube más la
+// saturación de lo que está apagado que de lo que ya tiene color), un refuerzo propio para lo verde, un verde
+// algo más cálido (menos azul: subido solo, el follaje de estas fotos se iba hacia el turquesa) y un contraste
+// leve alrededor de los medios tonos. Probado en p045, p142 y p006: la saturación media pasa de 63-74 a
+// 109-127 (de 0 a 255). ?color=0 lo apaga para comparar.
+const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.40, verde: 0.25, azul: 0.22, contraste: 1.05, pivote: 0.42 };
+function conGrado(mat) {
+    if (!GRADO) return mat;
+    const f = (x) => x.toFixed(3);
+    mat.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        {
+            vec3 c = gl_FragColor.rgb;
+            float verde = clamp((c.g - max(c.r, c.b)) * 8.0, 0.0, 1.0);
+            c.b *= 1.0 - ${f(GRADO.azul)} * verde;
+            float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+            float k = 1.0 + ${f(GRADO.viveza)} * (1.0 - sat) + ${f(GRADO.verde)} * verde;
+            c = mix(vec3(l), c, k);
+            c = (c - ${f(GRADO.pivote)}) * ${f(GRADO.contraste)} + ${f(GRADO.pivote)};
+            gl_FragColor.rgb = clamp(c, 0.0, 1.0);
+        }`);
+    };
+    mat.customProgramCacheKey = () => 'sendero-grado';
+    return mat;
+}
+
 function recorte(t, cols, rows, c, r) {
     const k = t.clone();
     k.repeat.set(1 / cols, 1 / rows);
@@ -253,7 +283,7 @@ class Parada {
             this.originales.push(base);
             for (let c = 0; c < COLS; c++) for (let r = 0; r < FILAS; r++) {
                 const t0 = recortes[c * FILAS + r];
-                const mat = new THREE.MeshBasicMaterial({ map: t0, side: THREE.DoubleSide });
+                const mat = conGrado(new THREE.MeshBasicMaterial({ map: t0, side: THREE.DoubleSide }));
                 const malla = new THREE.Mesh(geometriaMosaico(prof, c, r), mat);
                 malla.userData.propio = true;
                 this.grupo.add(malla);
@@ -318,6 +348,10 @@ class Parada {
         t.dispose();
     }
 
+    // Flechas sobre el camino (Juan, 28/11: «que las flechas se ubiquen mejor»). Antes iban a 2,4 m, a −38°:
+    // quedaban al borde de abajo de la pantalla, medio tapadas por los botones, y flotaban o se hundían
+    // porque el piso se suponía plano a 1,9 m. Ahora van a 3,6 m (unos −28°, a la vista sobre los botones),
+    // apoyadas en el piso que da la profundidad de la foto en esa dirección, y se dibujan encima de todo.
     flechas() {
         const tex = cargadorTex.load('flecha.svg');
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -326,9 +360,14 @@ class Parada {
         for (const dir of [1, -1]) {
             if ((dir > 0 && !this.siguiente) || (dir < 0 && !this.anterior)) continue;
             const yaw = (this.rumbo + (dir > 0 ? 0 : 180)) * RAD;
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75),
-                new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.92 }));
-            m.position.set(Math.sin(yaw) * 2.4, -ALTURA + 0.03, -Math.cos(yaw) * 2.4);
+            const elev = -Math.atan2(ALTURA, FLECHA_DIST);
+            let punto = dirLocal(yaw, elev).multiplyScalar(this.prof(yaw, elev));
+            // si una mata tapa esa dirección, el punto queda en el aire: se usa el piso supuesto
+            if (punto.y > -ALTURA + 0.6 || punto.y < -ALTURA - 0.8) punto = dirLocal(yaw, elev).multiplyScalar(Math.hypot(FLECHA_DIST, ALTURA));
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
+                new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.9 }));
+            m.position.copy(punto);
+            m.position.y += 0.04;
             m.rotation.set(-Math.PI / 2, 0, -yaw, 'YXZ');
             m.rotation.order = 'YXZ';
             m.rotation.y = -yaw;
@@ -505,8 +544,8 @@ async function json(url) {
 async function iniciar() {
     ajustar();
     if (TACTIL) document.body.classList.add('tactil');
-    const [recorrido, catalogo, paisaje] = await Promise.all([
-        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'),
+    const [recorrido, catalogo, paisaje, datosHitos] = await Promise.all([
+        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'),
     ]);
     const pois = new Map(catalogo.pois.map((p) => {
         const q = { ...p };
@@ -567,6 +606,33 @@ async function iniciar() {
         bGiro.setAttribute('aria-pressed', 'true');
     });
 
+    // ----- barra de puntos del sendero -----
+    const pista = document.querySelector('.v2-hitos-pista');
+    const fraccion = (i) => i / Math.max(1, lista.length - 1);
+    const hitos = datosHitos.hitos.filter((h) => paradas.has(h.parada)).map((h) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'v2-hito';
+        b.style.left = `${fraccion(paradas.get(h.parada).i) * 100}%`;
+        b.setAttribute('aria-label', `Ir a ${h.nombre}`);
+        b.innerHTML = `<i class="fa-solid ${h.icono}" aria-hidden="true"></i><span class="v2-hito-nombre">${h.nombre}</span>`;
+        b.addEventListener('click', (e) => { e.stopPropagation(); saltar(h.parada); });
+        pista.appendChild(b);
+        return { ...h, el: b, i: paradas.get(h.parada).i };
+    });
+    // tocar la barra fuera de un punto lleva a la parada de esa altura del sendero
+    pista.addEventListener('click', (e) => {
+        const r = pista.getBoundingClientRect();
+        const i = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (lista.length - 1));
+        saltar(lista[i].id);
+    });
+    function pintarAvance(p) {
+        const f = fraccion(p.i) * 100;
+        pista.querySelector('.v2-hitos-avance').style.width = `${f}%`;
+        pista.querySelector('.v2-hitos-yo').style.left = `${f}%`;
+        for (const h of hitos) h.el.classList.toggle('pasado', h.i <= p.i);
+    }
+
     // ----- llegar a una parada -----
     let actual = null;
     function cercanas() {
@@ -584,6 +650,7 @@ async function iniciar() {
         actual = p;
         paradaActual = p;
         cuenta.textContent = `Parada ${p.i + 1} de ${paradas.size}`;
+        pintarAvance(p);
         bVolver.disabled = !p.anterior;
         bAvanzar.disabled = !p.siguiente;
         const aqui = puntos.filter((u) => u.nodo === p.id);
@@ -631,7 +698,30 @@ async function iniciar() {
         const { B, dir } = paso;
         paso = null;
         alLlegar(B);
-        if (sostenido === dir) mover(dir);
+        if (dir && sostenido === dir) mover(dir);
+    }
+
+    // Saltar a un punto de la barra: la parada aparece con un fundido, sin caminar, y con la vista hacia
+    // donde sigue el camino ahí.
+    async function saltar(id) {
+        if (paso || !actual || id === actual.id) return;
+        const B = paradas.get(id);
+        if (!B) return;
+        const aviso = document.getElementById('aviso');
+        aviso.textContent = 'Cargando…';
+        try {
+            await B.cargar(puntos, pois);
+        } catch {
+            B.liberar();
+            aviso.textContent = 'No se pudo cargar ese punto. Intenta de nuevo en un momento.';
+            return;
+        }
+        if (paso) return;
+        B.pos.copy(actual.pos);
+        B.off = vista.yaw / RAD - B.rumbo;
+        B.ubicar();
+        paso = { A: actual, B, dir: 0, salto: true, t0: performance.now(), yawIni: vista.yaw, yawFin: vista.yaw };
+        actual.ocultarHtml();
     }
 
     // ----- entrada: arrastrar, rueda, pellizco, teclado y toques -----
@@ -646,6 +736,20 @@ async function iniciar() {
             const [a, b] = [...punteros.values()];
             pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: vista.fov };
         }
+    });
+    // con el mouse encima, la flecha se resalta y el cursor cambia (como en Street View)
+    let resaltada = null;
+    const rayoMouse = new THREE.Raycaster();
+    lienzo3d.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || punteros.size || !actual || paso) return;
+        const r = lienzo3d.getBoundingClientRect();
+        rayoMouse.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camara);
+        const hit = rayoMouse.intersectObjects(actual.dianas || [], false)[0]?.object || null;
+        if (hit === resaltada) return;
+        if (resaltada) { resaltada.scale.setScalar(1); resaltada.material.opacity = 0.9; }
+        resaltada = hit;
+        if (hit) { hit.scale.setScalar(1.15); hit.material.opacity = 1; }
+        lienzo3d.style.cursor = hit ? 'pointer' : '';
     });
     lienzo3d.addEventListener('pointermove', (e) => {
         if (!punteros.has(e.pointerId)) return;
@@ -765,7 +869,19 @@ async function iniciar() {
         }
         polenGeo.attributes.position.needsUpdate = true;
 
-        if (paso) {
+        if (paso?.salto) {
+            const t = Math.min(1, (ahora - paso.t0) / T_SALTO);
+            orientarCamara(paso.A.pos, ahora);
+            polen.position.copy(camara.position);
+            renderer.setRenderTarget(rtA);
+            renderer.render(paso.A.escena, camara);
+            renderer.setRenderTarget(rtB);
+            renderer.render(paso.B.escena, camara);
+            renderer.setRenderTarget(null);
+            mezcla.material.uniforms.t.value = suave(entre(0.1, 0.9, t));
+            renderer.render(escenaMezcla, camOrto);
+            if (t >= 1) terminarPaso();
+        } else if (paso) {
             const t = Math.min(1, (ahora - paso.t0) / T_PASO);
             const e = suave(t);
             // cada foto se dibuja desde una camara que no se aleja mas de MAX_DESPLAZ de su centro: mas lejos,
