@@ -84,3 +84,29 @@ def corregir(im):
     sat = np.where(lila, sat * 0.25, sat)
     hsv[..., 1] = np.clip(sat, 0, 255)
     return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+
+def corregir_suave(im):
+    """Version natural (pedido de Juan del 27/11: la anterior se veia procesada). Balance de blancos,
+    punto negro, contraste local leve (CLAHE 1,2 mezclado al 35 %), hombro en las luces y un enfoque
+    corto solo en bordes reales. Sin filtro bilateral ni subida de sombras."""
+    H, W = im.shape[:2]
+    f = niveles(balance(im))
+    lab = cv2.cvtColor(f.astype(np.uint8), cv2.COLOR_BGR2LAB)
+    L0 = lab[..., 0].astype(np.float32)
+    clahe = cv2.createCLAHE(clipLimit=1.2, tileGridSize=(16, 8))
+    L2 = 0.35 * clahe.apply(lab[..., 0]).astype(np.float32) + 0.65 * L0
+    s = max(1.0 * W / 10240, 0.6)
+    detalle = L2 - cv2.GaussianBlur(L2, (0, 0), s)
+    detalle = np.where(np.abs(detalle) < UMBRAL_ENFOQUE, 0, detalle)
+    L2 = L2 + 0.35 * detalle
+    alto = L2 > 230
+    L2 = np.where(alto, 230 + 17 * (1 - np.exp(-(L2 - 230) / 17)), L2)
+    L2 = np.where(L0 >= 250, np.maximum(L2, L0), L2)
+    lab[..., 0] = np.clip(L2, 0, 255).astype(np.uint8)
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV).astype(np.float32)
+    h, sat, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    sat = np.where((h > 118) & (h < 165) & (v > 140), sat * 0.25, sat * 1.06)
+    hsv[..., 1] = np.clip(sat, 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)

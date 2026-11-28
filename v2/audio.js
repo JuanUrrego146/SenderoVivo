@@ -61,6 +61,16 @@ export class Sonido {
         this.ambiente = audio;
     }
 
+    // ----- Efectos cortos (los pasos del tramo de prueba) -----
+    efecto(url, ganancia = 1) {
+        if (!url || this.forzadoMudo || this.mudo || !this.ctx) return;
+        const audio = new Audio(url);
+        const g = this.ctx.createGain();
+        g.gain.value = ganancia;
+        this.ctx.createMediaElementSource(audio).connect(g).connect(this.maestro);
+        audio.play().catch(() => {});
+    }
+
     // ----- Lo que usa la ficha -----
     async playClip(key, url, { owner = 'global', onEnded = null } = {}) {
         if (!url || this.forzadoMudo) return false;

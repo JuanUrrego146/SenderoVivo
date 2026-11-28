@@ -129,7 +129,7 @@ def ancho_mezcla(alto):
     return (2.0 + 8.0 * np.clip((lat - 10) / 40, 0, 1))[:, None]
 
 
-def coser(ruta, ancho, costura=None, reduccion=1, devolver_lentes=False):
+def coser(ruta, ancho, costura=None, reduccion=1, devolver_lentes=False, interp=cv2.INTER_LINEAR):
     costura = costura or cargar_costura()
     flag = {1: cv2.IMREAD_COLOR, 2: cv2.IMREAD_REDUCED_COLOR_2, 4: cv2.IMREAD_REDUCED_COLOR_4,
             8: cv2.IMREAD_REDUCED_COLOR_8}[reduccion]
@@ -139,8 +139,8 @@ def coser(ruta, ancho, costura=None, reduccion=1, devolver_lentes=False):
     ojos = {"a": im[:, :lado], "b": im[:, lado:2 * lado]}
     g = gravedad(ruta)
     (ax, ay, at, ad), (bx, by, bt, bd) = mapas(ancho, g, costura, escala)
-    A = cv2.remap(ojos["a"], ax, ay, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
-    B = cv2.remap(ojos["b"], bx, by, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
+    A = cv2.remap(ojos["a"], ax, ay, interp, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
+    B = cv2.remap(ojos["b"], bx, by, interp, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
     medio = ancho_mezcla(ancho // 2)
     wa, wb = pesos(at, ad, medio), pesos(bt, bd, medio)
     franja = (wa > 0.05) & (wb > 0.05)
