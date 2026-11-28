@@ -199,6 +199,8 @@
     async function abrir() {
         pantalla = pantalla || document.getElementById('senderos-lista');
         if (!pantalla) return;
+        // Elegir sendero está fuera del recorrido: el audio se detiene mientras se ve.
+        if (typeof pausarAudioAlSalirDelRecorrido === 'function') pausarAudioAlSalirDelRecorrido();
         try {
             datos = datos || await cargarSenderos();
         } catch (error) {
@@ -218,6 +220,11 @@
         if (!pantalla || pantalla.hidden) return;
         pantalla.classList.remove('senderos--visible');
         setTimeout(() => { pantalla.hidden = true; }, 320);
+        // Si se abrió desde dentro del recorrido, al cerrar vuelve el audio.
+        const portada = document.getElementById('trail-lobby');
+        if (portada && portada.classList.contains('lobby-hidden') && typeof reanudarAudioAlVolverAlRecorrido === 'function') {
+            reanudarAudioAlVolverAlRecorrido();
+        }
     }
 
     function entrarAlRecorrido(sendero) {

@@ -1597,6 +1597,32 @@ function detenerAudioEspecie() {
     }
 }
 
+/*
+ * Al salir del recorrido (la portada o Elegir sendero) todo el audio se detiene: el canto o la
+ * narración de la ficha, las fuentes espaciales y el ambiente. Al volver, entra de nuevo si el
+ * visitante no lo silenció.
+ */
+let audioPausadoAlSalir = false;
+
+function pausarAudioAlSalirDelRecorrido() {
+    const ambiente = window.senderoAmbience;
+    if (!ambiente) return;
+    detenerAudioEspecie();
+    if (ambiente.started) {
+        audioPausadoAlSalir = true;
+        ambiente.stop();
+    }
+}
+
+function reanudarAudioAlVolverAlRecorrido() {
+    if (!audioPausadoAlSalir) return;
+    audioPausadoAlSalir = false;
+    const ambiente = window.senderoAmbience;
+    if (ambiente && !ambiente.muted && typeof ambiente.resume === 'function') {
+        ambiente.resume().catch(() => {});
+    }
+}
+
 let estadoRecorridoFicha = null;
 
 function guardarEstadoRecorridoFicha() {
@@ -2170,6 +2196,7 @@ function launchExplorationFromVisit() {
    ========================================================================== */
 
 function openTrailLobby() {
+    pausarAudioAlSalirDelRecorrido();
     closeBottomSheet();
     closeTabPanel();
     closeBiodiversityAlbum();
