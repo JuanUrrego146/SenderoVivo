@@ -9,23 +9,9 @@ function mostrarBoton(button, visible) {
     else button.style.setProperty('display', 'none', 'important');
 }
 
-// Pendientes del catálogo: la misma regla que src/ui/shell.js (textoVisible/datoVisible).
-const PENDIENTE_POI = /\[|\bpor (completar|verificar|confirmar|identificar|definir)\b/i;
-
-function textoVisible(texto) {
-    if (typeof texto !== 'string') return '';
-    return texto
-        .replace(/\s*[·:]?\s*\[[^\]]*\]/g, '')
-        .replace(/\s+([.,;:])/g, '$1')
-        .replace(/\s{2,}/g, ' ')
-        .replace(/^[\s·:.,;]+|[\s·:,;]+$/g, '')
-        .trim();
-}
-
-function datoVisible(texto) {
-    if (typeof texto !== 'string' || PENDIENTE_POI.test(texto)) return '';
-    return texto.trim();
-}
+// Los campos pendientes del catálogo ([por completar], [por verificar: …]) no se le muestran al visitante:
+// el único filtro es campoVisible de src/ui/shell.js, que se pide a globalThis cuando se abre la ficha.
+const campoVisible = (valor) => (typeof globalThis.campoVisible === 'function' ? globalThis.campoVisible(valor) : '');
 
 export class PoiCardView {
     constructor(app, audioController = null) {
@@ -69,17 +55,17 @@ export class PoiCardView {
         const card = document.createElement('div');
         card.className = 'sv-poi-card pointer-events-auto';
 
-        // Las anotaciones del catálogo ([por completar], [por verificar: …]) no se le
-        // muestran al visitante: misma regla que textoVisible/datoVisible en src/ui/shell.js.
-        const commonName = textoVisible(poi?.commonName || poi?.name) || 'Especie nativa';
-        const scientificName = textoVisible(poi?.scientificName || poi?.scientific) || 'Biodiversidad altoandina';
+        // Un campo pendiente no se pinta, ni su rótulo, y no se rellena con un texto inventado.
+        const commonName = campoVisible(poi?.commonName || poi?.name) || 'Punto de interés';
+        const scientificName = campoVisible(poi?.scientificName || poi?.scientific);
+        const tieneModelo = Boolean(poi?.modelUrl);
         // Sin respaldo inventado: si el POI no trae altitud, no se muestra ninguna. La ficha
         // patrimonial tampoco la lleva nunca (RF-030).
-        const altitude = datoVisible(poi?.altitudeRange || poi?.altitude);
+        const altitude = campoVisible(poi?.altitudeRange || poi?.altitude);
         const showAltitude = poi?.type !== 'patrimonio' && Boolean(altitude);
-        const description = textoVisible(poi?.fullDesc) || textoVisible(poi?.shortDesc) || textoVisible(poi?.desc) || 'Especie representativa de los ecosistemas de alta montaña en los Cerros Orientales de Bogotá.';
+        const description = campoVisible(poi?.fullDesc) || campoVisible(poi?.shortDesc) || campoVisible(poi?.desc);
         // Procedencia y licencia del canto: línea de créditos bajo el botón, no en la descripción.
-        const credito = textoVisible(poi?.audioCredit);
+        const credito = campoVisible(poi?.audioCredit);
 
         card.innerHTML = `
             <button
@@ -92,8 +78,8 @@ export class PoiCardView {
                 <i class="fa-solid fa-xmark"></i>
             </button>
 
-            <!-- VISOR 3D -->
-            <div
+            <!-- VISOR 3D: solo si el punto tiene modelo -->
+            ${tieneModelo ? `<div
                 id="poi-model"
                 style="
                     width: 100%;
@@ -124,11 +110,12 @@ export class PoiCardView {
                     <i class="fa-solid fa-cube fa-spin"></i>
                     <span>Cargando modelo 3D...</span>
                 </div>
-            </div>
+            </div>` : ''}
 
             <!-- ENCABEZADO Y TAXONOMÍA -->
             <div style="text-align: center; margin-bottom: 20px;">
-                <span
+                ${tieneModelo ? `<span
+                    id="poi-model-etiqueta"
                     style="
                         display: inline-flex;
                         align-items: center;
@@ -142,7 +129,7 @@ export class PoiCardView {
                     "
                 >
                     <i class="fa-solid fa-cube"></i> Modelo 3D Interactivo
-                </span>
+                </span>` : ''}
                 <h2
                     id="poi-card-title"
                     style="
@@ -156,7 +143,7 @@ export class PoiCardView {
                 >
                     ${commonName}
                 </h2>
-                <p
+                ${scientificName ? `<p
                     style="
                         margin: 4px 0 0 0;
                         color: var(--sv-primary);
@@ -166,7 +153,7 @@ export class PoiCardView {
                     "
                 >
                     ${scientificName}
-                </p>
+                </p>` : ''}
             </div>
 
             <!-- DATOS TÉCNICOS DE HÁBITAT (LIMPIOS SIN RECUADRO DE BOTÓN) -->
@@ -195,7 +182,7 @@ export class PoiCardView {
             </div>
 
             <!-- DESCRIPCIÓN ECOLÓGICA -->
-            <p
+            ${description ? `<p
                 style="
                     font-size: 13px;
                     line-height: 1.6;
@@ -204,7 +191,7 @@ export class PoiCardView {
                 "
             >
                 ${description}
-            </p>
+            </p>` : ''}
 
             <!-- CONTROLES DE AUDIO BIOFÓNICO -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -278,11 +265,8 @@ export class PoiCardView {
         const loading = card.querySelector('#poi-model-loading');
         const modelUrl = poi?.modelUrl;
 
-        // Sin modelo en el catálogo no se presta el de otra especie.
-        if (!modelUrl) {
-            this._showModelUnavailable(card);
-            return;
-        }
+        // Sin modelo en el catálogo no se presta el de otra especie, ni se dibuja el visor.
+        if (!modelUrl || !container) return;
 
         try {
             // RF-029: el clip de reposo viene del catálogo. Un texto entre
@@ -303,21 +287,9 @@ export class PoiCardView {
     }
 
     _showModelUnavailable(card) {
-        const container = card.querySelector('#poi-model');
-        if (!container) return;
-
-        // Se reutiliza el aviso de carga; si el visor montó algo a medias, se retira.
-        let message = container.querySelector('#poi-model-loading');
-        if (!message) {
-            message = document.createElement('div');
-            message.id = 'poi-model-loading';
-            message.style.cssText = 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600;';
-        }
-        message.style.padding = '16px';
-        message.style.textAlign = 'center';
-        message.style.color = 'var(--sv-text-muted)';
-        message.innerHTML = '<i class="fa-solid fa-cube"></i><span>Este modelo 3D aún no está disponible.</span>';
-        container.replaceChildren(message);
+        // Si el modelo no carga, el visor y su rótulo se quitan: no queda una caja vacía.
+        card.querySelector('#poi-model')?.remove();
+        card.querySelector('#poi-model-etiqueta')?.remove();
     }
 
     _setupAudio(card, poi) {

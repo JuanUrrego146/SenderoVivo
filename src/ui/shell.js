@@ -47,40 +47,21 @@ function textoVisible(texto) {
         .trim();
 }
 
-// Dato corto (altitud, consejos, conservación): si está pendiente, no se muestra.
-function datoVisible(texto) {
-    if (typeof texto !== 'string' || PENDIENTE_POI.test(texto)) return '';
-    return texto.trim();
+/**
+ * El único filtro de los campos de config/pois.json que se pintan (ficha, álbum y tarjetas, incluida
+ * la de la escena en src/views/PoiCardView.js, que lo pide a globalThis): devuelve '' si el valor no
+ * es texto, si es un pendiente o si no queda nada después de textoVisible. Un rótulo cuyo campo queda
+ * en '' no se pinta, ni su contenedor, y no se rellena con un texto inventado.
+ */
+function campoVisible(valor) {
+    if (typeof valor !== 'string' || PENDIENTE_POI.test(valor)) return '';
+    return textoVisible(valor);
 }
+globalThis.campoVisible = campoVisible;
 
 /**
  * Traduce una entrada del contrato a la forma que utiliza este cascarón.
  */
-function limpiarNombreComun(name) {
-    if (!name || name.includes('[por')) return 'Punto de interés';
-    return name.replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarTipoLabel(label) {
-    if (!label || label.includes('[por')) return 'Patrimonio histórico';
-    return label.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarNombreCientifico(scientific) {
-    if (!scientific || scientific.includes('[por')) return 'Especie altoandina';
-    return scientific.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarAltitud(alt) {
-    if (!alt || alt.includes('[por')) return '';
-    return alt;
-}
-
-function limpiarCuriosidad(curiosity) {
-    if (!curiosity || curiosity.includes('[por')) return '';
-    return curiosity;
-}
-
 function desdeContrato(poi) {
     let cat = poi.category || poi.type || 'patrimonio';
     if (cat === 'curiosidades') {
@@ -94,23 +75,23 @@ function desdeContrato(poi) {
 
     return {
         id: poi.id,
-        name: limpiarNombreComun(poi.commonName),
-        scientific: limpiarNombreCientifico(poi.scientificName),
+        name: campoVisible(poi.commonName) || 'Punto de interés',
+        scientific: campoVisible(poi.scientificName),
         category: cat,
         icon: poi.icon || (cat === 'fauna' ? 'fa-dove' : (cat === 'flora' ? 'fa-seedling' : 'fa-landmark')),
 
         color: catColor,
 
-        typeLabel: limpiarTipoLabel(poi.typeLabel),
-        shortDesc: textoVisible(poi.shortDesc),
-        fullDesc: textoVisible(poi.fullDesc),
+        typeLabel: campoVisible(poi.typeLabel),
+        shortDesc: campoVisible(poi.shortDesc),
+        fullDesc: campoVisible(poi.fullDesc),
         // Una conservación pendiente no se muestra: nada de un «✓ Por verificar».
-        conservation: datoVisible(poi.conservation),
-        curiosity: datoVisible(limpiarCuriosidad(poi.curiosity)),
+        conservation: campoVisible(poi.conservation),
+        curiosity: campoVisible(poi.curiosity),
         // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
-        altitudeRange: cat === 'patrimonio' ? '' : datoVisible(limpiarAltitud(poi.altitudeRange)),
-        sightingTips: datoVisible(poi.sightingTips),
-        fieldIdTips: datoVisible(poi.fieldIdTips),
+        altitudeRange: cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange),
+        sightingTips: campoVisible(poi.sightingTips),
+        fieldIdTips: campoVisible(poi.fieldIdTips),
 
         discovered: false,
 
@@ -129,7 +110,7 @@ function desdeContrato(poi) {
         narrationUrl: poi.narrationUrl || '',
         birdCallUrl: poi.birdCallUrl || '',
         // Procedencia y licencia del canto: va como línea de créditos bajo el botón, no en la descripción.
-        audioCredit: textoVisible(poi.audioCredit)
+        audioCredit: campoVisible(poi.audioCredit)
     };
 }
 
@@ -268,7 +249,7 @@ function construirHotspots() {
             'left:0; top:0; display:none; will-change:transform;';
 
         // Lo que dice el dato (typeLabel, el mismo de la ficha); sin él, solo el nombre de la categoría.
-        const categoryTag = textoVisible(item.typeLabel)
+        const categoryTag = campoVisible(item.typeLabel)
             || ({ fauna: 'Fauna', flora: 'Flora' }[item.category] || 'Patrimonio');
 
         el.innerHTML = `
@@ -292,7 +273,7 @@ function construirHotspots() {
                         ${item.modelUrl ? `<span class="poi-3d-tag"><i class="fa-solid fa-cube text-[8px]"></i> 3D</span>` : ''}
                     </div>
                     <div class="poi-specimen-name">${item.name}</div>
-                    <div class="poi-scientific-name">${item.scientific}</div>
+                    ${item.scientific ? `<div class="poi-scientific-name">${item.scientific}</div>` : ''}
                     <div class="poi-cta-hint">
                         <span>${item.category === 'patrimonio' ? 'Ver ficha' : 'Explorar espécimen'}</span>
                         <i class="fa-solid fa-chevron-right text-[8px]"></i>
@@ -791,14 +772,14 @@ function selectHotspot(id) {
 
                 <!-- Metadatos de categoría y altitud: LIMPIOS SIN RECUADROS NI PILLS DE BOTÓN -->
                 <div class="flex items-center gap-2 flex-wrap mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--sv-primary);">
+                    ${item.typeLabel ? `<span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--sv-primary);">
                         <i class="fa-solid ${item.icon || 'fa-seedling'} text-xs"></i>
                         ${item.typeLabel}
-                    </span>
+                    </span>` : ''}
 
                     ${item.altitudeRange ? `
                         <span class="text-xs font-medium flex items-center gap-1.5" style="color: var(--sv-text-dim);">
-                            <span class="opacity-40">·</span>
+                            ${item.typeLabel ? '<span class="opacity-40">·</span>' : ''}
                             <i class="fa-solid fa-mountain text-[10px]"></i>
                             ${item.altitudeRange}
                         </span>
@@ -809,9 +790,9 @@ function selectHotspot(id) {
                     ${item.name}
                 </h3>
 
-                <p class="text-xs italic font-mono" style="color: var(--sv-primary);">
+                ${item.scientific ? `<p class="text-xs italic font-mono" style="color: var(--sv-primary);">
                     ${item.scientific}
-                </p>
+                </p>` : ''}
 
             </div>
 
@@ -1269,17 +1250,17 @@ function switchTab(tab) {
                         ${medallonHTML(item, 'w-11 h-11')}
 
                         <div class="flex-1 min-w-0 pr-3">
-                            <div class="mb-1">
+                            ${item.typeLabel ? `<div class="mb-1">
                                 <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
                                     ${item.typeLabel}
                                 </span>
-                            </div>
+                            </div>` : ''}
                             <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
                                 ${item.name}
                             </h4>
-                            <p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                            ${(item.scientific || item.typeLabel) ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
                                 ${item.scientific || item.typeLabel}
-                            </p>
+                            </p>` : ''}
                         </div>
 
                         <div class="bitacora-status-inline ${item.discovered ? 'is-registered' : ''}">
@@ -1328,19 +1309,19 @@ function renderCatalogCards(category = 'all') {
                 ${medallonHTML(item, 'w-11 h-11')}
 
                 <div class="flex-1 min-w-0">
-                    <div class="mb-1">
+                    ${item.typeLabel ? `<div class="mb-1">
                         <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
                             ${item.typeLabel}
                         </span>
-                    </div>
+                    </div>` : ''}
 
                     <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
                         ${item.name}
                     </h4>
 
-                    <p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                    ${item.scientific ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
                         ${item.scientific}
-                    </p>
+                    </p>` : ''}
                 </div>
             </div>
         `;
@@ -1866,7 +1847,7 @@ function createAlbumCardHTML(item, idx) {
             <!-- Identificación y taxonomía de la especie -->
             <div class="album-species-names">
                 <h4 class="album-species-common">${item.name}</h4>
-                <p class="album-species-scientific">${item.scientific || 'Especie nativa de los Cerros'}</p>
+                ${item.scientific ? `<p class="album-species-scientific">${item.scientific}</p>` : ''}
                 <div class="album-species-meta-row">
                     ${item.altitudeRange ? `
                         <span class="album-meta-pill">
@@ -1882,9 +1863,9 @@ function createAlbumCardHTML(item, idx) {
             </div>
 
             <!-- Descripción y curiosidad botánica/faunística -->
-            <p class="album-species-body">
-                ${item.shortDesc || item.fullDesc || item.curiosity || (item.category === 'patrimonio' ? 'Punto del patrimonio del sendero.' : 'Especie representativa de los Cerros Orientales de Bogotá.')}
-            </p>
+            ${(item.shortDesc || item.fullDesc || item.curiosity) ? `<p class="album-species-body">
+                ${item.shortDesc || item.fullDesc || item.curiosity}
+            </p>` : ''}
 
             <!-- Acciones interactivas de la tarjeta -->
             <div class="album-species-footer">
