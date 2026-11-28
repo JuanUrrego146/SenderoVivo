@@ -1,17 +1,8 @@
 {
-    "nota": "Correcciones de la versión 2 a los textos de config/pois.json (28/11). La versión 1 no se toca: estas descripciones reemplazan solo en /v2/ las que traían notas internas del equipo (el estado de verificación del catálogo, el código ART-06, cómo se modeló o se pintó, para qué sirve en la reconstrucción). Cada texto conserva solo lo que ya decía el catálogo sobre la especie o el objeto y sobre su canto.",
+    "nota": "Correcciones de la versión 2 a los textos de config/pois.json (28/11), solo para el pino, la banca vieja y la silla rota, que traían notas internas del equipo. Son la fuente para corregirlos en config/pois.json de la versión 1; cuando esa corrección esté en develop, este archivo se borra y la versión 2 lee el catálogo tal cual.",
     "fichas": {
-        "poi-colibri-chillon": {
-            "fullDesc": "Colibrí de verde iridiscente con parche azul violeta en la garganta. Vive entre 1.700 y 3.500 msnm. Registrado en el propio sendero: eBird lo reporta en el punto Club La Aguadora / Sendero Santa Ana. Canto grabado por Henrry en El Carmen, Trujillo (Venezuela) y publicado en iNaturalist (observación 413336398) con licencia CC BY 4.0."
-        },
-        "poi-golondrina-plomiza": {
-            "fullDesc": "Golondrina de dorso negro azulado y vientre gris humo que vuela bajo sobre el camino. En el sendero, eBird registra dos golondrinas: la ventriparda (Orochelidon murina) y la albiazul (Pygochelidon cyanoleuca). Canto grabado por Juan M. Atencio en Villa General Mitre, Buenos Aires (Argentina) y publicado en iNaturalist (observación 394727684) con licencia CC BY-NC 4.0."
-        },
         "poi-pino": {
             "fullDesc": "No es nativo, y aun así es el rasgo que da identidad al recorrido: el circuito se llama Bosque de Pinos por él. El Acueducto lo cita junto al eucalipto, el urapán y la acacia entre la vegetación introducida del sendero."
-        },
-        "poi-atlapetes-nuquipalido": {
-            "fullDesc": "Atlapetes de los bordes de bosque altoandino y de los matorrales de subpáramo de los Andes. En los cerros orientales de Bogotá tiene los lados de la cabeza negros, el dorso gris pizarra y las partes inferiores amarillas."
         },
         "poi-banca-vieja": {
             "fullDesc": "Banca de madera con techo: un asiento largo sobre patas gruesas, dos columnas laterales y un techo inclinado."
