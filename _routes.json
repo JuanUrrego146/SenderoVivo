@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "include": [
+    "/plan", "/plan/*",
+    "/docs", "/docs/*",
+    "/scripts", "/scripts/*",
+    "/design", "/design/*",
+    "/identidad_docs", "/identidad_docs/*",
+    "/functions", "/functions/*",
+    "/CONTEXTO-EQUIPO.md", "/CONTEXTO-EQUIPO",
+    "/README.md", "/README",
+    "/tailwind.config.js", "/tailwind.in.css",
+    "/.gitignore", "/_routes.json", "/_headers"
+  ],
+  "exclude": []
+}
