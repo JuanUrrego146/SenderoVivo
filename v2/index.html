@@ -21,6 +21,8 @@
         .p3-etiqueta { position: fixed; left: 0; top: 0; transform: translate(-50%, -140%); z-index: 5; pointer-events: auto; cursor: pointer;
             font: 600 13px/1 var(--v2-letra); color: var(--v2-tinta); background: var(--v2-panel); border: var(--v2-borde);
             border-radius: 999px; padding: 5px 10px; box-shadow: var(--v2-sombra); white-space: nowrap; }
+        /* .v2-ave tiene display: grid, que le gana al atributo hidden: los marcadores escondidos salían en la esquina */
+        .p3-marca[hidden], .p3-etiqueta[hidden] { display: none !important; }
         #giro { display: none; }
         body.tactil #giro { display: inline-flex; }
         #fps { position: fixed; right: 10px; bottom: 80px; z-index: 30; font: 12px monospace; color: #fff; background: rgba(0,0,0,.5); padding: 4px 6px; border-radius: 6px; display: none; }

@@ -34,14 +34,17 @@ const ZMIN = 0.8, ZMAX = 60;
 const T_PASO = 720 * (PARAM.has('lento') ? 8 : 1);   // ms de un paso (?lento=1 para revisarlo)
 const FOV = MOVIL ? 75 : 65;
 // La malla va siempre en la retícula del nivel nativo, 8 x 4 mosaicos de 1280 px (10240 x 5120). En el
-// computador se cargan los 32 enseguida. En el celular se cargan los 8 de 5120 (cada uno cubre 2 x 2 de la
-// malla) y los de 10240 solo donde se mira en la parada actual, hasta N1_MAX a la vez: los 32 de las tres
-// paradas en memoria pasarían de 800 MB de la tarjeta gráfica. Antes el celular se quedaba en 5120, unos
-// 14 px por grado contra los 21 de su pantalla, y se veía blando.
+// computador se cargan los 32 enseguida y quedan en memoria la parada actual, la anterior y la siguiente.
+// Perfil de celular (28/11: en un iPhone con Safari la pantalla quedó negra y la página se cayó varias veces,
+// el límite de memoria de WebKit): solo la parada actual y la siguiente en el sentido de la marcha; la
+// siguiente con la base de 2048 nada más; la actual con los 8 mosaicos de 5120 (cada uno cubre 2 x 2 de la
+// malla) y los de 10240 solo donde se mira, hasta N1_MAX. Medido en Chrome con el perfil de celular, la
+// memoria de texturas bajó de 625 MB (357 en la tarjeta gráfica y 268 de imágenes decodificadas que
+// seguían abiertas) a la que da senderoV2.memoria(); las imágenes se cierran apenas se suben.
 const COLS = 8, FILAS = 4, SEG = MOVIL ? 24 : 28;
 const FLECHA_DIST = 3.6;     // m por delante, sobre el piso
 const T_SALTO = 650;         // ms del fundido al saltar a un punto de la barra
-const N1_MAX = 16;
+const N1_MAX = MOVIL ? 8 : 32;
 const RUTAS = ['modelUrl', 'previewUrl', 'birdCallUrl', 'narrationUrl', 'transcriptUrl'];
 const desdeRaiz = (u) => (u && !/^(https?:|\/|\.\.\/)/.test(u) ? `../${u}` : u);
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -127,9 +130,15 @@ function textura(url, preparar = null) {
         t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
         t.needsUpdate = true;
         if (preparar) preparar(t);
-        if (!bucleActivo) { renderer.initTexture(t); return t; }
+        if (!bucleActivo) { subir(t); return t; }
         return new Promise((listo) => colaSubida.push({ t, listo }));
     });
+}
+// Sube la textura y cierra la imagen decodificada: ya está en la tarjeta gráfica y no se vuelve a subir
+// (los recortes se hacen antes). Abiertas, las imágenes ocupaban otro tanto de memoria en el celular.
+function subir(t) {
+    renderer.initTexture(t);
+    if (typeof t.image?.close === 'function') t.image.close();
 }
 
 // Distancia minima segun la elevacion. Sobre el equirectangular el modelo da muy cerca la zona del cenit
@@ -171,10 +180,12 @@ async function leerProfundidad(url) {
 // Color al dibujar (Juan, 28/11: «se ve muy apagado el color, los verdes muy apagados»). Se aplica en el
 // sombreador y no en las fotos, para no rehacer ni volver a subir los 4 GB de mosaicos: viveza (sube más la
 // saturación de lo que está apagado que de lo que ya tiene color), un refuerzo propio para lo verde, un verde
-// algo más cálido (menos azul: subido solo, el follaje de estas fotos se iba hacia el turquesa) y un contraste
-// leve alrededor de los medios tonos. Probado en p045, p142 y p006: la saturación media pasa de 63-74 a
-// 109-127 (de 0 a 255). ?color=0 lo apaga para comparar.
-const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.40, verde: 0.25, azul: 0.22, contraste: 1.05, pivote: 0.42 };
+// algo más cálido (menos azul: subido solo, el follaje de estas fotos se iba hacia el turquesa) y los medios
+// tonos un poco más claros (gama 0,92). La primera versión, que Juan vio sobresaturada y oscura en el
+// iPhone, subía la saturación media de las panorámicas p045, p142 y p006 de 58, 53 y 49 a 91, 79 y 76 y
+// oscurecía las sombras con contraste; esta la deja en 73, 64 y 59, a mitad de camino, y la luminancia
+// media sube de 61,8, 61,0 y 54,6 a 63,6, 62,8 y 56,3 (L de 0 a 100). ?color=0 lo apaga para comparar.
+const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.28, verde: 0.16, azul: 0.14, contraste: 1.0, pivote: 0.42, gama: 0.92 };
 function conGrado(mat) {
     if (!GRADO) return mat;
     const f = (x) => x.toFixed(3);
@@ -189,7 +200,7 @@ function conGrado(mat) {
             float k = 1.0 + ${f(GRADO.viveza)} * (1.0 - sat) + ${f(GRADO.verde)} * verde;
             c = mix(vec3(l), c, k);
             c = (c - ${f(GRADO.pivote)}) * ${f(GRADO.contraste)} + ${f(GRADO.pivote)};
-            gl_FragColor.rgb = clamp(c, 0.0, 1.0);
+            gl_FragColor.rgb = pow(clamp(c, 0.0, 1.0), vec3(${f(GRADO.gama)}));
         }`);
     };
     mat.customProgramCacheKey = () => 'sendero-grado';
@@ -256,7 +267,9 @@ class Parada {
         this.marcas = [];
         this.listo = null;
         this.mosaicos = [];
-        this.originales = [];    // texturas subidas de las que salen los recortes; se sueltan al liberar
+        this.originales = [];    // la base subida, de la que salen los recortes; se suelta al liberar
+        this.n0 = [];            // celular: los mosaicos de 5120 subidos de la parada actual
+        this.conN0 = false;
         this.n1Cuenta = 0;
         this.gen = 0;            // cambia al liberar: lo que llegue tarde de una carga anterior se descarta
         this.dir = `panoramas/${this.id}/`;
@@ -301,27 +314,47 @@ class Parada {
                         this.ponerMapa(m);
                     }).catch(() => {});
                 }
-            } else {
-                // celular: los 8 de 5120 recortados en 2 x 2; el nativo lo pide actualizarDetalle()
-                for (let c0 = 0; c0 < COLS / 2; c0++) for (let r0 = 0; r0 < FILAS / 2; r0++) {
-                    const cortes = [];
-                    textura(`${dir}n0_${c0}_${r0}.jpg`, (t) => {
-                        for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
-                    }).then((tt) => {
-                        if (!vigente()) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
-                        this.originales.push(tt);
-                        for (const [sc, sr, k] of cortes) {
-                            const m = this.mosaico(c0 * 2 + sc, r0 * 2 + sr);
-                            m.t0n = k;
-                            this.ponerMapa(m);
-                        }
-                    }).catch(() => {});
-                }
             }
             this.flechas();
             await this.poblar(puntos, pois);
         })();
         return this.listo;
+    }
+
+    // Celular: los 8 mosaicos de 5120 solo en la parada actual; el nativo lo pide actualizarDetalle().
+    detalle() {
+        if (!MOVIL || !this.listo || this.conN0) return;
+        this.conN0 = true;
+        const gen = this.gen, dir = this.dir;
+        this.listo.then(() => {
+            if (gen !== this.gen || !this.conN0) return;
+            for (let c0 = 0; c0 < COLS / 2; c0++) for (let r0 = 0; r0 < FILAS / 2; r0++) {
+                const cortes = [];
+                textura(`${dir}n0_${c0}_${r0}.jpg`, (t) => {
+                    for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
+                }).then((tt) => {
+                    if (gen !== this.gen || !this.conN0 || !this.listo) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
+                    this.n0.push(tt);
+                    for (const [sc, sr, k] of cortes) {
+                        const m = this.mosaico(c0 * 2 + sc, r0 * 2 + sr);
+                        m.t0n = k;
+                        this.ponerMapa(m);
+                    }
+                }).catch(() => {});
+            }
+        }).catch(() => {});
+    }
+
+    // Celular: al dejar de ser la actual vuelve a la base sola.
+    soltarDetalle() {
+        if (!MOVIL || !this.conN0) return;
+        this.conN0 = false;
+        for (const m of this.mosaicos) {
+            this.soltarN1(m);
+            if (m.t0n) { const k = m.t0n; m.t0n = null; this.ponerMapa(m); k.dispose(); }
+        }
+        for (const t of this.n0) t.dispose();
+        this.n0 = [];
     }
 
     pedirN1(m) {
@@ -361,9 +394,10 @@ class Parada {
             if ((dir > 0 && !this.siguiente) || (dir < 0 && !this.anterior)) continue;
             const yaw = (this.rumbo + (dir > 0 ? 0 : 180)) * RAD;
             const elev = -Math.atan2(ALTURA, FLECHA_DIST);
-            let punto = dirLocal(yaw, elev).multiplyScalar(this.prof(yaw, elev));
-            // si una mata tapa esa dirección, el punto queda en el aire: se usa el piso supuesto
-            if (punto.y > -ALTURA + 0.6 || punto.y < -ALTURA - 0.8) punto = dirLocal(yaw, elev).multiplyScalar(Math.hypot(FLECHA_DIST, ALTURA));
+            const punto = dirLocal(yaw, elev).multiplyScalar(this.prof(yaw, elev));
+            // sin piso confiable en esa dirección (una mata tapa, o la profundidad no da) no se dibuja: los
+            // botones de abajo siguen sirviendo para avanzar
+            if (!Number.isFinite(punto.y) || punto.y > -ALTURA + 0.6 || punto.y < -ALTURA - 0.8) continue;
             const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
                 new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.9 }));
             m.position.copy(punto);
@@ -458,6 +492,9 @@ class Parada {
         });
         for (const m of this.mosaicos) { m.t0.dispose(); m.t0n?.dispose(); m.t1?.dispose(); }
         for (const t of this.originales) t.dispose();
+        for (const t of this.n0) t.dispose();
+        this.n0 = [];
+        this.conN0 = false;
         this.flechaTex?.dispose();
         this.gen++;
         this.listo = null;
@@ -657,20 +694,24 @@ async function iniciar() {
         document.getElementById('aviso').textContent = aqui.length ? `Para ver aquí: ${aqui.map((u) => pois.get(u.poiId).commonName).join(', ')}.` : '';
         cercanas();
         sonido.viento(p.orden >= CUMBRE);
-        // precarga de la siguiente y la anterior; se libera lo que quedó lejos. En el celular, el nivel
-        // nativo solo se queda en la parada actual.
+        // precarga y liberación: en el computador, la anterior y la siguiente; en el celular, solo la
+        // siguiente en el sentido de la marcha y con la base sola
+        const queda = (q) => q === p || (MOVIL ? q.i === p.i + sentido : Math.abs(q.i - p.i) <= 1);
         for (const q of paradas.values()) {
-            if (Math.abs(q.i - p.i) <= 1) q.cargar(puntos, pois).catch(() => {});
+            if (queda(q)) q.cargar(puntos, pois).catch(() => {});
             else if (q.listo) q.liberar();
-            if (MOVIL && q !== p) for (const m of q.mosaicos) q.soltarN1(m);
+            if (q !== p) q.soltarDetalle();
         }
+        p.detalle();
     }
 
     // ----- el paso -----
     let paso = null;       // { A, B, t0, yawIni, yawFin }
+    let sentido = 1;       // hacia dónde se camina: decide qué parada se precarga en el celular
     let sostenido = 0;
     async function mover(dir) {
         if (paso || !actual) return;
+        sentido = dir;
         const destino = dir > 0 ? actual.siguiente : actual.anterior;
         if (!destino) return;
         const A = actual, B = paradas.get(destino);
@@ -691,6 +732,7 @@ async function iniciar() {
         const giro = Math.abs(difAng(vista.yaw, yawIda)) > 50 * RAD;
         paso = { A, B, dir, t0: performance.now(), yawIni: vista.yaw, yawFin: giro ? yawIda : vista.yaw };
         A.ocultarHtml();
+        for (const m of [...(A.dianas || []), ...(B.dianas || [])]) m.visible = false;
         sonido.efecto(TABLAS.has(B.id) || TABLAS.has(A.id) ? 'sonidos/pasos-tablas.mp3'
             : (B.i % 2 ? 'sonidos/pasos-tierra-1.mp3' : 'sonidos/pasos-tierra-2.mp3'), 0.9);
     }
@@ -717,11 +759,13 @@ async function iniciar() {
             return;
         }
         if (paso) return;
+        sentido = 1;
         B.pos.copy(actual.pos);
         B.off = vista.yaw / RAD - B.rumbo;
         B.ubicar();
         paso = { A: actual, B, dir: 0, salto: true, t0: performance.now(), yawIni: vista.yaw, yawFin: vista.yaw };
         actual.ocultarHtml();
+        for (const m of [...(actual.dianas || []), ...(B.dianas || [])]) m.visible = false;
     }
 
     // ----- entrada: arrastrar, rueda, pellizco, teclado y toques -----
@@ -744,7 +788,7 @@ async function iniciar() {
         if (e.pointerType !== 'mouse' || punteros.size || !actual || paso) return;
         const r = lienzo3d.getBoundingClientRect();
         rayoMouse.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camara);
-        const hit = rayoMouse.intersectObjects(actual.dianas || [], false)[0]?.object || null;
+        const hit = rayoMouse.intersectObjects((actual.dianas || []).filter((m) => m.visible), false)[0]?.object || null;
         if (hit === resaltada) return;
         if (resaltada) { resaltada.scale.setScalar(1); resaltada.material.opacity = 0.9; }
         resaltada = hit;
@@ -784,7 +828,7 @@ async function iniciar() {
         if (!actual || paso) return;
         const r = lienzo3d.getBoundingClientRect();
         rayo.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camara);
-        const objetos = [...actual.dianas, ...actual.aves.map((a) => a.raiz)];
+        const objetos = [...actual.dianas.filter((m) => m.visible), ...actual.aves.map((a) => a.raiz)];
         const hit = rayo.intersectObjects(objetos, true)[0];
         if (!hit) return;
         let o = hit.object;
@@ -819,9 +863,36 @@ async function iniciar() {
     const fpsEl = document.getElementById('fps');
     if (PARAM.has('fps')) fpsEl.style.display = 'block';
     let cuadros = 0, tFps = performance.now(), peor = 0, tAnt = performance.now();
-    window.senderoV2 = { paradas, get actual() { return actual; }, mover, vista, renderer, medidas: [], n1: () => actual?.n1Cuenta };
+    // memoria de texturas (para medir): base de 2048 x 1024 y mosaicos de 1280 x 1280 en RGBA con mipmaps
+    const memoria = () => {
+        const mb = (w, h) => (w * h * 4 * 4 / 3) / 1048576;
+        let gpu = 0, base = 0, n0 = 0, n1 = 0;
+        const cargadas = [];
+        for (const q of paradas.values()) {
+            if (!q.listo) continue;
+            cargadas.push(q.id);
+            base += q.originales.length;
+            n0 += q.n0.length;
+            n1 += q.mosaicos.filter((m) => m.t1).length;
+        }
+        gpu = base * mb(2048, 1024) + (n0 + n1) * mb(1280, 1280);
+        return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
+    };
+    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, medidas: [], n1: () => actual?.n1Cuenta, memoria };
 
+    // Las flechas se dibujan encima de todo; si caen sobre la barra o los botones de abajo, o fuera de la
+    // pantalla, se esconden (en el iPhone salían sobre el botón de avanzar).
+    const zonaBotones = () => document.getElementById('hitos').getBoundingClientRect().top - 8;
+    const ubicarFlechas = (p) => {
+        const limite = zonaBotones();
+        for (const m of p.dianas || []) {
+            tmp.setFromMatrixPosition(m.matrixWorld).project(camara);
+            const y = (1 - tmp.y) / 2 * innerHeight;
+            m.visible = tmp.z < 1 && Math.abs(tmp.x) < 0.92 && tmp.y < 0.95 && y < limite;
+        }
+    };
     const proyectar = (p) => {
+        ubicarFlechas(p);
         for (const m of p.marcas) {
             tmp.copy(m.punto).applyMatrix4(p.grupo.matrixWorld).project(camara);
             const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
@@ -849,7 +920,7 @@ async function iniciar() {
         // una textura por cuadro a la tarjeta grafica (dos si no se esta caminando)
         for (let k = 0; k < (paso ? 1 : 2) && colaSubida.length; k++) {
             const { t, listo } = colaSubida.shift();
-            renderer.initTexture(t);
+            subir(t);
             listo(t);
         }
         // aves
