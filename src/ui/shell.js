@@ -1318,9 +1318,11 @@ function renderCatalogCards(category = 'all') {
     const content = document.getElementById('tab-panel-content');
     if (!content) return;
 
+    // El botón «Patrimonio» (id tab-cat-curiosidades) pide 'curiosidades', pero desdeContrato deja esos puntos como 'patrimonio'.
+    const categoria = category === 'curiosidades' ? 'patrimonio' : category;
     const filtered = (category === 'all')
         ? trailData
-        : trailData.filter(item => item.category === category);
+        : trailData.filter(item => item.category === categoria);
 
     if (filtered.length === 0) {
         content.innerHTML = `
