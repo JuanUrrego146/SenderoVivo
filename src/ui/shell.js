@@ -986,6 +986,8 @@ const DISTANCIA_ADELANTO_M = 15;
 const modelosAdelantados = new Set();
 
 function adelantarModelo(item) {
+    // Con el ahorro de datos del navegador activado no se baja nada por adelantado.
+    if (navigator.connection && navigator.connection.saveData) return;
     modelosAdelantados.add(item.id);
 
     fetch(item.modelUrl, { priority: 'low' })
