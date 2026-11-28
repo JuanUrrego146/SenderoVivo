@@ -52,6 +52,9 @@ import { DataController } from './DataController.js';
 import AudioController from './AudioController.js';
 import { detectFromDevice, detectWebGPU } from '../models/QualityProfile.js';
 
+// Nivel del equipo (bajo, liviano o normal): decide la escena y los límites de calidad. Se calcula una vez.
+const perfilDelEquipo = detectFromDevice();
+
 const CAMERA_CONTROLS_URL = 'https://cdn.jsdelivr.net/npm/playcanvas@2.21.3/scripts/esm/camera-controls.mjs';
 const SCENES_CONFIG_URL = 'config/scenes.json';
 const TRACK_CONFIG_URL = 'config/track.json';
@@ -295,7 +298,7 @@ async function resolveSceneUrl() {
             // En escritorio, si declara lodUrl (SOG en streaming con niveles
             // de detalle), se prefiere: el motor carga por chunks segun lo
             // que la camara ve y baja el detalle solo con la distancia.
-            const esMovil = window.matchMedia('(max-width: 640px)').matches;
+            const esMovil = perfilDelEquipo.escenaLiviana;
             const urlElegida = esMovil
                 ? (match.movilSogUrl || match.sogUrl)
                 : (match.lodUrl || match.sogUrl);
@@ -343,7 +346,7 @@ async function resolveSceneUrl() {
     // En celular la técnica por defecto es la LIVIANA: la COLMAP de ~4 M de
     // gaussianas revienta el presupuesto móvil de render (~1 M según PlayCanvas).
     // El switch sigue permitiendo forzar la otra.
-    if (window.matchMedia('(max-width: 640px)').matches) {
+    if (perfilDelEquipo.escenaLiviana) {
         const liviana = scenes.find(s => s.render === 'luma' && s.sogUrl);
         if (liviana) {
             return {
@@ -373,7 +376,7 @@ async function localFileExists(url) {
 
 async function startViewer(sceneUrl, sceneUp, sceneOpts = {}) {
     let poiDiagnosticsVisible = false;
-    const qualityProfile = detectFromDevice();
+    const qualityProfile = perfilDelEquipo;
     const webgpuAvailable = await detectWebGPU();
     // WebGPU solo se pide con ?webgpu=1. Con WebGPU el fondo lejano de la Cumbre propia
     // (domoUrl) sale negro y el ordenamiento descarta 82.192 gaussianas de esa escena
@@ -784,7 +787,7 @@ function cargarDomoLejano(app, camera, url) {
     img.crossOrigin = 'anonymous';
     img.onload = () => {
         const device = app.graphicsDevice;
-        const esMovil = window.matchMedia('(max-width: 640px)').matches;
+        const esMovil = perfilDelEquipo.escenaLiviana;
         const tope = Math.min(device.maxTextureSize || 4096, esMovil ? 4096 : 8192);
         let fuente = img;
         let ancho = img.width;
