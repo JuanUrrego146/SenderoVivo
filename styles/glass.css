@@ -4689,3 +4689,8 @@ button,
 .preparar-lista strong {
     color: var(--sv-text-primary);
 }
+
+/* El lienzo de la escena es en línea y dejaba el hueco de una línea debajo: la página bajaba 6 px */
+canvas {
+    display: block;
+}
