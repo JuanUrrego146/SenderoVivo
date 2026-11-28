@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600;1,700&family=Quicksand:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="estilo.css">
     <style>
         #escena { position: fixed; inset: 0; touch-action: none; cursor: grab; }
@@ -39,15 +39,30 @@
 <body class="v2">
     <main id="escena" aria-label="Foto 360 del sendero con profundidad. Arrastra para mirar alrededor."></main>
 
+    <!-- Cabecera con las mismas piezas de la versión 1 (styles/glass.css): el nombre del sendero en una píldora de papel y los botones redondos -->
     <header class="v2-cabecera">
-        <h1>Sendero Santa Ana</h1>
-        <span style="display:flex;gap:8px">
-            <button id="giro" class="v2-boton v2-redondo" type="button" aria-pressed="false" aria-label="Mirar moviendo el teléfono"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
-            <button id="sonido" class="v2-boton v2-redondo" type="button" aria-pressed="true" aria-label="Silenciar"></button>
-        </span>
+        <div class="mobile-top-main v2-top">
+            <a class="mobile-brand-pill" href="../" title="Volver a Sendero Vivo">
+                <div class="mobile-brand-icon"><svg class="ic" aria-hidden="true"><use href="../assets/ilustraciones/iconos.svg#monte"/></svg></div>
+                <div class="mobile-brand-titles">
+                    <h1 class="mobile-brand-title">Sendero Santa Ana</h1>
+                    <span class="mobile-brand-sub">Recorrido en 360 · Cerros Orientales</span>
+                </div>
+            </a>
+            <div class="mobile-top-controls">
+                <button id="giro" class="mobile-action-icon" type="button" aria-pressed="false" aria-label="Mirar moviendo el teléfono"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
+                <button id="sonido" class="mobile-action-icon" type="button" aria-pressed="true" aria-label="Silenciar"></button>
+            </div>
+        </div>
     </header>
 
     <p id="aviso" class="v2-aviso" role="status" aria-live="polite"></p>
+
+    <!-- Indicador de carga: aparece si la parada siguiente tarda más de 300 ms (la ilustración de carga de la versión 1) -->
+    <div id="cargando" class="v2-cargando" role="status" aria-live="polite" hidden>
+        <img src="../assets/ilustraciones/carga.webp" alt="" width="72" height="72" decoding="async">
+        <span>Cargando la parada…</span>
+    </div>
 
     <nav id="hitos" class="v2-hitos" aria-label="Puntos del sendero">
         <div class="v2-hitos-pista" title="Ir a este punto del sendero"><div class="v2-hitos-avance"></div><div class="v2-hitos-yo"></div></div>

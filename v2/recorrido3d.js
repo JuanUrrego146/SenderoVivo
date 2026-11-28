@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import './campo-visible.js';   // la ficha de la versión 1 lo pide a globalThis; tiene que ir antes que ella
 import { PoiCardView } from '../src/views/PoiCardView.js';
 import { Sonido } from './audio.js';
 
@@ -480,7 +481,11 @@ class Parada {
                         else if (o.isMesh) { o.geometry.computeBoundingBox(); caja.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); }
                     });
                     const lado = Math.max(...caja.getSize(new THREE.Vector3()).toArray());
-                    ave.scale.setScalar(lado > 0.01 && lado < 100 ? 0.32 / lado : 1);
+                    const escala = lado > 0.01 && lado < 100 ? 0.32 / lado : 1;
+                    ave.scale.setScalar(escala);
+                    // el ave queda centrada en su punto, que es donde va su nombre: si el origen del modelo no
+                    // está en el ave, el nombre y el ave salían en lugares distintos (Juan, 28/11, con el águila)
+                    ave.position.copy(caja.getCenter(new THREE.Vector3())).multiplyScalar(-escala);
                     const raiz = new THREE.Group();
                     raiz.add(ave);
                     raiz.position.copy(punto);
@@ -632,13 +637,12 @@ async function json(url) {
 async function iniciar() {
     ajustar();
     if (TACTIL) document.body.classList.add('tactil');
-    const [recorrido, catalogo, paisaje, datosHitos, correcciones] = await Promise.all([
-        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'), json('datos/fichas.json'),
+    const [recorrido, catalogo, paisaje, datosHitos] = await Promise.all([
+        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'),
     ]);
     const pois = new Map(catalogo.pois.map((p) => {
         const q = { ...p };
         RUTAS.forEach((k) => { q[k] = desdeRaiz(q[k]); });
-        Object.assign(q, correcciones.fichas[p.id] || {});
         return [p.id, q];
     }));
     const lista = recorrido.paradas;
@@ -657,7 +661,6 @@ async function iniciar() {
     // eso, como hace la versión 1 con su escena, mientras la ficha está abierta la panorámica deja de
     // dibujarse y en el celular suelta lo que no es la base y los 5120 de la parada actual; al cerrar vuelve.
     let fichaAbierta = false;
-    app.on('poi:open', (poi) => arreglarFicha(poi));
     app.on('poi:open', () => {
         sonido.fichaAbierta(true);
         fichaAbierta = true;
@@ -672,29 +675,6 @@ async function iniciar() {
         if (actual) precargar(actual);
         revisarContexto();
     });
-
-    // Ajustes de la ficha compartida (src/views/PoiCardView.js, de la versión 1, que no se toca): un campo sin
-    // dato no se muestra. Sin nombre científico de verdad (el catálogo trae «[por verificar…]») la ficha ponía
-    // «Biodiversidad altoandina» de relleno; sin modelo, o si no carga, ponía «Modelo 3D interactivo» encima de
-    // «Este modelo 3D aún no está disponible». Se quitan el subtítulo de relleno, la insignia y la caja vacía.
-    function arreglarFicha(poi) {
-        const o = document.getElementById('sendero-vivo-poi-overlay');
-        if (!o || !poi) return;
-        const cientifico = poi.scientificName || '';
-        const sub = o.querySelector('#poi-card-title')?.nextElementSibling;
-        if (sub && (!cientifico || /\[|\bpor (completar|verificar|confirmar|identificar|definir)\b/i.test(cientifico))) sub.remove();
-        const insignia = [...o.querySelectorAll('span')].find((x) => /modelo 3d interactivo/i.test(x.textContent));
-        const caja = o.querySelector('#poi-model');
-        const sinModelo = () => { insignia?.remove(); caja?.remove(); };
-        if (!poi.modelUrl) sinModelo();
-        else if (caja) {
-            const mirar = new MutationObserver(() => {
-                if (/no est[aá] disponible/i.test(caja.textContent)) { mirar.disconnect(); sinModelo(); }
-            });
-            mirar.observe(caja, { childList: true, subtree: true, characterData: true });
-        }
-        o.querySelectorAll('[aria-label="Cerrar ficha de especie"]').forEach((b) => b.setAttribute('aria-label', 'Cerrar ficha'));
-    }
 
     // ----- contexto WebGL perdido -----
     // Si WebKit le quita el contexto al recorrido, three.js lo recupera, pero las fotos ya no tienen de dónde
@@ -745,7 +725,8 @@ async function iniciar() {
     const pintarSonido = (mudo) => {
         bSonido.setAttribute('aria-pressed', String(!mudo));
         bSonido.setAttribute('aria-label', mudo ? 'Activar sonido' : 'Silenciar');
-        bSonido.innerHTML = `<i class="fa-solid ${mudo ? 'fa-volume-xmark' : 'fa-volume-high'}" aria-hidden="true"></i>`;
+        bSonido.innerHTML = mudo ? '<i class="fa-solid fa-volume-xmark" aria-hidden="true"></i>'
+            : '<svg class="ic" aria-hidden="true"><use href="../assets/ilustraciones/iconos.svg#sonido"/></svg>';
     };
     pintarSonido(sonido.mudo);
     bSonido.addEventListener('click', () => { sonido.despertar(); pintarSonido(sonido.alternarMudo()); });
@@ -846,6 +827,18 @@ async function iniciar() {
         p.detalle();
     }
 
+    // ----- indicador de carga: solo si la espera pasa de 300 ms -----
+    const indicador = document.getElementById('cargando');
+    let esperas = 0;
+    async function conIndicador(promesa) {
+        esperas++;
+        const t = setTimeout(() => { indicador.hidden = false; }, 300);
+        try { return await promesa; } finally {
+            clearTimeout(t);
+            if (--esperas === 0) indicador.hidden = true;
+        }
+    }
+
     // ----- el paso -----
     let paso = null;       // { A, B, t0, yawIni, yawFin }
     let sentido = 1;       // hacia dónde se camina: decide qué parada se precarga en el celular
@@ -857,7 +850,7 @@ async function iniciar() {
         if (!destino) return;
         const A = actual, B = paradas.get(destino);
         try {
-            await B.cargar(puntos, pois);
+            await conIndicador(B.cargar(puntos, pois));
         } catch {
             // la parada no se pudo bajar (sin conexión, o todavía no está publicada): se queda aquí
             B.liberar();
@@ -891,9 +884,8 @@ async function iniciar() {
         const B = paradas.get(id);
         if (!B) return;
         const aviso = document.getElementById('aviso');
-        aviso.textContent = 'Cargando…';
         try {
-            await B.cargar(puntos, pois);
+            await conIndicador(B.cargar(puntos, pois));
         } catch {
             B.liberar();
             aviso.textContent = 'No se pudo cargar ese punto. Intenta de nuevo en un momento.';
@@ -1019,7 +1011,7 @@ async function iniciar() {
         gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + (n0 + n1) * mb(1280, 1280);
         return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
     };
-    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
+    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, THREE, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
         abrir: (id) => abrirFicha(pois.get(id)), cerrar: () => app.fire('poi:request-close') };
 
     // Las flechas se dibujan encima de todo; si caen sobre la barra o los botones de abajo, o fuera de la
