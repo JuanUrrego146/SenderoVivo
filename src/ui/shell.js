@@ -699,7 +699,7 @@ function accionesMediaHTML(item) {
     if (item.birdCallUrl) {
         audioYnarracion.push(`
             <button
-                onclick="sonarEspecie('${item.id}')"
+                data-accion="sonarEspecie" data-arg="${item.id}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -711,7 +711,7 @@ function accionesMediaHTML(item) {
         // El tono de síntesis es de especies: un letrero o un muro no suena (RF-010).
         audioYnarracion.push(`
             <button
-                onclick="playSpeciesSound(${item.audioFreq})"
+                data-accion="playSpeciesSound" data-arg="${item.audioFreq}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -724,7 +724,7 @@ function accionesMediaHTML(item) {
     if (item.narrationUrl) {
         audioYnarracion.push(`
             <button
-                onclick="sonarNarracion('${item.id}')"
+                data-accion="sonarNarracion" data-arg="${item.id}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -751,7 +751,7 @@ function accionesMediaHTML(item) {
     filas.push(`
         <div class="w-full">
             <button
-                onclick="markAsDiscovered('${item.id}')"
+                data-accion="markAsDiscovered" data-arg="${item.id}"
                 class="w-full py-4 px-5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-lg touch-manipulation cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
                 style="background: linear-gradient(135deg, var(--sv-primary), var(--sv-primary-hover)); color: var(--sv-text-inverse); box-shadow: 0 4px 16px var(--sv-primary-glow); min-height: 52px;"
             >
@@ -816,7 +816,7 @@ function selectHotspot(id) {
         <div class="relative pt-1 font-sans">
 
             <button
-                onclick="closeBottomSheet()"
+                data-accion="closeBottomSheet"
                 class="absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm transition z-50 touch-manipulation cursor-pointer shadow-lg hover:scale-105"
                 style="background: var(--sv-surface-solid-warm); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);"
                 title="Cerrar ficha"
@@ -1231,16 +1231,16 @@ function switchTab(tab) {
         if (filterBar) {
             filterBar.style.display = 'flex';
             filterBar.innerHTML = `
-                <button onclick="filterCatalogCards('all')" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="all" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     Todo (${trailData.length})
                 </button>
-                <button onclick="filterCatalogCards('flora')" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="flora" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${trailData.filter(x => x.category === 'flora').length})
                 </button>
-                <button onclick="filterCatalogCards('fauna')" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="fauna" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${trailData.filter(x => x.category === 'fauna').length})
                 </button>
-                <button onclick="filterCatalogCards('curiosidades')" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="curiosidades" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-landmark mr-1" style="color: var(--sv-patrimonio-hover);"></i> Patrimonio
                 </button>
             `;
@@ -1303,7 +1303,7 @@ function switchTab(tab) {
                     const theme = getCategoryTheme(item.category);
                     return `
                     <div
-                        onclick="selectHotspot('${item.id}');"
+                        data-accion="selectHotspot" data-arg="${item.id}"
                         class="species-catalog-card bitacora-species-card ${theme.cardClass}"
                         data-status="${item.discovered ? 'discovered' : 'pending'}"
                     >
@@ -1361,7 +1361,7 @@ function renderCatalogCards(category = 'all') {
         const theme = getCategoryTheme(item.category);
         return `
             <div
-                onclick="selectHotspot('${item.id}');"
+                data-accion="selectHotspot" data-arg="${item.id}"
                 class="species-catalog-card ${theme.cardClass}"
             >
                 ${medallonHTML(item, 'w-11 h-11')}
@@ -1938,16 +1938,16 @@ function createAlbumCardHTML(item, idx) {
             <!-- Acciones interactivas de la tarjeta -->
             <div class="album-species-footer">
                 ${hasAudio ? `
-                    <button onclick="sonarEspecie('${item.id}'); event.stopPropagation();" class="album-btn-quick-audio" title="Escuchar canto">
+                    <button data-accion="sonarEspecie" data-arg="${item.id}" data-detener="1" class="album-btn-quick-audio" title="Escuchar canto">
                         <i class="fa-solid fa-volume-high"></i> Canto
                     </button>
                 ` : ''}
                 ${has3D ? `
-                    <button onclick="view3DFromAlbum('${item.id}'); event.stopPropagation();" class="album-btn-quick-3d" title="Examinar modelo 3D">
+                    <button data-accion="view3DFromAlbum" data-arg="${item.id}" data-detener="1" class="album-btn-quick-3d" title="Examinar modelo 3D">
                         <i class="fa-solid fa-cube"></i> 3D
                     </button>
                 ` : ''}
-                <button onclick="exploreSpecimenFromAlbum('${item.id}'); event.stopPropagation();" class="album-btn-explore" title="Explorar en el sendero 3D">
+                <button data-accion="exploreSpecimenFromAlbum" data-arg="${item.id}" data-detener="1" class="album-btn-explore" title="Explorar en el sendero 3D">
                     <i class="fa-solid fa-compass text-xs mr-1"></i>
                     <span>Explorar</span>
                 </button>
@@ -2173,7 +2173,7 @@ function armarPrepararVisita(sendero, datos) {
     const lista = document.getElementById('preparar-checklist');
     if (lista) {
         lista.innerHTML = antes.map((item, i) => `
-            <div id="checklist-item-${i}" onclick="toggleChecklistItem(${i})" class="checklist-item-card">
+            <div id="checklist-item-${i}" data-accion="toggleChecklistItem" data-arg="${i}" class="checklist-item-card">
                 <div id="checklist-icon-${i}" class="checklist-checkbox"></div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
