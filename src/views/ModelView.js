@@ -77,7 +77,7 @@ export class ModelView {
          * =====================================================
          */
 
-        this.container.innerHTML = '';
+        this.container.replaceChildren();
 
         /*
          * Mientras la ficha 3D está abierta, la escena del sendero (PlayCanvas,
@@ -445,8 +445,7 @@ export class ModelView {
             this.container
         ) {
 
-            this.container.innerHTML =
-                '';
+            this.container.replaceChildren();
         }
     }
 }

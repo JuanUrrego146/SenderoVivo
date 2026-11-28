@@ -1,6 +1,6 @@
 /*
  * Acciones de la interfaz: un solo escuchador delegado por tipo de evento (click, touchstart, input
- * y keydown) en vez de manejadores en línea (onclick=, ontouchstart=, oninput=), para que la política
+ * y keydown) en vez de manejadores en línea (los atributos onclick, ontouchstart y oninput), para que la política
  * de contenido no necesite 'unsafe-inline'. Script clásico, cargado con defer después de shell.js.
  *
  * Atributos:

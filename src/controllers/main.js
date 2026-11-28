@@ -52,6 +52,9 @@ import { DataController } from './DataController.js';
 import AudioController from './AudioController.js';
 import { detectFromDevice, detectWebGPU } from '../models/QualityProfile.js';
 
+// Escape de texto para las plantillas de este archivo (src/ui/escapar.js, cargado antes de los módulos).
+const escaparHtml = (valor) => globalThis.escaparHtml(valor);
+
 // Nivel del equipo (bajo, liviano o normal): decide la escena y los límites de calidad. Se calcula una vez.
 const perfilDelEquipo = detectFromDevice();
 
@@ -67,6 +70,7 @@ const hint = document.getElementById('hint');
 
 function showOverlay(html) {
     overlay.hidden = false;
+    // innerHTML: marcado ya preparado por quien llama; cada dato que entra en esas plantillas lleva escaparHtml
     overlayContent.innerHTML = html;
 }
 
@@ -123,17 +127,18 @@ function waitForStableRender(app, { frames = 200, minMs = 2800 } = {}) {
 function showPlaceholder(expectedUrl) {
     showOverlay(`
         <h1>Aún no hay ninguna escena capturada</h1>
-        <p>Copia tu archivo SOG como <code>${expectedUrl}</code> y recarga esta página.</p>
+        <p>Copia tu archivo SOG como <code>${escaparHtml(expectedUrl)}</code> y recarga esta página.</p>
         <p>El archivo sale del pipeline de captura:
            <code>splat-transform escena.ply scene-01.sog</code></p>
         <p>¿Quieres probar el visor mientras tanto?
-           <a href="?sog=${SAMPLE_SOG_URL}">Abrir la escena de muestra de PlayCanvas</a>
+           <a href="?sog=${escaparHtml(SAMPLE_SOG_URL)}">Abrir la escena de muestra de PlayCanvas</a>
            (requiere internet).</p>
     `);
 }
 
 /** Ayuda en pantalla. */
 function showHint(html) {
+    // innerHTML: marcado propio de main.js (los textos de ayuda del editor y del ubicador, fijos y sin datos externos)
     hint.innerHTML = html;
     hint.hidden = false;
 }
@@ -168,6 +173,7 @@ function montarAyudaMovimiento() {
     const escritorio = window.matchMedia('(min-width: 641px)');
 
     const pintar = () => {
+        // innerHTML: marcado propio de main.js (las constantes AYUDA_ESCRITORIO y AYUDA_MOVIL, con <strong>, sin datos externos)
         lista.innerHTML = (escritorio.matches ? AYUDA_ESCRITORIO : AYUDA_MOVIL).map((texto) => `<li>${texto}</li>`).join('');
     };
     pintar();
@@ -228,7 +234,7 @@ function montarAyudaMovimiento() {
 function showError(message) {
     showOverlay(`
         <h1>⚠ No se pudo cargar la escena</h1>
-        <p>${message}</p>
+        <p>${escaparHtml(message)}</p>
         <p><button id="retry">Reintentar</button></p>
     `);
     document.getElementById('retry').addEventListener('click', () => window.location.reload());
@@ -546,7 +552,7 @@ async function startViewer(sceneUrl, sceneUp, sceneOpts = {}) {
                 const errors = poiManager.diagnostics.filter(issue => issue.severity === 'error');
                 const warnings = poiManager.diagnostics.filter(issue => issue.severity === 'warning');
                 const lines = [...errors, ...warnings].map(issue =>
-                    `<li><strong>${issue.poiId}</strong> · <code>${issue.field}</code>: ${issue.message}</li>`
+                    `<li><strong>${escaparHtml(issue.poiId)}</strong> · <code>${escaparHtml(issue.field)}</code>: ${escaparHtml(issue.message)}</li>`
                 ).join('');
                 showOverlay(`
                     <h1>Revisa config/pois.json</h1>

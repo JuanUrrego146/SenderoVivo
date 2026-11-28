@@ -134,6 +134,7 @@ export class ShellView {
             return;
         }
 
+        // innerHTML: marcado ya preparado por quien llama (hoy nadie llama este método; quien lo use escapa cada dato con escaparHtml)
         content.innerHTML =
             html;
 
@@ -236,6 +237,7 @@ export class ShellView {
             return;
         }
 
+        // innerHTML: marcado ya preparado por quien llama (hoy nadie llama este método; quien lo use escapa cada dato con escaparHtml)
         content.innerHTML =
             html;
 
@@ -375,6 +377,7 @@ export class ShellView {
             return;
         }
 
+        // innerHTML: marcado ya preparado por quien llama (hoy nadie llama este método; quien lo use escapa cada dato con escaparHtml)
         results.innerHTML =
             html;
 
@@ -420,6 +423,7 @@ export class ShellView {
             return;
         }
 
+        // innerHTML: marcado ya preparado por quien llama (hoy nadie llama este método; quien lo use escapa cada dato con escaparHtml)
         element.innerHTML =
             html;
 

@@ -36,6 +36,7 @@ export class PoiPositioner {
         this.container.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.4)';
         this.container.style.border = '1px solid var(--sv-green-300, #4ade80)';
 
+        // innerHTML: plantilla fija, datos escapados (herramienta de captura: sin datos)
         this.container.innerHTML = `
             <h3 style="margin: 0 0 8px 0; font-size: 15px; color: var(--sv-green-300, #4ade80);">Ubicar Punto de Interés (POI)</h3>
             <p style="margin: 0 0 10px 0; font-size: 12px;">Apunta con la cámara o haz clic en la escena y presiona <strong>"Marcar punto"</strong> (o tecla <strong>P</strong>).</p>

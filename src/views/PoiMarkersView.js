@@ -21,6 +21,9 @@
  * - Abrir modelos 3D.
  */
 
+// Escape de texto para la plantilla de los marcadores (src/ui/escapar.js, cargado antes de los módulos).
+const escaparHtml = (valor) => globalThis.escaparHtml(valor);
+
 export class PoiMarkersView {
 
     /**
@@ -121,8 +124,7 @@ export class PoiMarkersView {
             return;
         }
 
-        this.overlay.innerHTML =
-            '';
+        this.overlay.replaceChildren();
 
         this.nodes =
             {};
@@ -169,6 +171,7 @@ export class PoiMarkersView {
         element.style.cssText =
             'left:0; top:0; display:none; will-change:transform;';
 
+        // innerHTML: plantilla fija, datos escapados
         element.innerHTML = `
             <div class="relative w-10 h-10 -translate-x-1/2 -translate-y-1/2">
 
@@ -177,12 +180,12 @@ export class PoiMarkersView {
                 <div
                     class="absolute inset-0 rounded-2xl glass-panel border flex items-center justify-center text-sm transition-all duration-300 transform group-hover:scale-125 shadow-xl"
                     style="
-                        border-color: ${item.color};
-                        color: ${item.color};
+                        border-color: ${escaparHtml(item.color)};
+                        color: ${escaparHtml(item.color)};
                         background: var(--sv-scrim-850);
                     "
                 >
-                    <i class="fa-solid ${item.icon}"></i>
+                    <i class="fa-solid ${escaparHtml(item.icon)}"></i>
                 </div>
 
                 <div
@@ -193,10 +196,10 @@ export class PoiMarkersView {
                     >
                         <span
                             class="w-1.5 h-1.5 rounded-full"
-                            style="background-color: ${item.color}"
+                            style="background-color: ${escaparHtml(item.color)}"
                         ></span>
 
-                        ${item.name}
+                        ${escaparHtml(item.name)}
                     </div>
                 </div>
 
@@ -416,8 +419,7 @@ export class PoiMarkersView {
 
         if (this.overlay) {
 
-            this.overlay.innerHTML =
-                '';
+            this.overlay.replaceChildren();
 
         }
 

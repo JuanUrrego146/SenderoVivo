@@ -230,7 +230,7 @@ function construirHotspots() {
 
     if (!overlay) return;
 
-    overlay.innerHTML = '';
+    overlay.replaceChildren();
 
     /*
      * Limpia referencias anteriores.
@@ -252,8 +252,9 @@ function construirHotspots() {
         const categoryTag = campoVisible(item.typeLabel)
             || ({ fauna: 'Fauna', flora: 'Flora' }[item.category] || 'Patrimonio');
 
+        // innerHTML: plantilla fija, datos escapados
         el.innerHTML = `
-            <div class="poi-beacon" data-category="${item.category}" style="--poi-color: ${item.color};">
+            <div class="poi-beacon" data-category="${escaparHtml(item.category)}" style="--poi-color: ${escaparHtml(item.color)};">
                 <div class="poi-shockwave-ring ring-1"></div>
                 <div class="poi-shockwave-ring ring-2"></div>
                 <div class="poi-orbit-track">
@@ -268,12 +269,12 @@ function construirHotspots() {
                     <div class="poi-hologram-header">
                         <span class="poi-cat-badge">
                             <span class="poi-cat-dot"></span>
-                            ${categoryTag}
+                            ${escaparHtml(categoryTag)}
                         </span>
                         ${item.modelUrl ? `<span class="poi-3d-tag"><i class="fa-solid fa-cube text-[8px]"></i> 3D</span>` : ''}
                     </div>
-                    <div class="poi-specimen-name">${item.name}</div>
-                    ${item.scientific ? `<div class="poi-scientific-name">${item.scientific}</div>` : ''}
+                    <div class="poi-specimen-name">${escaparHtml(item.name)}</div>
+                    ${item.scientific ? `<div class="poi-scientific-name">${escaparHtml(item.scientific)}</div>` : ''}
                     <div class="poi-cta-hint">
                         <span>${item.category === 'patrimonio' ? 'Ver ficha' : 'Explorar espécimen'}</span>
                         <i class="fa-solid fa-chevron-right text-[8px]"></i>
@@ -419,7 +420,8 @@ function actualizarTarjetaCercana(item) {
         return;
     }
     const origen = nodosHotspot[item.id]?.querySelector('.poi-hologram-card');
-    tarjetaCercana.innerHTML = origen ? origen.innerHTML : '';
+    // Copia de nodos ya armados (no se vuelve a interpretar texto como marcado).
+    tarjetaCercana.replaceChildren(...(origen ? [...origen.childNodes].map((nodo) => nodo.cloneNode(true)) : []));
     tarjetaCercana.style.setProperty('--poi-color', item.color);
     tarjetaCercana.setAttribute('aria-label', `Explorar ${item.name}`);
     tarjetaCercana.classList.add('punto-cercano--visible');
@@ -489,7 +491,7 @@ function medallonHTML(item, tam = 'w-10 h-10') {
     const theme = getCategoryTheme(item?.category);
     return `
         <div
-            class="${tam} medallon-fila rounded-xl shadow-sm flex items-center justify-center flex-shrink-0"
+            class="${escaparHtml(tam)} medallon-fila rounded-xl shadow-sm flex items-center justify-center flex-shrink-0"
             style="
                 background: ${theme.surface};
                 color: ${theme.color};
@@ -544,9 +546,9 @@ function huecoEspecieHTML(item, clase = '') {
     if (!item) return '';
     // Una ilustración propia del punto (illustrationUrl) llena el hueco sin pasar por la lista.
     const propia = item.illustrationUrl
-        ? ` data-ilustracion-lista="1"><img src="${item.illustrationUrl}" alt="" loading="lazy" decoding="async"`
+        ? ` data-ilustracion-lista="1"><img src="${escaparHtml(item.illustrationUrl)}" alt="" loading="lazy" decoding="async"`
         : '';
-    return `<span class="hueco-ilustracion hueco-ilustracion--especie ${clase}" data-ilustracion="especie-${item.id}"${propia}></span>`;
+    return `<span class="hueco-ilustracion hueco-ilustracion--especie ${escaparHtml(clase)}" data-ilustracion="especie-${escaparHtml(item.id)}"${propia}></span>`;
 }
 
 let reintentosDeIlustraciones = 0;
@@ -632,9 +634,9 @@ function montarFondoDePortada(hueco, entrada) {
 
 function figuraDelPunto(item, claseImagen, claseIcono, icono) {
     if (item.previewUrl) {
-        return `<img src="${item.previewUrl}" alt="" loading="lazy" decoding="async" class="${claseImagen}">`;
+        return `<img src="${escaparHtml(item.previewUrl)}" alt="" loading="lazy" decoding="async" class="${escaparHtml(claseImagen)}">`;
     }
-    return `<i class="fa-solid ${icono} ${claseIcono}"></i>`;
+    return `<i class="fa-solid ${escaparHtml(icono)} ${escaparHtml(claseIcono)}"></i>`;
 }
 
 
@@ -653,7 +655,7 @@ function accionesMediaHTML(item) {
     if (item.birdCallUrl) {
         audioYnarracion.push(`
             <button
-                data-accion="sonarEspecie" data-arg="${item.id}"
+                data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -666,7 +668,7 @@ function accionesMediaHTML(item) {
     if (item.narrationUrl) {
         audioYnarracion.push(`
             <button
-                data-accion="sonarNarracion" data-arg="${item.id}"
+                data-accion="sonarNarracion" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -684,7 +686,7 @@ function accionesMediaHTML(item) {
             </div>
         `);
         if (item.birdCallUrl && item.audioCredit) {
-            filas.push(`<p class="ficha-credito-canto">${item.audioCredit}</p>`);
+            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
         }
     }
 
@@ -693,7 +695,7 @@ function accionesMediaHTML(item) {
     filas.push(`
         <div class="w-full">
             <button
-                data-accion="markAsDiscovered" data-arg="${item.id}"
+                data-accion="markAsDiscovered" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-4 px-5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-lg touch-manipulation cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
                 style="background: linear-gradient(135deg, var(--sv-primary), var(--sv-primary-hover)); color: var(--sv-text-inverse); box-shadow: 0 4px 16px var(--sv-primary-glow); min-height: 52px;"
             >
@@ -752,6 +754,7 @@ function selectHotspot(id) {
 
     if (!sheet || !content) return;
 
+    // innerHTML: plantilla fija, datos escapados (visorHojaHTML y accionesMediaHTML devuelven marcado propio ya escapado)
     content.innerHTML = `
         <div class="relative pt-1 font-sans">
 
@@ -773,25 +776,25 @@ function selectHotspot(id) {
                 <!-- Metadatos de categoría y altitud: LIMPIOS SIN RECUADROS NI PILLS DE BOTÓN -->
                 <div class="flex items-center gap-2 flex-wrap mb-2">
                     ${item.typeLabel ? `<span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--sv-primary);">
-                        <i class="fa-solid ${item.icon || 'fa-seedling'} text-xs"></i>
-                        ${item.typeLabel}
+                        <i class="fa-solid ${escaparHtml(item.icon || 'fa-seedling')} text-xs"></i>
+                        ${escaparHtml(item.typeLabel)}
                     </span>` : ''}
 
                     ${item.altitudeRange ? `
                         <span class="text-xs font-medium flex items-center gap-1.5" style="color: var(--sv-text-dim);">
                             ${item.typeLabel ? '<span class="opacity-40">·</span>' : ''}
                             <i class="fa-solid fa-mountain text-[10px]"></i>
-                            ${item.altitudeRange}
+                            ${escaparHtml(item.altitudeRange)}
                         </span>
                     ` : ''}
                 </div>
 
                 <h3 class="text-base sm:text-xl font-bold leading-snug tracking-tight font-syne mb-1" style="color: var(--sv-text-primary);">
-                    ${item.name}
+                    ${escaparHtml(item.name)}
                 </h3>
 
                 ${item.scientific ? `<p class="text-xs italic font-mono" style="color: var(--sv-primary);">
-                    ${item.scientific}
+                    ${escaparHtml(item.scientific)}
                 </p>` : ''}
 
             </div>
@@ -799,7 +802,7 @@ function selectHotspot(id) {
             <!-- Descripción general espaciada con excelente respiración -->
             ${item.fullDesc ? `
             <p class="text-xs sm:text-[13.5px] leading-relaxed mb-5" style="color: var(--sv-text-muted); line-height: 1.65;">
-                ${item.fullDesc}
+                ${escaparHtml(item.fullDesc)}
             </p>
             ` : ''}
 
@@ -813,7 +816,7 @@ function selectHotspot(id) {
                     <span>Consejos de avistamiento</span>
                 </h4>
                 <p class="text-xs sm:text-[12.5px] leading-relaxed" style="color: var(--sv-text-muted);">
-                    ${item.sightingTips}
+                    ${escaparHtml(item.sightingTips)}
                 </p>
             </div>
             ` : ''}
@@ -825,7 +828,7 @@ function selectHotspot(id) {
                     <span>Cómo identificarla en campo</span>
                 </h4>
                 <p class="text-xs sm:text-[12.5px] leading-relaxed" style="color: var(--sv-text-muted);">
-                    ${item.fieldIdTips}
+                    ${escaparHtml(item.fieldIdTips)}
                 </p>
             </div>
             ` : ''}
@@ -838,7 +841,7 @@ function selectHotspot(id) {
                         <span>¿Sabías que?</span>
                     </h4>
                     <p class="text-xs sm:text-[13px] leading-relaxed italic" style="color: var(--sv-text-muted);">
-                        ${item.curiosity}
+                        ${escaparHtml(item.curiosity)}
                     </p>
                 </div>
             ` : ''}
@@ -887,7 +890,7 @@ window.urlEntornoDe = urlEntornoDe;
 
 function miniaturaHojaHTML(item) {
     return item.previewUrl
-        ? `<img src="${item.previewUrl}" alt="" decoding="async" class="poi-hoja-3d-miniatura">`
+        ? `<img src="${escaparHtml(item.previewUrl)}" alt="" decoding="async" class="poi-hoja-3d-miniatura">`
         : '';
 }
 
@@ -951,6 +954,7 @@ async function montarVisorHoja(item) {
             visorHoja.destroy();
             visorHoja = null;
         }
+        // innerHTML: plantilla fija, datos escapados (miniaturaHojaHTML escapa la dirección de la miniatura)
         contenedor.innerHTML = miniaturaHojaHTML(item);
         const aviso = document.createElement('div');
         aviso.className = 'poi-hoja-3d-aviso';
@@ -1172,6 +1176,7 @@ function switchTab(tab) {
 
         if (filterBar) {
             filterBar.style.display = 'flex';
+            // innerHTML: plantilla fija, datos escapados (solo entran números)
             filterBar.innerHTML = `
                 <button data-accion="filterCatalogCards" data-arg="all" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     Todo (${trailData.length})
@@ -1211,6 +1216,7 @@ function switchTab(tab) {
         }
         if (filterBar) filterBar.style.display = 'none';
 
+        // innerHTML: plantilla fija, datos escapados (medallonHTML devuelve marcado propio ya escapado)
         content.innerHTML = `
             <div class="hueco-ilustracion" data-ilustracion="bitacora-cabecera"></div>
             <div class="bitacora-summary-card glass-panel rounded-2xl p-5 mb-5" style="border: 1.5px solid var(--sv-primary-border); background: var(--sv-surface-solid); box-shadow: var(--sv-surface-shadow);">
@@ -1245,7 +1251,7 @@ function switchTab(tab) {
                     const theme = getCategoryTheme(item.category);
                     return `
                     <div
-                        data-accion="selectHotspot" data-arg="${item.id}"
+                        data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
                         class="species-catalog-card bitacora-species-card ${theme.cardClass}"
                         data-status="${item.discovered ? 'discovered' : 'pending'}"
                     >
@@ -1254,14 +1260,14 @@ function switchTab(tab) {
                         <div class="flex-1 min-w-0 pr-3">
                             ${item.typeLabel ? `<div class="mb-1">
                                 <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
-                                    ${item.typeLabel}
+                                    ${escaparHtml(item.typeLabel)}
                                 </span>
                             </div>` : ''}
                             <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
-                                ${item.name}
+                                ${escaparHtml(item.name)}
                             </h4>
                             ${(item.scientific || item.typeLabel) ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
-                                ${item.scientific || item.typeLabel}
+                                ${escaparHtml(item.scientific || item.typeLabel)}
                             </p>` : ''}
                         </div>
 
@@ -1293,6 +1299,7 @@ function renderCatalogCards(category = 'all') {
         : trailData.filter(item => item.category === categoria);
 
     if (filtered.length === 0) {
+        // innerHTML: plantilla fija, datos escapados (sin datos)
         content.innerHTML = `
             <div class="text-center py-8 text-xs text-slate-400">
                 No hay elementos registrados en esta categoría.
@@ -1301,11 +1308,12 @@ function renderCatalogCards(category = 'all') {
         return;
     }
 
+    // innerHTML: plantilla fija, datos escapados (medallonHTML devuelve marcado propio ya escapado)
     content.innerHTML = filtered.map((item) => {
         const theme = getCategoryTheme(item.category);
         return `
             <div
-                data-accion="selectHotspot" data-arg="${item.id}"
+                data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
                 class="species-catalog-card ${theme.cardClass}"
             >
                 ${medallonHTML(item, 'w-11 h-11')}
@@ -1313,16 +1321,16 @@ function renderCatalogCards(category = 'all') {
                 <div class="flex-1 min-w-0">
                     ${item.typeLabel ? `<div class="mb-1">
                         <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
-                            ${item.typeLabel}
+                            ${escaparHtml(item.typeLabel)}
                         </span>
                     </div>` : ''}
 
                     <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
-                        ${item.name}
+                        ${escaparHtml(item.name)}
                     </h4>
 
                     ${item.scientific ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
-                        ${item.scientific}
+                        ${escaparHtml(item.scientific)}
                     </p>` : ''}
                 </div>
             </div>
@@ -1537,6 +1545,7 @@ function refrescarControlAmbiente() {
         document.getElementById('ambiente-toggle');
 
     if (boton) {
+        // innerHTML: plantilla fija, datos escapados (marcado fijo, sin datos)
         boton.innerHTML =
             ambienteBotonTexto();
     }
@@ -1730,11 +1739,13 @@ function updateAmbientAudioButtons() {
         : '<i class="fa-solid fa-volume-xmark" style="color: var(--sv-text-dim);"></i>';
 
     if (btnPc) {
+        // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
         btnPc.innerHTML = iconHtml;
         btnPc.classList.toggle('activa', isPlaying);
         btnPc.title = isPlaying ? 'Silenciar sonido de bosque' : 'Activar sonido de bosque';
     }
     if (btnM) {
+        // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
         btnM.innerHTML = iconHtml;
         btnM.title = isPlaying ? 'Silenciar sonido de bosque' : 'Activar sonido de bosque';
     }
@@ -1818,8 +1829,10 @@ function createAlbumCardHTML(item, idx) {
     const catName = item.category === 'fauna' ? 'Fauna' : (item.category === 'flora' ? 'Flora' : 'Patrimonio');
     const catClass = `card-cat-${item.category || 'patrimonio'}`;
 
+    // Marcado de una tarjeta: se asigna con innerHTML en renderBiodiversityAlbum; todo dato va escapado
+    // (figuraDelPunto y huecoEspecieHTML devuelven marcado propio ya escapado).
     return `
-        <div class="album-species-card ${catClass}" data-specimen-id="${item.id}">
+        <div class="album-species-card ${escaparHtml(catClass)}" data-specimen-id="${escaparHtml(item.id)}">
             <!-- Portada visual ilustrada con medallón botánico y badges -->
             <div class="album-card-cover">
                 <span class="album-cover-badge-left">
@@ -1848,17 +1861,17 @@ function createAlbumCardHTML(item, idx) {
 
             <!-- Identificación y taxonomía de la especie -->
             <div class="album-species-names">
-                <h4 class="album-species-common">${item.name}</h4>
-                ${item.scientific ? `<p class="album-species-scientific">${item.scientific}</p>` : ''}
+                <h4 class="album-species-common">${escaparHtml(item.name)}</h4>
+                ${item.scientific ? `<p class="album-species-scientific">${escaparHtml(item.scientific)}</p>` : ''}
                 <div class="album-species-meta-row">
                     ${item.altitudeRange ? `
                         <span class="album-meta-pill">
-                            <i class="fa-solid fa-mountain text-[8px] mr-1"></i>${item.altitudeRange}
+                            <i class="fa-solid fa-mountain text-[8px] mr-1"></i>${escaparHtml(item.altitudeRange)}
                         </span>
                     ` : ''}
                     ${item.conservation ? `
                         <span class="album-meta-pill">
-                            <i class="fa-solid fa-check text-[8px] mr-1" style="color: var(--sv-primary);"></i>${item.conservation}
+                            <i class="fa-solid fa-check text-[8px] mr-1" style="color: var(--sv-primary);"></i>${escaparHtml(item.conservation)}
                         </span>
                     ` : ''}
                 </div>
@@ -1866,22 +1879,22 @@ function createAlbumCardHTML(item, idx) {
 
             <!-- Descripción y curiosidad botánica/faunística -->
             ${(item.shortDesc || item.fullDesc || item.curiosity) ? `<p class="album-species-body">
-                ${item.shortDesc || item.fullDesc || item.curiosity}
+                ${escaparHtml(item.shortDesc || item.fullDesc || item.curiosity)}
             </p>` : ''}
 
             <!-- Acciones interactivas de la tarjeta -->
             <div class="album-species-footer">
                 ${hasAudio ? `
-                    <button data-accion="sonarEspecie" data-arg="${item.id}" data-detener="1" class="album-btn-quick-audio" title="Escuchar canto">
+                    <button data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-quick-audio" title="Escuchar canto">
                         <i class="fa-solid fa-volume-high"></i> Canto
                     </button>
                 ` : ''}
                 ${has3D ? `
-                    <button data-accion="view3DFromAlbum" data-arg="${item.id}" data-detener="1" class="album-btn-quick-3d" title="Examinar modelo 3D">
+                    <button data-accion="view3DFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-quick-3d" title="Examinar modelo 3D">
                         <i class="fa-solid fa-cube"></i> 3D
                     </button>
                 ` : ''}
-                <button data-accion="exploreSpecimenFromAlbum" data-arg="${item.id}" data-detener="1" class="album-btn-explore" title="Explorar en el sendero 3D">
+                <button data-accion="exploreSpecimenFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Explorar en el sendero 3D">
                     <i class="fa-solid fa-compass text-xs mr-1"></i>
                     <span>Explorar</span>
                 </button>
@@ -1916,6 +1929,7 @@ function renderBiodiversityAlbum(category = 'all') {
     }
 
     if (items.length === 0) {
+        // innerHTML: plantilla fija, datos escapados (sin datos)
         grid.innerHTML = `
             <div class="col-span-full py-12 text-center text-xs" style="color: var(--sv-text-muted);">
                 <i class="fa-solid fa-seedling text-2xl mb-2 block" style="color: var(--sv-primary);"></i>
@@ -1925,6 +1939,7 @@ function renderBiodiversityAlbum(category = 'all') {
         return;
     }
 
+    // innerHTML: plantilla fija, datos escapados (createAlbumCardHTML escapa cada dato)
     grid.innerHTML = items.map((item, idx) => createAlbumCardHTML(item, idx)).join('');
     llenarHuecosDeIlustracion(grid);
 }
@@ -1985,11 +2000,6 @@ try {
 const CHECKLIST_STORAGE_KEY = 'sv_visit_checklist_state';
 const SECTORES_NOMBRE = { norte: 'Norte', centro: 'Centro', sur: 'Sur' };
 
-/** Escapa un texto de config/senderos.json antes de ponerlo en el HTML de la ficha. */
-function escaparHTML(texto) {
-    return String(texto ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function getChecklistState() {
     try {
         const saved = localStorage.getItem(CHECKLIST_STORAGE_KEY);
@@ -2016,6 +2026,7 @@ function updateChecklistUI() {
         card.classList.toggle('is-checked', isChecked);
         const checkIcon = document.getElementById(`checklist-icon-${i}`);
         if (checkIcon) {
+            // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
             checkIcon.innerHTML = isChecked ? '<i class="fa-solid fa-check"></i>' : '';
         }
     });
@@ -2060,7 +2071,8 @@ function armarPrepararVisita(sendero, datos) {
     poner('preparar-trail-title', sendero.nombre);
     const sub = document.getElementById('preparar-trail-sub');
     if (sub) {
-        sub.innerHTML = `<i class="fa-solid fa-location-dot mr-1.5" style="color: var(--sv-primary);"></i>${escaparHTML(`Sector ${SECTORES_NOMBRE[sendero.sector] || sendero.sector} · Cerros Orientales · Bogotá`)}`;
+        // innerHTML: plantilla fija, datos escapados
+        sub.innerHTML = `<i class="fa-solid fa-location-dot mr-1.5" style="color: var(--sv-primary);"></i>${escaparHtml(`Sector ${SECTORES_NOMBRE[sendero.sector] || sendero.sector} · Cerros Orientales · Bogotá`)}`;
     }
 
     // Cifras: solo los senderos disponibles las traen; los demás dicen que las fuentes no las publican.
@@ -2085,9 +2097,10 @@ function armarPrepararVisita(sendero, datos) {
         if (mapa && visita.imagenMapa) mapa.style.backgroundImage = `url('${visita.imagenMapa}')`;
         const hitos = document.getElementById('preparar-map-hitos');
         if (hitos) {
+            // innerHTML: plantilla fija, datos escapados
             hitos.innerHTML = visita.hitos.map((h, idx) => `
                 <span class="map-waypoint-pill">
-                    <span class="w-2 h-2 rounded-full ${idx % 2 === 0 ? 'bg-emerald-600' : 'bg-emerald-500'}"></span> ${escaparHTML(h)}
+                    <span class="w-2 h-2 rounded-full ${idx % 2 === 0 ? 'bg-emerald-600' : 'bg-emerald-500'}"></span> ${escaparHtml(h)}
                 </span>
             `).join('');
         }
@@ -2100,21 +2113,23 @@ function armarPrepararVisita(sendero, datos) {
     const recomendaciones = Array.isArray(visita.recomendacionesEquipo) ? visita.recomendacionesEquipo : [];
     mostrar('preparar-equipo-bloque', recomendaciones.length > 0);
     const equipo = document.getElementById('preparar-equipo-lista');
-    if (equipo) equipo.innerHTML = recomendaciones.map((r) => `<li>${escaparHTML(r)}</li>`).join('');
+    // innerHTML: plantilla fija, datos escapados
+    if (equipo) equipo.innerHTML = recomendaciones.map((r) => `<li>${escaparHtml(r)}</li>`).join('');
 
     // Antes de salir: lista interactiva
     const antes = Array.isArray(general.antesDeSalir) ? general.antesDeSalir : [];
     const lista = document.getElementById('preparar-checklist');
     if (lista) {
+        // innerHTML: plantilla fija, datos escapados (los índices son números)
         lista.innerHTML = antes.map((item, i) => `
             <div id="checklist-item-${i}" data-accion="toggleChecklistItem" data-arg="${i}" class="checklist-item-card">
                 <div id="checklist-icon-${i}" class="checklist-checkbox"></div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                        <h4 class="text-xs sm:text-[14px] font-bold font-syne" style="color: var(--sv-text-primary);">${escaparHTML(item.titulo)}</h4>
+                        <h4 class="text-xs sm:text-[14px] font-bold font-syne" style="color: var(--sv-text-primary);">${escaparHtml(item.titulo)}</h4>
                         <span class="checklist-badge-obligatorio">${item.obligatorio === true ? 'Obligatorio' : 'Recomendado'}</span>
                     </div>
-                    <p class="text-xs sm:text-[12.5px] font-medium leading-relaxed" style="color: var(--sv-text-muted);">${escaparHTML(item.texto)}</p>
+                    <p class="text-xs sm:text-[12.5px] font-medium leading-relaxed" style="color: var(--sv-text-muted);">${escaparHtml(item.texto)}</p>
                 </div>
             </div>
         `).join('');
@@ -2124,7 +2139,8 @@ function armarPrepararVisita(sendero, datos) {
     const reglas = Array.isArray(general.reglas) ? general.reglas : [];
     const listaReglas = document.getElementById('preparar-reglas-lista');
     if (listaReglas) {
-        listaReglas.innerHTML = reglas.map((r) => `<li><strong>${escaparHTML(r.titulo)}.</strong> ${escaparHTML(r.texto)}</li>`).join('');
+        // innerHTML: plantilla fija, datos escapados
+        listaReglas.innerHTML = reglas.map((r) => `<li><strong>${escaparHtml(r.titulo)}.</strong> ${escaparHtml(r.texto)}</li>`).join('');
     }
     const horario = reglas.find((r) => r.titulo === 'Horario');
     poner('preparar-horario-texto', horario ? horario.texto : '');
@@ -2277,13 +2293,14 @@ function renderOnboardingStep(index) {
     
     if (!container || !step) return;
 
+    // innerHTML: plantilla fija, datos escapados
     container.innerHTML = `
-        <div class="onboarding-visual-bubble" style="color: ${step.color};">
-            <div class="pulse-indicator" style="border-color: ${step.color}60;"></div>
-            <i class="fa-solid ${step.icon}"></i>
+        <div class="onboarding-visual-bubble" style="color: ${escaparHtml(step.color)};">
+            <div class="pulse-indicator" style="border-color: ${escaparHtml(step.color)}60;"></div>
+            <i class="fa-solid ${escaparHtml(step.icon)}"></i>
         </div>
-        <h3 class="onboarding-step-title">${step.title}</h3>
-        <p class="onboarding-step-desc">${step.desc}</p>
+        <h3 class="onboarding-step-title">${escaparHtml(step.title)}</h3>
+        <p class="onboarding-step-desc">${escaparHtml(step.desc)}</p>
     `;
 
     // Actualizar dots
@@ -2299,8 +2316,10 @@ function renderOnboardingStep(index) {
     }
     if (nextBtn) {
         if (index === ONBOARDING_STEPS.length - 1) {
+            // innerHTML: plantilla fija, datos escapados (texto e icono fijos)
             nextBtn.innerHTML = '¡Comenzar Recorrido! <i class="fa-solid fa-check ml-1"></i>';
         } else {
+            // innerHTML: plantilla fija, datos escapados (texto e icono fijos)
             nextBtn.innerHTML = 'Siguiente <i class="fa-solid fa-arrow-right ml-1"></i>';
         }
     }

@@ -589,7 +589,7 @@ export class PoiManager {
          * =====================================================
          */
 
-        button.innerHTML =
+        button.textContent =
             '🐦';
 
 
