@@ -41,10 +41,20 @@ const FOV = MOVIL ? 75 : 65;
 // malla) y los de 10240 solo donde se mira, hasta N1_MAX. Medido en Chrome con el perfil de celular, la
 // memoria de texturas bajó de 625 MB (357 en la tarjeta gráfica y 268 de imágenes decodificadas que
 // seguían abiertas) a la que da senderoV2.memoria(); las imágenes se cierran apenas se suben.
-const COLS = 8, FILAS = 4, SEG = MOVIL ? 24 : 28;
+// Nivel bajo, solo para celulares modestos (pedido de Juan del 28/11: «probarlo en un celular simulado con
+// poquísimos recursos, algo muy antiguo, y mirar cómo lo optimizamos sin bajar la calidad del todo»). Se activa
+// con 2 GB de memoria o menos, con 4 núcleos o menos y pantalla de densidad 2 o menor, o en un iPhone de 375
+// puntos y densidad 2 (el 8 y los SE); ?nivel=bajo o ?nivel=alto lo fuerzan. Escritorio y celulares buenos
+// quedan igual. Ver la tabla de v2/LEEME.md.
+const NIVEL_PEDIDO = PARAM.get('nivel');
+const BAJO = NIVEL_PEDIDO === 'bajo' || (NIVEL_PEDIDO !== 'alto' && MOVIL && (
+    (navigator.deviceMemory && navigator.deviceMemory <= 2)
+    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 && devicePixelRatio <= 2)
+    || (/iPhone/.test(navigator.userAgent) && devicePixelRatio < 3 && screen.width <= 375)));
+const COLS = 8, FILAS = 4, SEG = BAJO ? 14 : MOVIL ? 24 : 28;
 const FLECHA_DIST = 3.6;     // m por delante, sobre el piso
 const T_SALTO = 650;         // ms del fundido al saltar a un punto de la barra
-const N1_MAX = MOVIL ? 8 : 32;
+const N1_MAX = BAJO ? 0 : MOVIL ? 8 : 32;
 const RUTAS = ['modelUrl', 'previewUrl', 'birdCallUrl', 'narrationUrl', 'transcriptUrl'];
 const desdeRaiz = (u) => (u && !/^(https?:|\/|\.\.\/)/.test(u) ? `../${u}` : u);
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -55,7 +65,7 @@ const dirLocal = (lon, lat) => new THREE.Vector3(Math.cos(lat) * Math.sin(lon), 
 // ---------------------------------------------------------------- render
 const contenedor = document.getElementById('escena');
 const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // antes 1,5 en el computador: en pantallas de alta densidad se perdía detalle
+renderer.setPixelRatio(BAJO ? 1 : Math.min(devicePixelRatio, 2));   // antes 1,5 en el computador: en pantallas de alta densidad se perdía detalle
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 contenedor.appendChild(renderer.domElement);
 const camara = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
@@ -88,7 +98,7 @@ window.addEventListener('resize', ajustar);
 
 // ---------------------------------------------------------------- polen
 const aire = new THREE.Scene();
-const NPOLEN = MOVIL ? 70 : 160;
+const NPOLEN = BAJO ? 25 : MOVIL ? 70 : 160;
 const polenGeo = new THREE.BufferGeometry();
 const polenPos = new Float32Array(NPOLEN * 3);
 const polenVel = [];
@@ -157,10 +167,11 @@ async function leerProfundidad(url) {
     img.src = url;
     await img.decode();
     const c = document.createElement('canvas');
-    c.width = img.width;
-    c.height = img.height;
+    // en el nivel bajo, a media resolución: cuatro veces menos trabajo para la CPU al llegar a cada parada
+    c.width = BAJO ? img.width / 2 : img.width;
+    c.height = BAJO ? img.height / 2 : img.height;
     const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0);
+    g.drawImage(img, 0, 0, c.width, c.height);
     const px = g.getImageData(0, 0, c.width, c.height).data;
     const z = new Float32Array(c.width * c.height);
     const k = Math.log(ZMAX / ZMIN) / 255;
@@ -289,7 +300,8 @@ class Parada {
         this.listo = (async () => {
             const dir = this.dir;
             let recortes = [];
-            const [prof, base] = await Promise.all([leerProfundidad(dir + 'prof.png'), textura(dir + 'base.jpg', (t) => {
+            // en el nivel bajo la base es de 1024 (unos 120 KB en vez de 485): llega en una red lenta antes de avanzar
+            const [prof, base] = await Promise.all([leerProfundidad(dir + 'prof.png'), textura(dir + (BAJO ? 'base1k.jpg' : 'base.jpg'), (t) => {
                 for (let c = 0; c < COLS; c++) for (let r = 0; r < FILAS; r++) recortes.push(recorte(t, COLS, FILAS, c, r));
             })]);
             this.prof = prof;
@@ -305,7 +317,9 @@ class Parada {
             }
             recortes = null;
             if (!MOVIL) {
-                // computador: el nivel nativo completo
+                // computador: el nivel nativo completo, cuando la red quede libre para la base de la siguiente
+                await puertaRed;
+                if (!vigente()) return;
                 for (const m of this.mosaicos) {
                     textura(`${dir}n1_${m.c}_${m.r}.jpg`).then((tt) => {
                         if (!vigente()) { tt.dispose(); return; }
@@ -316,31 +330,53 @@ class Parada {
                 }
             }
             this.flechas();
-            await this.poblar(puntos, pois);
+            // las aves (modelos de 2 a 2,8 MB) llegan después y no frenan el paso: antes cada parada esperaba
+            // sus modelos, unos 25 s por parada con dos aves en una red de 1,4 Mbps
+            this.poblar(puntos, pois, gen).catch(() => {});
         })();
         return this.listo;
     }
 
     // Celular: los 8 mosaicos de 5120 solo en la parada actual; el nativo lo pide actualizarDetalle().
+    // Celular: los 8 mosaicos de 5120 solo en la parada actual, primero los que caen donde se mira, en lotes,
+    // y cuando se queda quieto un momento (0,4 s; 1,5 s en el nivel bajo): mientras se camina seguido, el
+    // detalle de las paradas que se dejan atrás ya no se pide. El nativo lo pide actualizarDetalle().
     detalle() {
         if (!MOVIL || !this.listo || this.conN0) return;
         this.conN0 = true;
         const gen = this.gen, dir = this.dir;
-        this.listo.then(() => {
-            if (gen !== this.gen || !this.conN0) return;
+        const vigente = () => gen === this.gen && this.conN0 && this.listo && this === paradaActual;
+        (async () => {
+            await this.listo;
+            await puertaRed;
+            while (vigente() && performance.now() - ultimaLlegada < (BAJO ? 1500 : 400)) await dormir(150);
+            if (!vigente()) return;
+            camara.getWorldDirection(frente);
+            const orden = [];
             for (let c0 = 0; c0 < COLS / 2; c0++) for (let r0 = 0; r0 < FILAS / 2; r0++) {
-                const cortes = [];
-                textura(`${dir}n0_${c0}_${r0}.jpg`, (t) => {
-                    for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
-                }).then((tt) => {
-                    if (gen !== this.gen || !this.conN0 || !this.listo) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
-                    this.n0.push(tt);
-                    for (const [sc, sr, k] of cortes) {
-                        const m = this.mosaico(c0 * 2 + sc, r0 * 2 + sr);
-                        m.t0n = k;
-                        this.ponerMapa(m);
-                    }
-                }).catch(() => {});
+                const lon = ((c0 + 0.5) / (COLS / 2)) * 2 * Math.PI - Math.PI, lat = Math.PI / 2 - ((r0 + 0.5) / (FILAS / 2)) * Math.PI;
+                orden.push([c0, r0, frente.angleTo(dirLocal(lon, lat).applyQuaternion(this.grupo.quaternion))]);
+            }
+            orden.sort((a, b) => a[2] - b[2]);
+            const LOTE = BAJO ? 2 : 4;
+            for (let i = 0; i < orden.length; i += LOTE) {
+                if (!vigente()) return;
+                await Promise.all(orden.slice(i, i + LOTE).map(([c0, r0]) => this.subirN0(c0, r0, gen)));
+            }
+        })().catch(() => {});
+    }
+
+    subirN0(c0, r0, gen) {
+        const cortes = [];
+        return textura(`${this.dir}n0_${c0}_${r0}.jpg`, (t) => {
+            for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
+        }).then((tt) => {
+            if (gen !== this.gen || !this.conN0 || !this.listo) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
+            this.n0.push(tt);
+            for (const [sc, sr, k] of cortes) {
+                const m = this.mosaico(c0 * 2 + sc, r0 * 2 + sr);
+                m.t0n = k;
+                this.ponerMapa(m);
             }
         }).catch(() => {});
     }
@@ -414,8 +450,9 @@ class Parada {
         }
     }
 
-    async poblar(puntos, pois) {
+    async poblar(puntos, pois, gen) {
         for (const u of puntos.filter((x) => x.nodo === this.id)) {
+            if (gen !== this.gen || !this.listo) return;
             const poi = pois.get(u.poiId);
             const lon = u.rumbo * RAD, lat = u.altura * RAD;
             const d = Math.min(this.prof(lon, lat) * 0.9, 5);   // a mas de 5 m un ave de 30 cm no se distingue
@@ -429,9 +466,10 @@ class Parada {
             etiqueta.setAttribute('aria-label', `Ver ficha: ${poi.commonName}`);
             etiqueta.addEventListener('click', () => abrirFicha(poi));
             document.body.appendChild(etiqueta);
-            if (poi.type === 'fauna' && poi.modelUrl) {
+            if (poi.type === 'fauna' && poi.modelUrl && !BAJO) {   // en el nivel bajo, el ave va como medallón
                 try {
                     const gltf = await modelo(poi.modelUrl);
+                    if (gen !== this.gen || !this.listo) { etiqueta.remove(); return; }
                     const ave = SkeletonUtils.clone(gltf.scene);
                     // la caja de un modelo animado se mide con el esqueleto aplicado; si no, sale diminuta
                     // y el ave quedaba 200 veces mas grande
@@ -512,9 +550,22 @@ class Parada {
 // margen, lo que mide medio mosaico en diagonal), primero los del centro y de a dos a la vez. Pasado el
 // tope se suelta el que hace más tiempo no se ve.
 let n1Cargando = 0, tDetalle = 0, paradaActual = null;
+// Prioridad de la red: al llegar a una parada, primero se baja la base de la siguiente en el sentido de la marcha
+// (unos 0,55 MB con su profundidad) y solo después el detalle de la actual (2,6 MB de 5120 y hasta 9 MB de 10240).
+// Medido en el perfil de iPhone con 4G de 9 Mbps, antes la base de la siguiente competía con el detalle y un paso
+// tardaba 4,4 s en la mediana; con 1,4 Mbps, 30 s. La puerta se abre al llegar esa base o a los 2,5 s (10 s en el
+// nivel bajo, donde la base sola tarda más de 3 s).
+let puertaRed = Promise.resolve(), redLibre = true, ultimaLlegada = 0;
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+function abrirPuertaTras(promesa) {
+    redLibre = false;
+    const espera = new Promise((r) => setTimeout(r, BAJO ? 10000 : 2500));
+    const puerta = Promise.race([promesa.catch(() => {}), espera]).then(() => { if (puertaRed === puerta) redLibre = true; });
+    puertaRed = puerta;
+}
 const frente = new THREE.Vector3(), centroMos = new THREE.Vector3();
 function actualizarDetalle(p, ahora) {
-    if (!MOVIL || !p?.mosaicos.length || ahora - tDetalle < 200) return;
+    if (!MOVIL || !redLibre || !p?.mosaicos.length || ahora - tDetalle < 200 || ahora - ultimaLlegada < 400) return;
     tDetalle = ahora;
     camara.getWorldDirection(frente);
     const v = (camara.fov * RAD) / 2, h = Math.atan(Math.tan(v) * camara.aspect);
@@ -768,6 +819,7 @@ async function iniciar() {
     function alLlegar(p) {
         actual = p;
         paradaActual = p;
+        ultimaLlegada = performance.now();
         cuenta.textContent = `Parada ${p.i + 1} de ${paradas.size}`;
         pintarAvance(p);
         bVolver.disabled = !p.anterior;
@@ -783,6 +835,9 @@ async function iniciar() {
     // en el sentido de la marcha y con la base sola
     function precargar(p) {
         const queda = (q) => q === p || (MOVIL ? q.i === p.i + sentido : Math.abs(q.i - p.i) <= 1);
+        const sig = paradas.get(sentido > 0 ? p.siguiente : p.anterior);
+        // primero la base de la siguiente: hasta que llegue, el detalle espera
+        if (sig && !sig.listo) abrirPuertaTras(sig.cargar(puntos, pois));
         for (const q of paradas.values()) {
             if (queda(q)) q.cargar(puntos, pois).catch(() => {});
             else if (q.listo) q.liberar();
@@ -961,10 +1016,10 @@ async function iniciar() {
             n0 += q.n0.length;
             n1 += q.mosaicos.filter((m) => m.t1).length;
         }
-        gpu = base * mb(2048, 1024) + (n0 + n1) * mb(1280, 1280);
+        gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + (n0 + n1) * mb(1280, 1280);
         return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
     };
-    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
+    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
         abrir: (id) => abrirFicha(pois.get(id)), cerrar: () => app.fire('poi:request-close') };
 
     // Las flechas se dibujan encima de todo; si caen sobre la barra o los botones de abajo, o fuera de la
