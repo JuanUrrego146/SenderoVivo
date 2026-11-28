@@ -581,12 +581,13 @@ async function json(url) {
 async function iniciar() {
     ajustar();
     if (TACTIL) document.body.classList.add('tactil');
-    const [recorrido, catalogo, paisaje, datosHitos] = await Promise.all([
-        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'),
+    const [recorrido, catalogo, paisaje, datosHitos, correcciones] = await Promise.all([
+        json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'), json('datos/fichas.json'),
     ]);
     const pois = new Map(catalogo.pois.map((p) => {
         const q = { ...p };
         RUTAS.forEach((k) => { q[k] = desdeRaiz(q[k]); });
+        Object.assign(q, correcciones.fichas[p.id] || {});
         return [p.id, q];
     }));
     const lista = recorrido.paradas;
@@ -605,6 +606,7 @@ async function iniciar() {
     // eso, como hace la versión 1 con su escena, mientras la ficha está abierta la panorámica deja de
     // dibujarse y en el celular suelta lo que no es la base y los 5120 de la parada actual; al cerrar vuelve.
     let fichaAbierta = false;
+    app.on('poi:open', (poi) => arreglarFicha(poi));
     app.on('poi:open', () => {
         sonido.fichaAbierta(true);
         fichaAbierta = true;
@@ -619,6 +621,29 @@ async function iniciar() {
         if (actual) precargar(actual);
         revisarContexto();
     });
+
+    // Ajustes de la ficha compartida (src/views/PoiCardView.js, de la versión 1, que no se toca): un campo sin
+    // dato no se muestra. Sin nombre científico de verdad (el catálogo trae «[por verificar…]») la ficha ponía
+    // «Biodiversidad altoandina» de relleno; sin modelo, o si no carga, ponía «Modelo 3D interactivo» encima de
+    // «Este modelo 3D aún no está disponible». Se quitan el subtítulo de relleno, la insignia y la caja vacía.
+    function arreglarFicha(poi) {
+        const o = document.getElementById('sendero-vivo-poi-overlay');
+        if (!o || !poi) return;
+        const cientifico = poi.scientificName || '';
+        const sub = o.querySelector('#poi-card-title')?.nextElementSibling;
+        if (sub && (!cientifico || /\[|\bpor (completar|verificar|confirmar|identificar|definir)\b/i.test(cientifico))) sub.remove();
+        const insignia = [...o.querySelectorAll('span')].find((x) => /modelo 3d interactivo/i.test(x.textContent));
+        const caja = o.querySelector('#poi-model');
+        const sinModelo = () => { insignia?.remove(); caja?.remove(); };
+        if (!poi.modelUrl) sinModelo();
+        else if (caja) {
+            const mirar = new MutationObserver(() => {
+                if (/no est[aá] disponible/i.test(caja.textContent)) { mirar.disconnect(); sinModelo(); }
+            });
+            mirar.observe(caja, { childList: true, subtree: true, characterData: true });
+        }
+        o.querySelectorAll('[aria-label="Cerrar ficha de especie"]').forEach((b) => b.setAttribute('aria-label', 'Cerrar ficha'));
+    }
 
     // ----- contexto WebGL perdido -----
     // Si WebKit le quita el contexto al recorrido, three.js lo recupera, pero las fotos ya no tienen de dónde
