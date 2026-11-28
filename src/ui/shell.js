@@ -56,60 +56,34 @@ function datoVisible(texto) {
 /**
  * Traduce una entrada del contrato a la forma que utiliza este cascarón.
  */
-function limpiarNombreComun(id, name) {
+function limpiarNombreComun(name) {
     if (!name || name.includes('[por')) return 'Punto de interés';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Golondrina plomiza';
     return name.replace(/\[[^\]]*\]/g, '').trim();
 }
 
-function limpiarTipoLabel(id, label) {
+function limpiarTipoLabel(label) {
     if (!label || label.includes('[por')) return 'Patrimonio histórico';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Avifauna nativa';
     return label.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
 }
 
-function limpiarNombreCientifico(id, scientific) {
-    if (id === 'poi-aliso') return 'Alnus acuminata';
-    if (id === 'poi-helecho-arborescente') return 'Cyathea caracasana';
-    if (id === 'poi-cusumbo') return 'Nasuella olivacea';
-    if (id === 'poi-pino') return 'Pinus patula (Introducida)';
-    if (id === 'poi-puente-madera') return 'Infraestructura patrimonial';
-    if (id === 'poi-colibri-chillon') return 'Colibri coruscans';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Orochelidon murina';
+function limpiarNombreCientifico(scientific) {
     if (!scientific || scientific.includes('[por')) return 'Especie altoandina';
     return scientific.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
 }
 
-function limpiarAltitud(id, alt) {
-    if (!alt || alt.includes('[por')) {
-        if (id === 'poi-colibri-chillon') return '1.700 – 3.500 msnm';
-        if (id === 'poi-helecho-arborescente') return '2.600 – 3.200 msnm';
-        if (id === 'poi-aliso') return '2.600 – 3.200 msnm';
-        if (id === 'poi-cusumbo') return '2.650 – 3.250 msnm';
-        if (id === 'poi-puente-madera') return '2.712 msnm';
-        if (id === 'poi-pino') return '2.600 – 3.100 msnm';
-        return '';
-    }
+function limpiarAltitud(alt) {
+    if (!alt || alt.includes('[por')) return '';
     return alt;
 }
 
-function limpiarCuriosidad(id, curiosity) {
-    if (!curiosity || curiosity.includes('[por')) {
-        if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') {
-            return 'Es una de las pocas golondrinas residentes en la cordillera; anida en taludes y barrancos a lo largo de senderos y valles altoandinos.';
-        }
-        return '';
-    }
+function limpiarCuriosidad(curiosity) {
+    if (!curiosity || curiosity.includes('[por')) return '';
     return curiosity;
 }
 
 function desdeContrato(poi) {
     let cat = poi.category || poi.type || 'patrimonio';
-    if (poi.id === 'poi-pino') {
-        cat = 'flora';
-    } else if (poi.id === 'poi-puente-madera') {
-        cat = 'patrimonio';
-    } else if (cat === 'curiosidades') {
+    if (cat === 'curiosidades') {
         cat = poi.type === 'flora' ? 'flora' : 'patrimonio';
     }
 
@@ -120,21 +94,21 @@ function desdeContrato(poi) {
 
     return {
         id: poi.id,
-        name: limpiarNombreComun(poi.id, poi.commonName),
-        scientific: limpiarNombreCientifico(poi.id, poi.scientificName),
+        name: limpiarNombreComun(poi.commonName),
+        scientific: limpiarNombreCientifico(poi.scientificName),
         category: cat,
         icon: poi.icon || (cat === 'fauna' ? 'fa-dove' : (cat === 'flora' ? 'fa-seedling' : 'fa-landmark')),
 
         color: catColor,
 
-        typeLabel: limpiarTipoLabel(poi.id, poi.typeLabel),
+        typeLabel: limpiarTipoLabel(poi.typeLabel),
         shortDesc: textoVisible(poi.shortDesc),
         fullDesc: textoVisible(poi.fullDesc),
         // Una conservación pendiente no se muestra: nada de un «✓ Por verificar».
         conservation: datoVisible(poi.conservation),
-        curiosity: datoVisible(limpiarCuriosidad(poi.id, poi.curiosity)),
+        curiosity: datoVisible(limpiarCuriosidad(poi.curiosity)),
         // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
-        altitudeRange: cat === 'patrimonio' ? '' : datoVisible(limpiarAltitud(poi.id, poi.altitudeRange)),
+        altitudeRange: cat === 'patrimonio' ? '' : datoVisible(limpiarAltitud(poi.altitudeRange)),
         sightingTips: datoVisible(poi.sightingTips),
         fieldIdTips: datoVisible(poi.fieldIdTips),
         audioFreq: poi.audioFreq || 440,
@@ -294,9 +268,9 @@ function construirHotspots() {
         el.style.cssText =
             'left:0; top:0; display:none; will-change:transform;';
 
-        const categoryTag = item.category === 'fauna'
-            ? 'Fauna Silvestre'
-            : (item.category === 'flora' ? 'Flora Nativa' : 'Hito del Sendero');
+        // Lo que dice el dato (typeLabel, el mismo de la ficha); sin él, solo el nombre de la categoría.
+        const categoryTag = textoVisible(item.typeLabel)
+            || ({ fauna: 'Fauna', flora: 'Flora' }[item.category] || 'Patrimonio');
 
         el.innerHTML = `
             <div class="poi-beacon" data-category="${item.category}" style="--poi-color: ${item.color};">
