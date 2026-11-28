@@ -468,34 +468,6 @@ export default class AudioController {
         }
     }
 
-    async playTone(key, frequency = 440, { owner = 'global', priority = 2 } = {}) {
-        if (this.muted) return false;
-        if (!this.started) await this.resume();
-        if (this.activeClips.has(key)) this._stopClip(key);
-        if (!this._makeRoom(priority)) return false;
-        const context = this.audioElContext();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = 'triangle';
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
-        oscillator.connect(gain).connect(this.masterGain);
-        const clip = { key, owner, priority, oscillator, audio: null };
-        this.activeClips.set(key, clip);
-        this._updateDucking();
-        oscillator.addEventListener('ended', () => {
-            if (this.activeClips.get(key) === clip) {
-                this.activeClips.delete(key);
-                this._updateDucking();
-            }
-        }, { once: true });
-        oscillator.start();
-        oscillator.stop(context.currentTime + 0.2);
-        return true;
-    }
-
     stopClip(key) {
         this._stopClip(key);
     }

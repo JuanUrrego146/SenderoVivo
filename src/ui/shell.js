@@ -111,7 +111,6 @@ function desdeContrato(poi) {
         altitudeRange: cat === 'patrimonio' ? '' : datoVisible(limpiarAltitud(poi.altitudeRange)),
         sightingTips: datoVisible(poi.sightingTips),
         fieldIdTips: datoVisible(poi.fieldIdTips),
-        audioFreq: poi.audioFreq || 440,
 
         discovered: false,
 
@@ -681,18 +680,6 @@ function accionesMediaHTML(item) {
                 <span class="truncate">Escuchar canto</span>
             </button>
         `);
-    } else if (item.category !== 'patrimonio') {
-        // El tono de síntesis es de especies: un letrero o un muro no suena (RF-010).
-        audioYnarracion.push(`
-            <button
-                data-accion="playSpeciesSound" data-arg="${item.audioFreq}"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
-            >
-                <i class="fa-solid fa-wave-square text-sm" style="color: var(--sv-text-dim);"></i>
-                <span class="truncate">Tono síntesis</span>
-            </button>
-        `);
     }
 
     if (item.narrationUrl) {
@@ -773,10 +760,8 @@ function selectHotspot(id) {
     // Cerrar álbum de biodiversidad si estaba abierto
     closeBiodiversityAlbum();
 
-    /*
-     * Feedback sonoro de selección.
-     */
-    playSynthBeep(item.audioFreq || 440);
+    // Al abrir una ficha se corta el canto o la narración de la anterior; no suena nada nuevo.
+    detenerAudioEspecie();
 
     const sheet =
         document.getElementById('bottom-sheet');
@@ -1499,31 +1484,6 @@ function initRenderModelMobile() {
 }
 
 /* ==========================================================================
-   SINTETIZADOR
-   ========================================================================== */
-
-function playSynthBeep(freq = 440) {
-    const controlador = window.senderoAmbience;
-    if (!controlador || typeof controlador.playTone !== 'function') return;
-    controlador.playTone('shell-beep', freq, {
-        owner: 'shell-ui',
-        priority: 1
-    }).catch(error => console.warn('No se pudo reproducir el aviso sonoro:', error));
-}
-
-
-function playSpeciesSound(freq = 440) {
-    const controlador = window.senderoAmbience;
-    if (!controlador || typeof controlador.playTone !== 'function') return;
-    detenerAudioEspecie();
-    controlador.playTone('shell-poi-tone', freq, {
-        owner: 'shell-poi',
-        priority: 2
-    }).catch(error => console.warn('No se pudo reproducir el tono de especie:', error));
-}
-
-
-/* ==========================================================================
    AMBIENTE DEL BOSQUE
    ========================================================================== */
 
@@ -1659,19 +1619,8 @@ function sonarEspecie(id) {
     const item =
         trailData.find(x => x.id === id);
 
-    if (!item) return;
-
-    /*
-     * Si todavía no existe grabación,
-     * usamos el sonido provisional.
-     */
-    if (!item.birdCallUrl) {
-        playSpeciesSound(
-            item.audioFreq || 440
-        );
-
-        return;
-    }
+    // Sin grabación del canto no suena nada.
+    if (!item || !item.birdCallUrl) return;
 
     const controlador = window.senderoAmbience;
     if (!controlador) return;
@@ -1679,7 +1628,7 @@ function sonarEspecie(id) {
     controlador.playClip('shell-poi-bird', item.birdCallUrl, {
         owner: 'shell-poi',
         priority: 2
-    }).catch(() => playSpeciesSound(item.audioFreq || 440));
+    }).catch(error => console.warn('Canto no disponible:', item.birdCallUrl, error));
 }
 
 
@@ -2476,7 +2425,6 @@ window.exploreSpecimenFromAlbum = exploreSpecimenFromAlbum;
 window.view3DFromAlbum = view3DFromAlbum;
 window.toggleAmbientAudio = toggleAmbientAudio;
 
-window.playSpeciesSound = playSpeciesSound;
 window.alternarAmbiente = alternarAmbiente;
 
 window.sonarEspecie = sonarEspecie;
