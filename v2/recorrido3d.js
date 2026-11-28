@@ -600,8 +600,65 @@ async function iniciar() {
     window.senderoV2Sonido = sonido;
     new PoiCardView(app, sonido);
     app.on('poi:request-close', () => app.fire('poi:close'));
-    app.on('poi:open', () => sonido.fichaAbierta(true));
-    app.on('poi:close', () => sonido.fichaAbierta(false));
+    // Con la ficha abierta, su modelo 3D (model-viewer) dibuja en otro contexto WebGL. En el iPhone las dos
+    // cosas a la vez pasan el límite de memoria de WebKit, que entonces le quita el contexto al recorrido. Por
+    // eso, como hace la versión 1 con su escena, mientras la ficha está abierta la panorámica deja de
+    // dibujarse y en el celular suelta lo que no es la base y los 5120 de la parada actual; al cerrar vuelve.
+    let fichaAbierta = false;
+    app.on('poi:open', () => {
+        sonido.fichaAbierta(true);
+        fichaAbierta = true;
+        if (MOVIL && actual) {
+            for (const q of paradas.values()) if (q !== actual && q.listo) q.liberar();
+            for (const m of actual.mosaicos) actual.soltarN1(m);
+        }
+    });
+    app.on('poi:close', () => {
+        sonido.fichaAbierta(false);
+        fichaAbierta = false;
+        if (actual) precargar(actual);
+        revisarContexto();
+    });
+
+    // ----- contexto WebGL perdido -----
+    // Si WebKit le quita el contexto al recorrido, three.js lo recupera, pero las fotos ya no tienen de dónde
+    // volver a subirse (cada imagen se cierra al subirla, para ahorrar memoria): quedaba todo negro menos las
+    // aves y las flechas. Al recuperarlo se vuelven a bajar la parada actual, primero la base de 2048 y luego
+    // el detalle, y se precarga la siguiente. Si en 4 s no se recupera, se recarga la página en la misma parada.
+    const lienzoGL = renderer.domElement;
+    let perdidoDesde = 0;
+    const registroGL = [];
+    lienzoGL.addEventListener('webglcontextlost', () => {
+        perdidoDesde = performance.now();
+        registroGL.push({ evento: 'perdido', parada: actual?.id, t: Math.round(perdidoDesde) });
+    });
+    lienzoGL.addEventListener('webglcontextrestored', () => {
+        perdidoDesde = 0;
+        registroGL.push({ evento: 'recuperado', parada: actual?.id, t: Math.round(performance.now()) });
+        recargarParadas();
+    });
+    function recargarParadas() {
+        if (!actual) return;
+        for (const q of paradas.values()) if (q.listo) q.liberar();
+        const p = actual;
+        p.cargar(puntos, pois).then(() => {
+            if (actual !== p) return;
+            p.ubicar();
+            alLlegar(p);
+        }).catch(() => {});
+    }
+    function revisarContexto() {
+        if (!lienzoGL.isConnected) return;
+        if (renderer.getContext().isContextLost()) {
+            if (!perdidoDesde) perdidoDesde = performance.now();
+            if (performance.now() - perdidoDesde > 4000 && actual) {
+                const q = new URLSearchParams(location.search);
+                q.set('parada', actual.id);
+                location.replace(`${location.pathname}?${q}`);
+            }
+        }
+    }
+    setInterval(revisarContexto, 1000);
 
     // ----- interfaz -----
     const bVolver = document.getElementById('volver');
@@ -694,8 +751,12 @@ async function iniciar() {
         document.getElementById('aviso').textContent = aqui.length ? `Para ver aquí: ${aqui.map((u) => pois.get(u.poiId).commonName).join(', ')}.` : '';
         cercanas();
         sonido.viento(p.orden >= CUMBRE);
-        // precarga y liberación: en el computador, la anterior y la siguiente; en el celular, solo la
-        // siguiente en el sentido de la marcha y con la base sola
+        precargar(p);
+    }
+
+    // precarga y liberación: en el computador, la anterior y la siguiente; en el celular, solo la siguiente
+    // en el sentido de la marcha y con la base sola
+    function precargar(p) {
         const queda = (q) => q === p || (MOVIL ? q.i === p.i + sentido : Math.abs(q.i - p.i) <= 1);
         for (const q of paradas.values()) {
             if (queda(q)) q.cargar(puntos, pois).catch(() => {});
@@ -878,7 +939,8 @@ async function iniciar() {
         gpu = base * mb(2048, 1024) + (n0 + n1) * mb(1280, 1280);
         return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
     };
-    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, medidas: [], n1: () => actual?.n1Cuenta, memoria };
+    window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
+        abrir: (id) => abrirFicha(pois.get(id)), cerrar: () => app.fire('poi:request-close') };
 
     // Las flechas se dibujan encima de todo; si caen sobre la barra o los botones de abajo, o fuera de la
     // pantalla, se esconden (en el iPhone salían sobre el botón de avanzar).
@@ -917,6 +979,7 @@ async function iniciar() {
     bucleActivo = true;
     renderer.setAnimationLoop((ahora) => {
         const dt = Math.min(0.05, reloj.getDelta());
+        if (fichaAbierta && !paso) { tAnt = ahora; return; }   // la ficha tapa la vista: no se dibuja
         // una textura por cuadro a la tarjeta grafica (dos si no se esta caminando)
         for (let k = 0; k < (paso ? 1 : 2) && colaSubida.length; k++) {
             const { t, listo } = colaSubida.shift();
