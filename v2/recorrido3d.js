@@ -673,7 +673,7 @@ async function iniciar() {
     };
     pintarSonido(sonido.mudo);
     bSonido.addEventListener('click', () => { sonido.despertar(); pintarSonido(sonido.alternarMudo()); });
-    window.addEventListener('pointerdown', () => sonido.despertar(), { once: true });
+    window.addEventListener('pointerdown', () => sonido.despertar());
 
     bGiro.addEventListener('click', async () => {
         if (giroActivo) { giroActivo = false; bGiro.setAttribute('aria-pressed', 'false'); return; }
