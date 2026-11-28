@@ -4270,6 +4270,28 @@ button,
     z-index: 0;
 }
 
+/* Aviso de contenido generado, en el pie de la portada, bajo el eslogan y dentro de su difuminado: letra pequeña, sin caja y con el mismo halo del texto */
+.portada--ilustrada .hero-footer-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.hero-aviso-ia {
+    margin: 0;
+    font-family: var(--sv-font-body);
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--sv-text-primary);
+    text-shadow: var(--sv-hero-texto-halo);
+}
+
+@media (max-width: 640px) {
+    .hero-aviso-ia {
+        font-size: 11px;
+    }
+}
+
 /* Sin cajas ni velo de pantalla: el fondo ilustrado se ve completo y detrás de cada bloque de texto va un difuminado suave y un halo en las letras */
 #trail-lobby.portada--ilustrada > .hero-screen-overlay {
     background: none;
