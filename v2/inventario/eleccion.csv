@@ -98,8 +98,8 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 97,Camera01/IMG_20261007_125332_00_797.insp,13:02:47,elegida,,0.067,3.7,7.62,-54.4,10.22
 98,Camera01/IMG_20261007_125332_00_798.insp,13:02:52,elegida,,0.076,5.0,7.26,-61.3,3.47
 99,Camera01/IMG_20261007_125332_00_799.insp,13:02:57,elegida,,0.087,5.0,7.06,-51.4,9.17
-100,Camera01/IMG_20261007_125332_00_800.insp,13:03:03,elegida,,0.1,19.1,6.64,-65.5,5.73
-101,Camera01/IMG_20261007_125332_00_801.insp,13:03:09,elegida,,0.089,27.8,6.33,-57.9,5.26
+100,Camera01/IMG_20261007_125332_00_800.insp,13:03:03,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.1,19.1,6.64,-65.5,5.73
+101,Camera01/IMG_20261007_125332_00_801.insp,13:03:09,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.089,27.8,6.33,-57.9,5.26
 102,Camera01/IMG_20261007_125332_00_802.insp,13:03:15,elegida,,0.054,14.5,6.52,-52.6,10.48
 103,Camera01/IMG_20261007_125332_00_803.insp,13:03:20,elegida,,0.065,16.6,6.41,-60.1,6.55
 104,Camera01/IMG_20261007_125332_00_804.insp,13:03:26,descartada,movida,0.056,39.2,6.42,-43.8,16.24
@@ -110,7 +110,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 109,Camera01/IMG_20261007_125332_00_809.insp,13:03:56,elegida,,0.037,6.8,6.73,-50.2,8.72
 110,Camera01/IMG_20261007_125332_00_810.insp,13:04:02,elegida,,0.053,5.0,7.06,-49.3,6.97
 111,Camera01/IMG_20261007_125332_00_811.insp,13:04:08,elegida,,0.07,23.3,6.83,-57.4,5.15
-112,Camera01/IMG_20261007_125332_00_812.insp,13:04:14,elegida,,0.024,28.3,6.43,-47.1,5.88
+112,Camera01/IMG_20261007_125332_00_812.insp,13:04:14,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.024,28.3,6.43,-47.1,5.88
 113,Camera01/IMG_20261007_125332_00_813.insp,13:04:20,elegida,,0.03,3.7,7.56,-45.3,7.74
 114,Camera01/IMG_20261007_125332_00_814.insp,13:04:26,elegida,,0.065,4.3,7.32,-36.6,11.25
 115,Camera01/IMG_20261007_125332_00_815.insp,13:04:32,elegida,,0.045,5.2,7.16,-35.0,7.59
@@ -122,7 +122,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 121,Camera01/IMG_20261007_125332_00_821.insp,13:05:08,elegida,,0.06,2.7,7.76,-50.0,3.34
 122,Camera01/IMG_20261007_125332_00_822.insp,13:05:14,elegida,,0.028,4.0,7.53,-61.5,5.66
 123,Camera01/IMG_20261007_125332_00_823.insp,13:05:20,elegida,,0.042,3.1,7.66,-45.7,9.17
-124,Camera01/IMG_20261007_125332_00_824.insp,13:05:26,elegida,,0.036,14.2,7.7,-41.4,8.38
+124,Camera01/IMG_20261007_125332_00_824.insp,13:05:26,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.036,14.2,7.7,-41.4,8.38
 125,Camera01/IMG_20261007_125332_00_825.insp,13:05:32,elegida,,0.02,5.7,7.85,-45.0,5.13
 126,Camera01/IMG_20261007_125332_00_826.insp,13:05:38,elegida,,0.014,5.6,8.14,-42.3,4.89
 127,Camera01/IMG_20261007_125332_00_827.insp,13:05:44,elegida,,0.019,4.8,8.27,-48.0,4.43
@@ -136,7 +136,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 135,Camera01/IMG_20261007_125332_00_835.insp,13:06:32,elegida,,0.048,24.3,7.92,-36.5,13.54
 136,Camera01/IMG_20261007_125332_00_836.insp,13:06:38,elegida,,0.03,8.7,6.93,-41.3,7.67
 137,Camera01/IMG_20261007_125332_00_837.insp,13:06:44,elegida,,0.032,20.4,7.84,-46.5,5.83
-138,Camera01/IMG_20261007_125332_00_838.insp,13:06:50,elegida,,0.038,20.1,7.75,-40.0,11.15
+138,Camera01/IMG_20261007_125332_00_838.insp,13:06:50,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.038,20.1,7.75,-40.0,11.15
 139,Camera01/IMG_20261007_125332_00_839.insp,13:06:55,elegida,,0.054,21.4,8.38,-47.2,3.7
 140,Camera01/IMG_20261007_125332_00_840.insp,13:07:01,elegida,,0.068,7.8,8.69,-50.6,3.62
 141,Camera01/IMG_20261007_125332_00_841.insp,13:07:07,elegida,,0.032,22.1,8.42,-30.3,3.98
@@ -169,13 +169,13 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 168,Camera01/IMG_20261007_125332_00_868.insp,13:09:48,elegida,,0.043,17.4,9.61,-42.9,10.89
 169,Camera01/IMG_20261007_125332_00_869.insp,13:09:54,elegida,,0.015,4.8,9.01,-45.7,11.3
 170,Camera01/IMG_20261007_125332_00_870.insp,13:10:00,elegida,,0.073,18.6,8.84,-49.4,6.04
-171,Camera01/IMG_20261007_125332_00_871.insp,13:10:05,elegida,,0.034,27.6,8.51,-46.5,8.89
+171,Camera01/IMG_20261007_125332_00_871.insp,13:10:05,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.034,27.6,8.51,-46.5,8.89
 172,Camera01/IMG_20261007_125332_00_872.insp,13:10:11,elegida,,0.032,4.6,8.42,,3.6
 173,Camera01/IMG_20261007_125332_00_873.insp,13:10:16,elegida,,0.034,8.3,8.2,-47.5,4.67
 174,Camera01/IMG_20261007_125332_00_874.insp,13:10:22,elegida,,0.01,4.7,8.03,-39.3,14.27
 175,Camera01/IMG_20261007_125332_00_875.insp,13:10:28,elegida,,0.063,5.2,7.87,-50.2,6.59
 176,Camera01/IMG_20261007_125332_00_876.insp,13:10:34,elegida,,0.05,2.9,7.85,-49.7,7.91
-177,Camera01/IMG_20261007_125332_00_877.insp,13:10:40,elegida,,0.067,19.2,7.73,-43.4,10.29
+177,Camera01/IMG_20261007_112015_00_520.insp,11:34:05,elegida,reemplazada el 28/11: la toma de esta subida salió movida; esta es del mismo lugar en la bajada de las 11:20 (foto 166),0.173,13.6,7.73,-43.4,10.29
 178,Camera01/IMG_20261007_125332_00_878.insp,13:10:46,elegida,,0.027,5.7,7.96,-51.4,7.89
 179,Camera01/IMG_20261007_125332_00_879.insp,13:10:52,elegida,,0.023,4.3,8.04,-54.5,3.91
 180,Camera01/IMG_20261007_125332_00_880.insp,13:10:58,elegida,,0.153,8.8,8.07,-47.2,14.65
@@ -223,7 +223,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 222,Camera01/IMG_20261007_125332_00_922.insp,13:15:09,elegida,,0.018,18.8,9.7,-33.6,13.98
 223,Camera01/IMG_20261007_125332_00_923.insp,13:15:15,elegida,,0.011,14.6,9.79,-35.6,12.03
 224,Camera01/IMG_20261007_125332_00_924.insp,13:15:21,elegida,,0.02,34.0,9.48,-46.0,5.19
-225,Camera01/IMG_20261007_125332_00_925.insp,13:15:27,elegida,,0.083,31.9,8.36,-38.4,6.87
+225,Camera01/IMG_20261007_125332_00_925.insp,13:15:27,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.083,31.9,8.36,-38.4,6.87
 226,Camera01/IMG_20261007_125332_00_926.insp,13:15:33,elegida,,0.011,13.2,8.25,-42.8,8.48
 227,Camera01/IMG_20261007_125332_00_927.insp,13:15:39,elegida,,0.031,15.3,10.21,-45.1,8.13
 228,Camera01/IMG_20261007_125332_00_928.insp,13:15:45,elegida,,0.046,23.9,10.43,-39.4,13.36
@@ -238,12 +238,12 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 237,Camera01/IMG_20261007_125332_00_937.insp,13:16:39,elegida,,0.022,25.7,10.53,-44.8,5.65
 238,Camera01/IMG_20261007_125332_00_938.insp,13:16:45,descartada,movida,0.025,38.7,9.97,-40.0,7.28
 239,Camera01/IMG_20261007_125332_00_939.insp,13:16:51,descartada,movida,0.013,44.2,10.36,-46.6,7.01
-240,Camera01/IMG_20261007_125332_00_940.insp,13:16:57,elegida,,0.044,31.5,8.03,-50.7,6.21
+240,Camera01/IMG_20261007_125332_00_940.insp,13:16:57,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.044,31.5,8.03,-50.7,6.21
 241,Camera01/IMG_20261007_125332_00_941.insp,13:17:03,elegida,,0.017,9.8,7.58,-57.9,4.97
 242,Camera01/IMG_20261007_125332_00_942.insp,13:17:09,elegida,,0.03,32.8,7.27,-44.9,2.7
 243,Camera01/IMG_20261007_125332_00_943.insp,13:17:15,descartada,movida,0.065,38.1,7.2,-34.6,16.66
-244,Camera01/IMG_20261007_125332_00_944.insp,13:17:21,elegida,,0.046,32.2,6.92,-47.1,2.55
-245,Camera01/IMG_20261007_125332_00_945.insp,13:17:27,elegida,,0.044,26.0,7.81,-48.7,3.83
+244,Camera01/IMG_20261007_125332_00_944.insp,13:17:21,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.046,32.2,6.92,-47.1,2.55
+245,Camera01/IMG_20261007_112015_00_418.insp,11:25:33,elegida,reemplazada el 28/11: la toma de esta subida salió movida; esta es del mismo lugar en la bajada de las 11:20 (foto 64),0.153,10.0,7.81,-48.7,3.83
 246,Camera01/IMG_20261007_125332_00_946.insp,13:17:33,elegida,,0.037,20.7,8.73,-44.0,7.15
 247,Camera01/IMG_20261007_125332_00_947.insp,13:17:39,elegida,,0.012,10.4,9.98,-46.3,8.81
 248,Camera01/IMG_20261007_125332_00_948.insp,13:17:45,elegida,,0.033,27.2,9.83,-43.7,9.45
@@ -256,7 +256,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 255,Camera01/IMG_20261007_125332_00_955.insp,13:18:27,elegida,,0.03,22.0,5.92,-42.3,7.48
 256,Camera01/IMG_20261007_125332_00_956.insp,13:18:33,elegida,,0.058,16.7,5.94,-51.8,6.7
 257,Camera01/IMG_20261007_125332_00_957.insp,13:18:39,descartada,movida,0.057,75.4,6.0,-39.4,8.41
-258,Camera01/IMG_20261007_125332_00_958.insp,13:18:45,elegida,,0.026,21.1,6.19,-37.5,8.89
+258,Camera01/IMG_20261007_125332_00_958.insp,13:18:45,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.026,21.1,6.19,-37.5,8.89
 259,Camera01/IMG_20261007_125332_00_959.insp,13:18:51,elegida,,0.01,12.7,8.34,-39.2,8.86
 260,Camera01/IMG_20261007_125332_00_960.insp,13:18:57,elegida,,0.009,35.0,10.54,-37.9,8.92
 261,Camera01/IMG_20261007_125332_00_961.insp,13:19:03,elegida,,0.007,22.1,9.26,-51.1,7.63
@@ -265,11 +265,11 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 264,Camera01/IMG_20261007_125332_00_964.insp,13:19:21,descartada,operador en el horizonte,0.03,10.8,7.97,-9.9,24.93
 265,Camera01/IMG_20261007_125332_00_965.insp,13:19:27,elegida,,0.024,15.6,8.81,-46.2,11.38
 266,Camera01/IMG_20261007_125332_00_966.insp,13:19:33,elegida,,0.026,23.8,8.32,,7.81
-267,Camera01/IMG_20261007_125332_00_967.insp,13:19:39,elegida,,0.047,27.7,6.53,-44.5,2.68
+267,Camera01/IMG_20261007_125332_00_967.insp,13:19:39,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.047,27.7,6.53,-44.5,2.68
 268,Camera01/IMG_20261007_125332_00_968.insp,13:19:45,descartada,movida,0.015,35.3,6.7,-32.3,11.39
 269,Camera01/IMG_20261007_125332_00_969.insp,13:19:51,descartada,movida,0.068,47.3,5.73,-33.1,8.33
 270,Camera01/IMG_20261007_125332_00_970.insp,13:19:57,descartada,movida,0.04,58.7,5.24,-35.3,7.73
-271,Camera01/IMG_20261007_125332_00_971.insp,13:20:02,elegida,,0.074,33.1,5.66,-42.8,3.68
+271,Camera01/IMG_20261007_112015_00_390.insp,11:23:12,elegida,reemplazada el 28/11: la toma de esta subida salió movida; esta es del mismo lugar en la bajada de las 11:20 (foto 36),0.226,12.4,5.66,-42.8,3.68
 272,Camera01/IMG_20261007_125332_00_972.insp,13:20:08,descartada,movida,0.056,56.3,6.11,-39.1,5.8
 273,Camera01/IMG_20261007_125332_00_973.insp,13:20:14,descartada,movida,0.034,36.1,6.14,-36.2,2.27
 274,Camera01/IMG_20261007_125332_00_974.insp,13:20:20,descartada,movida,0.055,74.3,5.72,-29.4,10.36
@@ -287,7 +287,7 @@ orden,archivo,hora,estado,razon,gotas_pct,borrosidad,ev100,operador_elev_max,inc
 286,Camera01/IMG_20261007_125332_00_986.insp,13:21:31,elegida,,0.086,11.6,7.95,-41.4,9.21
 287,Camera01/IMG_20261007_125332_00_987.insp,13:21:38,elegida,,0.04,30.4,7.29,-36.3,11.05
 288,Camera01/IMG_20261007_125332_00_988.insp,13:21:44,descartada,movida,0.082,43.2,5.57,-38.7,9.68
-289,Camera01/IMG_20261007_125332_00_989.insp,13:21:50,elegida,,0.083,26.8,5.94,-34.1,7.53
+289,Camera01/IMG_20261007_125332_00_989.insp,13:21:50,descartada,movida (revisión del 28/11): sin otra toma nítida del mismo lugar,0.083,26.8,5.94,-34.1,7.53
 290,Camera01/IMG_20261007_125332_00_990.insp,13:21:56,elegida,,0.044,10.3,6.78,-53.5,3.76
 291,Camera01/IMG_20261007_125332_00_991.insp,13:22:02,elegida,,0.026,9.3,7.49,-49.8,3.33
 292,Camera01/IMG_20261007_125332_00_992.insp,13:22:08,elegida,,0.06,7.2,7.87,-51.8,6.85

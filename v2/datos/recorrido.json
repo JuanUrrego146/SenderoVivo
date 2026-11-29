@@ -671,22 +671,6 @@
    "hora": "13:02:57",
    "rumbo": 13.0,
    "anterior": "p098",
-   "siguiente": "p100"
-  },
-  {
-   "id": "p100",
-   "orden": 100,
-   "hora": "13:03:03",
-   "rumbo": 10.0,
-   "anterior": "p099",
-   "siguiente": "p101"
-  },
-  {
-   "id": "p101",
-   "orden": 101,
-   "hora": "13:03:09",
-   "rumbo": -18.0,
-   "anterior": "p100",
    "siguiente": "p102"
   },
   {
@@ -694,7 +678,7 @@
    "orden": 102,
    "hora": "13:03:15",
    "rumbo": -4.0,
-   "anterior": "p101",
+   "anterior": "p099",
    "siguiente": "p103"
   },
   {
@@ -751,14 +735,6 @@
    "hora": "13:04:08",
    "rumbo": -25.0,
    "anterior": "p110",
-   "siguiente": "p112"
-  },
-  {
-   "id": "p112",
-   "orden": 112,
-   "hora": "13:04:14",
-   "rumbo": -22.0,
-   "anterior": "p111",
    "siguiente": "p113"
   },
   {
@@ -766,7 +742,7 @@
    "orden": 113,
    "hora": "13:04:20",
    "rumbo": -18.0,
-   "anterior": "p112",
+   "anterior": "p111",
    "siguiente": "p114"
   },
   {
@@ -847,14 +823,6 @@
    "hora": "13:05:20",
    "rumbo": -30.0,
    "anterior": "p122",
-   "siguiente": "p124"
-  },
-  {
-   "id": "p124",
-   "orden": 124,
-   "hora": "13:05:26",
-   "rumbo": -22.0,
-   "anterior": "p123",
    "siguiente": "p125"
   },
   {
@@ -862,7 +830,7 @@
    "orden": 125,
    "hora": "13:05:32",
    "rumbo": -43.0,
-   "anterior": "p124",
+   "anterior": "p123",
    "siguiente": "p126"
   },
   {
@@ -959,14 +927,6 @@
    "hora": "13:06:44",
    "rumbo": -28.0,
    "anterior": "p136",
-   "siguiente": "p138"
-  },
-  {
-   "id": "p138",
-   "orden": 138,
-   "hora": "13:06:50",
-   "rumbo": -4.0,
-   "anterior": "p137",
    "siguiente": "p139"
   },
   {
@@ -974,7 +934,7 @@
    "orden": 139,
    "hora": "13:06:55",
    "rumbo": 17.0,
-   "anterior": "p138",
+   "anterior": "p137",
    "siguiente": "p140"
   },
   {
@@ -1223,14 +1183,6 @@
    "hora": "13:10:00",
    "rumbo": -6.0,
    "anterior": "p169",
-   "siguiente": "p171"
-  },
-  {
-   "id": "p171",
-   "orden": 171,
-   "hora": "13:10:05",
-   "rumbo": -18.0,
-   "anterior": "p170",
    "siguiente": "p172"
   },
   {
@@ -1238,7 +1190,7 @@
    "orden": 172,
    "hora": "13:10:11",
    "rumbo": -4.0,
-   "anterior": "p171",
+   "anterior": "p170",
    "siguiente": "p173"
   },
   {
@@ -1276,8 +1228,8 @@
   {
    "id": "p177",
    "orden": 177,
-   "hora": "13:10:40",
-   "rumbo": 17.0,
+   "hora": "11:34:05",
+   "rumbo": -141.2,
    "anterior": "p176",
    "siguiente": "p178"
   },
@@ -1655,14 +1607,6 @@
    "hora": "13:15:21",
    "rumbo": -39.0,
    "anterior": "p223",
-   "siguiente": "p225"
-  },
-  {
-   "id": "p225",
-   "orden": 225,
-   "hora": "13:15:27",
-   "rumbo": -8.0,
-   "anterior": "p224",
    "siguiente": "p226"
   },
   {
@@ -1670,7 +1614,7 @@
    "orden": 226,
    "hora": "13:15:33",
    "rumbo": -1.0,
-   "anterior": "p225",
+   "anterior": "p224",
    "siguiente": "p227"
   },
   {
@@ -1759,14 +1703,6 @@
    "hora": "13:16:39",
    "rumbo": -29.0,
    "anterior": "p236",
-   "siguiente": "p240"
-  },
-  {
-   "id": "p240",
-   "orden": 240,
-   "hora": "13:16:57",
-   "rumbo": 17.0,
-   "anterior": "p237",
    "siguiente": "p241"
   },
   {
@@ -1774,7 +1710,7 @@
    "orden": 241,
    "hora": "13:17:03",
    "rumbo": -39.0,
-   "anterior": "p240",
+   "anterior": "p237",
    "siguiente": "p242"
   },
   {
@@ -1783,22 +1719,14 @@
    "hora": "13:17:09",
    "rumbo": -36.0,
    "anterior": "p241",
-   "siguiente": "p244"
-  },
-  {
-   "id": "p244",
-   "orden": 244,
-   "hora": "13:17:21",
-   "rumbo": 27.0,
-   "anterior": "p242",
    "siguiente": "p245"
   },
   {
    "id": "p245",
    "orden": 245,
-   "hora": "13:17:27",
-   "rumbo": 17.0,
-   "anterior": "p244",
+   "hora": "11:25:33",
+   "rumbo": -144.7,
+   "anterior": "p242",
    "siguiente": "p246"
   },
   {
@@ -1887,14 +1815,6 @@
    "hora": "13:18:33",
    "rumbo": -15.0,
    "anterior": "p255",
-   "siguiente": "p258"
-  },
-  {
-   "id": "p258",
-   "orden": 258,
-   "hora": "13:18:45",
-   "rumbo": -46.0,
-   "anterior": "p256",
    "siguiente": "p259"
   },
   {
@@ -1902,7 +1822,7 @@
    "orden": 259,
    "hora": "13:18:51",
    "rumbo": -39.0,
-   "anterior": "p258",
+   "anterior": "p256",
    "siguiente": "p260"
   },
   {
@@ -1951,22 +1871,14 @@
    "hora": "13:19:33",
    "rumbo": 3.0,
    "anterior": "p265",
-   "siguiente": "p267"
-  },
-  {
-   "id": "p267",
-   "orden": 267,
-   "hora": "13:19:39",
-   "rumbo": 10.0,
-   "anterior": "p266",
    "siguiente": "p271"
   },
   {
    "id": "p271",
    "orden": 271,
-   "hora": "13:20:02",
-   "rumbo": -25.0,
-   "anterior": "p267",
+   "hora": "11:23:12",
+   "rumbo": 174.7,
+   "anterior": "p266",
    "siguiente": "p283"
   },
   {
@@ -2007,14 +1919,6 @@
    "hora": "13:21:38",
    "rumbo": 6.0,
    "anterior": "p286",
-   "siguiente": "p289"
-  },
-  {
-   "id": "p289",
-   "orden": 289,
-   "hora": "13:21:50",
-   "rumbo": -25.0,
-   "anterior": "p287",
    "siguiente": "p290"
   },
   {
@@ -2022,7 +1926,7 @@
    "orden": 290,
    "hora": "13:21:56",
    "rumbo": -50.0,
-   "anterior": "p289",
+   "anterior": "p287",
    "siguiente": "p291"
   },
   {
@@ -2241,8 +2145,8 @@
   },
   {
    "poiId": "poi-tucan-andino",
-   "nodo": "p100",
-   "rumbo": -75.0,
+   "nodo": "p099",
+   "rumbo": -72.0,
    "altura": 18.0,
    "estado": "por habitat"
   },

@@ -44,7 +44,7 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 .v2-redondo { width: 44px; padding: 0; }
 
 .v2-barra {
-    position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 20;
 }
 .v2-cuenta {
@@ -53,7 +53,7 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 }
 
 .v2-aviso {
-    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
     margin: 0; max-width: min(92vw, 520px); padding: 8px 14px; font: 500 14px/1.35 var(--v2-letra); color: var(--v2-tinta);
     text-align: center; background: var(--v2-panel); border: var(--v2-borde); border-radius: 14px; box-shadow: var(--v2-sombra);
     z-index: 20;
@@ -62,7 +62,7 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 
 /* Barra de puntos del sendero: el avance, dónde se está y los puntos de control para saltar. */
 .v2-hitos {
-    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); transform: translateX(-50%);
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
     width: min(92vw, 620px); height: 36px; z-index: 20;
 }
 .v2-hitos-pista {
@@ -135,3 +135,8 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 #giro { display: none; }
 body.tactil #giro { display: inline-flex; }
 #fps { position: fixed; right: 10px; bottom: 80px; z-index: 30; font: 12px monospace; color: #fff; background: rgba(0,0,0,.5); padding: 4px 6px; border-radius: 6px; display: none; }
+
+/* Dentro de la carcasa de la app (?embebido=1): la cabecera, la ficha y el silencio son de ella. La barra de
+   Avanzar y Volver, la de hitos y el aviso suben lo que diga margenAbajo (--v2-margen-abajo) para no quedar
+   debajo de la navegación de la carcasa. */
+body.embebido .v2-cabecera { display: none; }

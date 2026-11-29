@@ -1,0 +1,13 @@
+{
+    "nota": "Lo medido del recorrido en fotos 360 de Santa Ana (v2/). Solo lleva cifras que salen de los datos de las fotos; lo que no se pudo medir no aparece. Las fotos .insp traen el bloque GPS del EXIF en cero (la cámara no tuvo posición) y no registran altitud, así que la longitud, las altitudes y el desnivel no se pueden sacar de ellas: las cifras de 186 m y +68 m de la tarjeta eran de la escena Gaussian.",
+    "paradas": {
+        "valor": 257,
+        "fuente": "v2/datos/recorrido.json",
+        "nota": "Fotos 360 de la subida del 07/10/2026 a las 12:53, una cada 5 o 6 s de caminata, sin las que salieron con gotas, movidas o con otra persona (v2/inventario/eleccion.csv)."
+    },
+    "puntosDeInteres": {
+        "valor": 18,
+        "fuente": "v2/datos/recorrido.json (puntos)",
+        "nota": "Puntos del catálogo (config/pois.json) que tienen una parada en el recorrido."
+    }
+}

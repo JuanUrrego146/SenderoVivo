@@ -15,9 +15,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import './campo-visible.js';   // la ficha de la versión 1 lo pide a globalThis; tiene que ir antes que ella
-import { PoiCardView } from '../src/views/PoiCardView.js';
 import { Sonido } from './audio.js';
+// La ficha (src/views/PoiCardView.js, de la versión 1) se carga solo en la /v2/ suelta: dentro de la carcasa la ficha es
+// de ella (v2/LEEME.md, «Dentro de la app»).
 
 // Paradas donde se pisa madera (puentes, escaleras de tablas y el mirador de la Cumbre), vistas a ojo en
 // hojas del suelo hacia adelante de las 269 paradas. Un paso suena a tablas si sale de una o llega a una.
@@ -27,6 +27,9 @@ const RAD = Math.PI / 180;
 const MOVIL = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const TACTIL = matchMedia('(pointer: coarse)').matches;
 const PARAM = new URLSearchParams(location.search);
+// Dentro de la carcasa de la app (v2/index.html?embebido=1 en un iframe): sin cabecera, sin ficha ni silencio propios;
+// todo eso lo pide o lo recibe por postMessage, con el contrato de SenderoVivo-briefs/INTEGRACION-360-28-11.md §2.
+const EMBEBIDO = PARAM.has('embebido') && window.parent !== window;
 const PASO = 5.0;            // m entre paradas
 const ALTURA = 1.9;          // m de la cámara sobre el piso
 const OJO = 0.08;            // m del ojo por delante del eje de giro
@@ -626,7 +629,15 @@ class Emisor {
 }
 const app = new Emisor();
 let sonido = null;
-function abrirFicha(poi) { sonido?.despertar(); app.fire('poi:open', poi); }
+// ----- contrato con la carcasa -----
+function enviar(tipo, datos = {}) {
+    if (EMBEBIDO) window.parent.postMessage({ fuente: 'sv-360', tipo, ...datos }, location.origin);
+}
+function abrirFicha(poi) {
+    sonido?.despertar();
+    if (EMBEBIDO) enviar('abrir-ficha', { poiId: poi.id });
+    else app.fire('poi:open', poi);
+}
 
 async function json(url) {
     const r = await fetch(url);
@@ -637,6 +648,9 @@ async function json(url) {
 async function iniciar() {
     ajustar();
     if (TACTIL) document.body.classList.add('tactil');
+    if (EMBEBIDO) document.body.classList.add('embebido');
+    const margen = (px) => document.documentElement.style.setProperty('--v2-margen-abajo', `${Math.max(0, Number(px) || 0)}px`);
+    margen(PARAM.get('margenAbajo'));
     const [recorrido, catalogo, paisaje, datosHitos] = await Promise.all([
         json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'),
     ]);
@@ -651,29 +665,68 @@ async function iniciar() {
     sonido = new Sonido(
         paisaje.sources.map((s) => ({ poiId: s.poiId, url: desdeRaiz(s.url), intervalSeconds: s.intervalSeconds })),
         desdeRaiz(paisaje.ambienceUrl),
+        { embebido: EMBEBIDO },
     );
     sonido.vientoUrl = 'sonidos/viento-cumbre.mp3';
     window.senderoV2Sonido = sonido;
-    new PoiCardView(app, sonido);
+    if (!EMBEBIDO) {
+        await import('./campo-visible.js');   // la ficha lo pide a globalThis: tiene que ir antes que ella
+        const { PoiCardView } = await import('../src/views/PoiCardView.js');
+        new PoiCardView(app, sonido);
+    }
     app.on('poi:request-close', () => app.fire('poi:close'));
     // Con la ficha abierta, su modelo 3D (model-viewer) dibuja en otro contexto WebGL. En el iPhone las dos
     // cosas a la vez pasan el límite de memoria de WebKit, que entonces le quita el contexto al recorrido. Por
     // eso, como hace la versión 1 con su escena, mientras la ficha está abierta la panorámica deja de
     // dibujarse y en el celular suelta lo que no es la base y los 5120 de la parada actual; al cerrar vuelve.
     let fichaAbierta = false;
-    app.on('poi:open', () => {
+    let oculto = false;   // la carcasa se fue a Elegir sendero o a la portada
+    function fichaSeAbre() {
         sonido.fichaAbierta(true);
         fichaAbierta = true;
         if (MOVIL && actual) {
             for (const q of paradas.values()) if (q !== actual && q.listo) q.liberar();
             for (const m of actual.mosaicos) actual.soltarN1(m);
         }
-    });
-    app.on('poi:close', () => {
+    }
+    function fichaSeCierra() {
         sonido.fichaAbierta(false);
         fichaAbierta = false;
         if (actual) precargar(actual);
         revisarContexto();
+    }
+    app.on('poi:open', fichaSeAbre);
+    app.on('poi:close', fichaSeCierra);
+
+    // Mensajes de la carcasa (§2.2). Solo del mismo origen, de la ventana que contiene al iframe y con fuente
+    // 'sv-carcasa'; lo demás se ignora en silencio.
+    window.addEventListener('message', (e) => {
+        if (!EMBEBIDO || e.origin !== location.origin || e.source !== window.parent) return;
+        const d = e.data;
+        if (!d || typeof d !== 'object' || d.fuente !== 'sv-carcasa') return;
+        switch (d.tipo) {
+            case 'ficha':
+                if (d.abierta === true && !fichaAbierta) fichaSeAbre();
+                else if (d.abierta === false && fichaAbierta) fichaSeCierra();
+                break;
+            case 'silencio':
+                sonido.ponerMudo(d.activo === true);
+                break;
+            case 'oculta':
+                oculto = d.oculta === true;
+                sonido.ocultar(oculto);
+                if (!oculto) revisarContexto();
+                break;
+            case 'ir-a-poi': {
+                const u = puntos.find((x) => x.poiId === d.poiId);
+                if (u) saltar(u.nodo, u.rumbo);
+                break;
+            }
+            case 'margen':
+                margen(d.abajo);
+                break;
+            default:
+        }
     });
 
     // ----- contexto WebGL perdido -----
@@ -708,6 +761,12 @@ async function iniciar() {
         if (renderer.getContext().isContextLost()) {
             if (!perdidoDesde) perdidoDesde = performance.now();
             if (performance.now() - perdidoDesde > 4000 && actual) {
+                if (EMBEBIDO) {
+                    // dentro de la carcasa, ella muestra «Reintentar» y recarga el iframe en la misma parada
+                    if (!revisarContexto.avisado) enviar('error', { mensaje: 'Se perdió el contexto WebGL del recorrido y no se recuperó en 4 s.', paradaId: actual.id });
+                    revisarContexto.avisado = true;
+                    return;
+                }
                 const q = new URLSearchParams(location.search);
                 q.set('parada', actual.id);
                 location.replace(`${location.pathname}?${q}`);
@@ -722,6 +781,12 @@ async function iniciar() {
     const cuenta = document.getElementById('cuenta');
     const bSonido = document.getElementById('sonido');
     const bGiro = document.getElementById('giro');
+    if (EMBEBIDO) {
+        // sin cabecera: el botón del giroscopio va en la barra de abajo
+        bGiro.classList.remove('mobile-action-icon');
+        bGiro.classList.add('v2-boton', 'v2-redondo');
+        document.querySelector('.v2-barra').prepend(bGiro);
+    }
     const pintarSonido = (mudo) => {
         bSonido.setAttribute('aria-pressed', String(!mudo));
         bSonido.setAttribute('aria-label', mudo ? 'Activar sonido' : 'Silenciar');
@@ -803,6 +868,12 @@ async function iniciar() {
         ultimaLlegada = performance.now();
         cuenta.textContent = `Parada ${p.i + 1} de ${paradas.size}`;
         pintarAvance(p);
+        const sig = hitos.find((h) => h.i > p.i);
+        enviar('parada', {
+            indice: p.i + 1, total: paradas.size, paradaId: p.id,
+            progreso: Math.round(fraccion(p.i) * 1000) / 1000,
+            siguienteHito: sig ? { nombre: sig.nombre, paradasFaltan: sig.i - p.i } : null,
+        });
         bVolver.disabled = !p.anterior;
         bAvanzar.disabled = !p.siguiente;
         const aqui = puntos.filter((u) => u.nodo === p.id);
@@ -856,6 +927,7 @@ async function iniciar() {
             B.liberar();
             sostenido = 0;
             document.getElementById('aviso').textContent = 'No se pudo cargar la parada siguiente. Intenta de nuevo en un momento.';
+            enviar('error', { mensaje: `No se pudo cargar la parada ${destino}.`, paradaId: A.id });
             return;
         }
         if (paso) return;
@@ -879,8 +951,13 @@ async function iniciar() {
 
     // Saltar a un punto de la barra: la parada aparece con un fundido, sin caminar, y con la vista hacia
     // donde sigue el camino ahí.
-    async function saltar(id) {
-        if (paso || !actual || id === actual.id) return;
+    // mirarA (grados, en el panorama de esa parada): llegar mirando hacia eso, por ejemplo un punto de interés
+    async function saltar(id, mirarA = null) {
+        if (paso || !actual) return;
+        if (id === actual.id) {
+            if (mirarA !== null) vista.yaw = (mirarA + actual.off) * RAD;
+            return;
+        }
         const B = paradas.get(id);
         if (!B) return;
         const aviso = document.getElementById('aviso');
@@ -894,7 +971,7 @@ async function iniciar() {
         if (paso) return;
         sentido = 1;
         B.pos.copy(actual.pos);
-        B.off = vista.yaw / RAD - B.rumbo;
+        B.off = vista.yaw / RAD - (mirarA !== null ? mirarA : B.rumbo);
         B.ubicar();
         paso = { A: actual, B, dir: 0, salto: true, t0: performance.now(), yawIni: vista.yaw, yawFin: vista.yaw };
         actual.ocultarHtml();
@@ -985,11 +1062,22 @@ async function iniciar() {
     window.addEventListener('keyup', () => { sostenido = 0; });
 
     // ----- primera parada -----
-    const primera = paradas.get(PARAM.get('parada')) || paradas.get(lista[0].id);   // ?parada=p120 abre ahí
+    // ?parada=p120 abre ahí; ?ficha=poi-colibri-chillon abre en la parada de ese punto, mirándolo, con su
+    // ficha abierta (para entrar desde la ficha de la versión 1)
+    const pedida = PARAM.get('ficha') && puntos.find((u) => u.poiId === PARAM.get('ficha'));
+    const primera = paradas.get(PARAM.get('parada')) || (pedida && paradas.get(pedida.nodo)) || paradas.get(lista[0].id);
     await primera.cargar(puntos, pois);
     primera.ubicar();
-    vista.yaw = primera.rumbo * RAD;
+    vista.yaw = (pedida && pedida.nodo === primera.id ? pedida.rumbo : primera.rumbo) * RAD;
+    // listo: la primera panorámica ya está cargada; va antes del primer «parada»
+    const poisDelRecorrido = [...new Set(puntos.slice().sort((a, b) => paradas.get(a.nodo).i - paradas.get(b.nodo).i).map((u) => u.poiId))];
+    enviar('listo', {
+        total: paradas.size,
+        hitos: hitos.map((h) => ({ id: h.parada, nombre: h.nombre, parada: h.i + 1 })),
+        pois: poisDelRecorrido,
+    });
     alLlegar(primera);
+    if (pedida && pois.has(pedida.poiId)) setTimeout(() => abrirFicha(pois.get(pedida.poiId)), 600);
 
     // ----- cuadro a cuadro -----
     const reloj = new THREE.Clock();
@@ -1051,7 +1139,7 @@ async function iniciar() {
     bucleActivo = true;
     renderer.setAnimationLoop((ahora) => {
         const dt = Math.min(0.05, reloj.getDelta());
-        if (fichaAbierta && !paso) { tAnt = ahora; return; }   // la ficha tapa la vista: no se dibuja
+        if ((fichaAbierta || oculto) && !paso) { tAnt = ahora; return; }   // la ficha tapa la vista o está oculto: no se dibuja
         // una textura por cuadro a la tarjeta grafica (dos si no se esta caminando)
         for (let k = 0; k < (paso ? 1 : 2) && colaSubida.length; k++) {
             const { t, listo } = colaSubida.shift();

@@ -13,7 +13,7 @@ Por parada:
 2. Color natural (color.corregir_suave), enfoque leve de salida (enfoque_salida) y disco del suelo (parche_suelo: mismo casquete ajustado a la
    silueta de quien lleva la camara).
 3. Mosaicos JPEG para el visor v2/recorrido3d.js, en <salida>/pNNN/ (v2/panoramas/pNNN):
-   base.jpg (2048 x 1024, se carga primero), nivel 0 de 5120 en 4 x 2 mosaicos y nivel 1 de 10240 en
+   base.jpg (2048 x 1024, se carga primero), base1k.jpg (1024 x 512, la del nivel bajo), nivel 0 de 5120 en 4 x 2 mosaicos y nivel 1 de 10240 en
    8 x 4, todos de 1280 x 1280 (n{nivel}_{col}_{fila}.jpg). 41 archivos por parada: Cloudflare Pages
    admite 20.000 por sitio.
 
@@ -67,6 +67,9 @@ def una(repo, salida, n, archivo, extra):
     os.makedirs(d, exist_ok=True)
     q = [cv2.IMWRITE_JPEG_QUALITY, CALIDAD, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]
     cv2.imwrite(os.path.join(d, "base.jpg"), cv2.resize(im, (2048, 1024), interpolation=cv2.INTER_AREA), q)
+    # base de 1024 para el nivel bajo del visor (celulares modestos): unos 138 KB contra 485
+    cv2.imwrite(os.path.join(d, "base1k.jpg"), cv2.resize(im, (1024, 512), interpolation=cv2.INTER_AREA),
+                [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
     for k, (w, cols, rows) in enumerate(NIVELES):
         nivel = im if w == ANCHO else cv2.resize(im, (w, w // 2), interpolation=cv2.INTER_AREA)
         tw, th = w // cols, (w // 2) // rows

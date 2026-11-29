@@ -23,15 +23,17 @@
 const CLAVE_MUDO = 'sendero.v2.mudo';
 const VOLUMEN_AMBIENTE = 0.25;
 const VIENTO_PERIODO = 18;           // s del bucle de viento (sonidos/viento-cumbre.mp3 lo trae tres veces)
-const GANANCIA_FICHA = 0.15;         // el fondo con la ficha abierta
+const GANANCIA_FICHA = 0.25;         // el fondo con la ficha abierta (contrato con la carcasa, §2.2)
 const CANTO_MAX = 14;                // s que dura como máximo un canto de los alrededores
 
 export class Sonido {
-    constructor(fuentes, ambienteUrl) {
+    constructor(fuentes, ambienteUrl, { embebido = false } = {}) {
         this.fuentes = fuentes;            // [{poiId, url, intervalSeconds}]
         this.ambienteUrl = ambienteUrl;
+        this.embebido = embebido;          // dentro de la carcasa: el silencio lo manda ella y no se guarda aquí
         this.forzadoMudo = new URLSearchParams(location.search).has('silencio');
-        this.mudo = this.forzadoMudo || localStorage.getItem(CLAVE_MUDO) === '1';
+        this.mudo = this.forzadoMudo || (!embebido && localStorage.getItem(CLAVE_MUDO) === '1');
+        this.oculto = false;
         this.ctx = null;
         this.clips = new Map();            // clave -> {audio, owner, nodos}
         this.cercanas = [];                // [{poiId, rumbo, distancia, fuente}]
@@ -69,7 +71,7 @@ export class Sonido {
 
     // El navegador solo deja sonar después de un gesto de la persona.
     async despertar() {
-        if (this.forzadoMudo || this.apagado) return;
+        if (this.forzadoMudo || this.apagado || this.oculto) return;
         if (!this.ctx) {
             this.ctx = new AudioContext();
             this.maestro = this.ctx.createGain();
@@ -85,20 +87,50 @@ export class Sonido {
     }
 
     alternarMudo() {
+        return this.ponerMudo(!this.mudo);
+    }
+
+    // Silencio puesto desde fuera (la carcasa, en modo embebido) o desde el botón propio.
+    ponerMudo(activo) {
         if (this.forzadoMudo) return true;
-        this.mudo = !this.mudo;
-        localStorage.setItem(CLAVE_MUDO, this.mudo ? '1' : '0');
+        this.mudo = Boolean(activo);
+        if (!this.embebido) localStorage.setItem(CLAVE_MUDO, this.mudo ? '1' : '0');
         if (this.maestro) this.maestro.gain.setTargetAtTime(this.mudo ? 0 : 1, this.ctx.currentTime, 0.05);
         if (this.ambiente) {
             if (this.mudo) this.ambiente.pause();
-            else this.ambiente.play().catch(() => {});
+            else if (!this.oculto) this.ambiente.play().catch(() => {});
         }
+        if (this.mudo) { this._pararEspacial(); this._pararCanal('pasos'); }
         this._anotar('mudo', '', this.mudo ? 'silenciado' : 'activado');
         return this.mudo;
     }
 
-    _visibilidad() {
+    // Recorrido oculto por la carcasa (se fue a Elegir sendero o a la portada): todo callado, sin destruir nada.
+    ocultar(oculto) {
+        this.oculto = Boolean(oculto);
+        this._anotar('pagina', '', this.oculto ? 'oculta por la carcasa' : 'vuelve');
         if (!this.ctx || this.apagado) return;
+        if (this.oculto) {
+            this._pararEspacial();
+            this._pararCanal('pasos');
+            for (const k of [...this.clips.keys()]) this.stopClip(k);
+            this.ambiente?.pause();
+            this.ctx.suspend();
+        } else if (!document.hidden) {
+            this.ctx.resume();
+            if (!this.mudo) this.ambiente?.play().catch(() => {});
+        }
+    }
+
+    _pararCanal(canal) {
+        const c = this.canales.get(canal);
+        if (!c) return;
+        try { c.fuente.stop(); } catch { /* ya paró */ }
+        this.canales.delete(canal);
+    }
+
+    _visibilidad() {
+        if (!this.ctx || this.apagado || this.oculto) return;
         if (document.hidden) {
             this.ctx.suspend();
             this.ambiente?.pause();
@@ -187,7 +219,7 @@ export class Sonido {
 
     // ----- Efectos cortos (los pasos): un canal, el nuevo apaga al anterior -----
     efecto(url, ganancia = 1, canal = 'pasos') {
-        if (!url || this.forzadoMudo || this.mudo || !this.ctx || this.apagado) return;
+        if (!url || this.forzadoMudo || this.mudo || !this.ctx || this.apagado || this.oculto) return;
         this._buffer(url).then((buf) => {
             if (this.apagado || this.mudo) return;
             const t = this.ctx.currentTime;
@@ -255,6 +287,8 @@ export class Sonido {
     fichaAbierta(abierta) {
         this.ficha = abierta;
         this._anotar('fondo', '', abierta ? 'baja' : 'sube');
+        // con la ficha abierta se cortan el canto de alrededor que suene y los pasos; el ambiente queda en 0,25
+        if (abierta) { this._pararEspacial(); this._pararCanal('pasos'); }
         if (this.fondo) this.fondo.gain.setTargetAtTime(abierta ? GANANCIA_FICHA : 1, this.ctx.currentTime, 0.2);
     }
 
@@ -284,7 +318,7 @@ export class Sonido {
         this.temporizadores.set(poiId, setTimeout(() => {
             this.temporizadores.delete(poiId);
             // una sola ave a la vez, y ninguna nueva con la ficha abierta: se reintenta en unos segundos
-            if (this.cantoEspacial || this.ficha) { this._programar(poiId, false, 2500 + Math.random() * 2500); return; }
+            if (this.cantoEspacial || this.ficha || this.oculto) { this._programar(poiId, false, 2500 + Math.random() * 2500); return; }
             this._cantar(poiId);
             this._programar(poiId, false);
         }, ms));
@@ -299,7 +333,7 @@ export class Sonido {
     }
 
     _cantar(poiId) {
-        if (!this.ctx || this.mudo || this.forzadoMudo || document.hidden || this.apagado) return;
+        if (!this.ctx || this.mudo || this.forzadoMudo || document.hidden || this.apagado || this.oculto) return;
         const c = this.cercanas.find(x => x.poiId === poiId);
         if (!c) return;
         const g = this.ctx.createGain();

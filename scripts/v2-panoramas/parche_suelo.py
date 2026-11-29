@@ -38,9 +38,11 @@ BASE = "E:/SenderoV2/base"
 SILUETA = "E:/SenderoV2/silueta"
 REVISAR = "E:/SenderoV2/revisar"
 K_DISCO = 0.92          # radio del disco de papel dentro del dibujo (fraccion de media imagen)
-NADIR = 28.0            # grados alrededor del nadir que siempre se tapan (palo y manos)
-ENGROSE = 3.0           # grados de engrose de la silueta
+NADIR = 14.0            # grados alrededor del nadir que siempre se tapan (las manos; el palo no se ve)
+ENGROSE = 2.0           # grados de engrose de la silueta
+SILUETA_TIPICA = "E:/SenderoV2/silueta_tipica.png"   # persona en al menos el 25 % de las fotos
 MARGEN = 2.0
+MEDIANA_SILUETA = 0.0388   # fraccion de la imagen que ocupa la silueta, mediana de las 269 fotos
 
 
 def vec(lon, lat):
@@ -49,6 +51,15 @@ def vec(lon, lat):
 
 
 def casquete(sil, extra):
+    # Disco mas chico (Juan, 28/11: «noto el circulo muy grande de abajo»): antes se tapaban 28 grados alrededor
+    # del nadir por el palo y las manos, pero el palo no se ve en las fotos (el de la Insta360 es invisible) y las
+    # manos llegan a unos 12 grados por delante. Medido en las 269 paradas, el radio visible del dibujo baja de
+    # 43,4 a 35,7 grados de mediana (13,7 % a 9,4 % de la esfera) y el borde hacia adelante baja de -55,7 a
+    # -70,7 grados. Donde el detector no encontro a la persona (area de silueta menor que la mitad de la
+    # mediana: p089, p172 y p198) se suma la silueta tipica, la que es persona en al menos el 25 % de las fotos.
+    if (sil > 0).mean() < 0.5 * MEDIANA_SILUETA:
+        tip = cv2.imread(SILUETA_TIPICA, cv2.IMREAD_GRAYSCALE)
+        sil = np.maximum(sil, cv2.resize(tip, (sil.shape[1], sil.shape[0]), interpolation=cv2.INTER_NEAREST))
     H, W = sil.shape
     k = int(round(ENGROSE / 360 * W)) * 2 + 1
     m = cv2.dilate((sil > 0).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
