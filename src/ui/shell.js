@@ -1,10 +1,10 @@
 /*
- * Cascarón de interfaz de Eybar Viasus montado sobre el visor real.
+ * Cascarón de interfaz de Eybar Viasus: portada, Elegir sendero, Preparar visita, ficha, álbum y Bitácora.
  * Origen: design/interfaz/original-tailwind/app.js
  *
  * Adaptaciones de integración:
- *   · El fondo ES el visor 3DGS real.
- *   · Los puntos de interés se anclan al trazado real.
+ *   · El fondo ES el recorrido 360 de la versión 2, que abre src/controllers/Recorrido360.js en un iframe.
+ *   · Los puntos de interés los dice el visor 360 (sv360:listo); aquí no hay escena ni cámara.
  *   · El catálogo único viene de config/pois.json.
  *   · Sin dependencias CDN para Tailwind.
  *   · El audio solo se activa mediante interacción explícita.
@@ -95,12 +95,6 @@ function desdeContrato(poi) {
 
         discovered: false,
 
-        anchor: poi.trailAnchor || {
-            d: 0,
-            lat: 0,
-            alt: 1
-        },
-
         // Rutas reales declaradas en config/pois.json
         modelUrl: poi.modelUrl || '',
         previewUrl: poi.previewUrl || '',
@@ -174,325 +168,6 @@ async function cargarCatalogo() {
     catalogoCompleto = (datos.pois || []).map(desdeContrato);
     trailData = catalogoCompleto;
 }
-
-let currentFilter = 'all';
-
-
-/* ==========================================================================
-   ENGANCHE AL VISOR REAL — PlayCanvas
-   ========================================================================== */
-
-let visorApp = null;
-let visorCamara = null;
-let anclas = null;
-
-
-/**
- * Calcula la posición de mundo de cada POI a partir del trazado real.
- */
-function prepararAnclas() {
-    const tour = window.senderoTour;
-
-    if (
-        !tour ||
-        !tour.trailPath ||
-        !tour.trailPath.isUsable ||
-        !visorCamara
-    ) {
-        return false;
-    }
-
-    const path = tour.trailPath;
-
-    const posicionCamara = visorCamara.getPosition();
-    const Vec3C = posicionCamara.constructor;
-
-    anclas = {};
-
-    for (const item of trailData) {
-        const pos = new Vec3C();
-        const dir = new Vec3C();
-
-        const distancia = Number(item.anchor?.d ?? 0);
-        const lateral = Number(item.anchor?.lat ?? 0);
-        const altitud = Number(item.anchor?.alt ?? 1);
-
-        path.positionAt(distancia, pos);
-        path.directionAt(distancia, dir);
-
-        /*
-         * Desplazamiento lateral perpendicular al avance.
-         */
-        pos.x += -dir.z * lateral;
-        pos.z += dir.x * lateral;
-
-        /*
-         * Altura adicional del POI.
-         */
-        pos.y += altitud;
-
-        anclas[item.id] = pos;
-    }
-
-    return true;
-}
-
-
-/* ==========================================================================
-   HOTSPOTS
-   ========================================================================== */
-
-const nodosHotspot = {};
-
-
-/**
- * Construye los hotspots una sola vez.
- */
-function construirHotspots() {
-    const overlay = document.getElementById('hotspots-overlay');
-
-    if (!overlay) return;
-
-    overlay.replaceChildren();
-
-    /*
-     * Limpia referencias anteriores.
-     */
-    for (const key of Object.keys(nodosHotspot)) {
-        delete nodosHotspot[key];
-    }
-
-    for (const item of trailData) {
-        const el = document.createElement('div');
-
-        el.className =
-            'absolute pointer-events-auto cursor-pointer group z-30 touch-manipulation';
-
-        el.style.cssText =
-            'left:0; top:0; display:none; will-change:transform;';
-
-        // Lo que dice el dato (typeLabel, el mismo de la ficha); sin él, solo el nombre de la categoría.
-        const categoryTag = campoVisible(item.typeLabel)
-            || ({ fauna: 'Fauna', flora: 'Flora' }[item.category] || 'Patrimonio');
-
-        // innerHTML: plantilla fija, datos escapados
-        el.innerHTML = `
-            <div class="poi-beacon" data-category="${escaparHtml(item.category)}" style="--poi-color: ${escaparHtml(item.color)};">
-                <div class="poi-shockwave-ring ring-1"></div>
-                <div class="poi-shockwave-ring ring-2"></div>
-                <div class="poi-orbit-track">
-                    <div class="poi-orbit-spark"></div>
-                </div>
-                <div class="poi-gem-body">
-                    <div class="poi-gem-inner">
-                        ${figuraDelPunto(item, 'poi-gem-miniatura', 'poi-gem-icon', item.icon)}
-                    </div>
-                </div>
-                <div class="poi-hologram-card">
-                    <div class="poi-hologram-header">
-                        <span class="poi-cat-badge">
-                            <span class="poi-cat-dot"></span>
-                            ${escaparHtml(categoryTag)}
-                        </span>
-                        ${item.modelUrl ? `<span class="poi-3d-tag"><i class="fa-solid fa-cube text-[8px]"></i> 3D</span>` : ''}
-                    </div>
-                    <div class="poi-specimen-name">${escaparHtml(item.name)}</div>
-                    ${item.scientific ? `<div class="poi-scientific-name">${escaparHtml(item.scientific)}</div>` : ''}
-                    <div class="poi-cta-hint">
-                        <span>${item.category === 'patrimonio' ? 'Ver ficha' : 'Explorar espécimen'}</span>
-                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectHotspot(item.id);
-        });
-        el.addEventListener('touchend', (e) => {
-            e.stopPropagation();
-            selectHotspot(item.id);
-        });
-
-        overlay.appendChild(el);
-
-        nodosHotspot[item.id] = el;
-    }
-}
-
-
-/**
- * Actualiza la posición de los hotspots en cada frame.
- */
-function updateHotspotsOverlay() {
-    if (!visorCamara || !anclas) return;
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-
-    const camPos = visorCamara.getPosition();
-    const camFwd = visorCamara.forward;
-    let cercano = null;
-    let distanciaCercano = Infinity;
-
-    for (const item of trailData) {
-        const el = nodosHotspot[item.id];
-
-        if (!el) continue;
-
-        const world = anclas[item.id];
-
-        /*
-         * Comprobación de ancla válida en mundo 3D.
-         */
-        if (!world) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        /*
-         * Vector cámara → POI.
-         */
-        const vx = world.x - camPos.x;
-        const vy = world.y - camPos.y;
-        const vz = world.z - camPos.z;
-
-        /*
-         * Si está detrás de la cámara, no se muestra.
-         */
-        const frente =
-            camFwd.x * vx +
-            camFwd.y * vy +
-            camFwd.z * vz;
-
-        if (frente < 0.3) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        /*
-         * Proyección de mundo → pantalla.
-         */
-        const p = visorCamara.camera.worldToScreen(world);
-
-        if (
-            p.x < -60 ||
-            p.x > w + 60 ||
-            p.y < -60 ||
-            p.y > h + 60
-        ) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        el.style.display = 'block';
-
-        el.style.transform =
-            `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-
-        const distancia = Math.hypot(vx, vy, vz);
-        if (distancia < DISTANCIA_TARJETA_M && distancia < distanciaCercano) {
-            cercano = item;
-            distanciaCercano = distancia;
-        }
-
-        /*
-         * Un punto con modelo que se ve y está cerca: su .glb se adelanta.
-         */
-        if (
-            item.modelUrl &&
-            !modelosAdelantados.has(item.id) &&
-            Math.hypot(vx, vy, vz) < DISTANCIA_ADELANTO_M
-        ) {
-            adelantarModelo(item);
-        }
-    }
-
-    actualizarTarjetaCercana(cercano);
-}
-
-
-/*
- * Tarjeta del punto cercano: la vista previa de un punto (nombre, categoría, «Explorar») solo
- * aparece cuando hay uno visible a menos de DISTANCIA_TARJETA_M de la cámara, y va arriba de
- * la barra de secciones, no pegada al medallón ni en una esquina: la mitad de abajo es del camino.
- */
-const DISTANCIA_TARJETA_M = 6;
-let tarjetaCercana = null;
-let idTarjetaCercana = null;
-
-function actualizarTarjetaCercana(item) {
-    const id = item ? item.id : null;
-    if (id === idTarjetaCercana) return;
-    idTarjetaCercana = id;
-    if (!tarjetaCercana) {
-        const shell = document.getElementById('shell');
-        if (!shell) return;
-        tarjetaCercana = document.createElement('div');
-        tarjetaCercana.className = 'poi-hologram-card punto-cercano';
-        tarjetaCercana.setAttribute('role', 'button');
-        tarjetaCercana.tabIndex = 0;
-        tarjetaCercana.addEventListener('click', () => {
-            if (idTarjetaCercana) selectHotspot(idTarjetaCercana);
-        });
-        shell.appendChild(tarjetaCercana);
-    }
-    if (!item) {
-        tarjetaCercana.classList.remove('punto-cercano--visible');
-        return;
-    }
-    const origen = nodosHotspot[item.id]?.querySelector('.poi-hologram-card');
-    // Copia de nodos ya armados (no se vuelve a interpretar texto como marcado).
-    tarjetaCercana.replaceChildren(...(origen ? [...origen.childNodes].map((nodo) => nodo.cloneNode(true)) : []));
-    tarjetaCercana.style.setProperty('--poi-color', item.color);
-    tarjetaCercana.setAttribute('aria-label', `Explorar ${item.name}`);
-    tarjetaCercana.classList.add('punto-cercano--visible');
-}
-
-/**
- * Espera hasta que el visor y la cámara real estén disponibles.
- */
-function esperarVisor() {
-    const app = window.senderoApp;
-
-    if (!app) {
-        setTimeout(esperarVisor, 400);
-        return;
-    }
-
-    const camComp =
-        app.root &&
-        app.root.findComponents('camera')[0];
-
-    if (!camComp) {
-        setTimeout(esperarVisor, 400);
-        return;
-    }
-
-    visorApp = app;
-    visorCamara = camComp.entity;
-
-    /*
-     * El TourEngine debe existir antes de calcular las anclas.
-     */
-    if (!prepararAnclas()) {
-        setTimeout(esperarVisor, 600);
-        return;
-    }
-
-    construirHotspots();
-
-    /*
-     * Actualización visual sincronizada con el render.
-     */
-    visorApp.on('update', updateHotspotsOverlay);
-
-    // Escena lista: se pide ya la librería del visor 3D de las hojas.
-    precargarVisorModelos();
-
-}
-
 
 /* ==========================================================================
    FICHA DESLIZANTE — BOTTOM SHEET
@@ -986,7 +661,7 @@ async function montarVisorHoja(item) {
 }
 
 /*
- * El visor (model-viewer) se pide por adelantado cuando la escena está lista, para que
+ * El visor (model-viewer) se pide por adelantado cuando el recorrido 360 está listo, para que
  * la primera hoja con modelo no espere la descarga de la librería.
  */
 function precargarVisorModelos() {
@@ -1003,49 +678,14 @@ function precargarVisorModelos() {
     }
 }
 
-/*
- * El .glb de un punto cercano se baja antes de que el visitante lo toque, con prioridad
- * baja, y queda en la caché del navegador. Una sola vez por punto. Se lee el cuerpo
- * completo para que la descarga termine y la caché guarde el archivo entero.
- */
-const DISTANCIA_ADELANTO_M = 15;
-const modelosAdelantados = new Set();
-
-function adelantarModelo(item) {
-    // Con el ahorro de datos del navegador activado no se baja nada por adelantado.
-    if (navigator.connection && navigator.connection.saveData) return;
-    modelosAdelantados.add(item.id);
-
-    fetch(item.modelUrl, { priority: 'low' })
-        .then(respuesta => (respuesta.ok ? respuesta.arrayBuffer() : null))
-        .catch(() => {
-            // Sin red no pasa nada: el visor lo pedirá al abrir la hoja.
-            modelosAdelantados.delete(item.id);
-        });
-}
-
 
 /**
  * Cierra la ficha.
- *
- * Primero intenta utilizar ShellView.
- * Si ShellView no está disponible, la cerramos directamente.
  */
 function closeBottomSheet() {
     destruirVisorHoja();
     detenerAudioEspecie();
     sincronizarVisor();
-
-    const shellView =
-        window.senderoShellView;
-
-    if (
-        shellView &&
-        typeof shellView.hideBottomSheet === 'function'
-    ) {
-        shellView.hideBottomSheet();
-        return;
-    }
 
     const sheet =
         document.getElementById('bottom-sheet');
@@ -1053,36 +693,6 @@ function closeBottomSheet() {
     if (sheet) {
         sheet.classList.add('translate-y-full');
     }
-}
-
-
-/* ==========================================================================
-   FILTROS
-   ========================================================================== */
-
-function filterCategory(cat) {
-    currentFilter = cat;
-
-    [
-        'all',
-        'flora',
-        'fauna',
-        'curiosidades'
-    ].forEach(c => {
-        const btn = document.getElementById(`filter-${c}`);
-        if (btn) {
-            btn.classList.toggle('active', c === cat);
-            btn.classList.toggle('glass-pill-active', c === cat);
-        }
-
-        const btnM = document.getElementById(`filter-${c}-m`);
-        if (btnM) {
-            btnM.classList.toggle('active', c === cat);
-            btnM.classList.toggle('glass-pill-active', c === cat);
-        }
-    });
-
-    updateHotspotsOverlay();
 }
 
 
@@ -1408,21 +1018,6 @@ function closeTabPanel() {
    FUNCIONES EXCLUSIVAS MÓVIL — sin interferencia con la vista de PC
    ========================================================================== */
 
-let _lastFilterToggleTime = 0;
-/** Despliega / oculta la barra de filtros en móvil */
-function toggleMobileFilters(e) {
-    if (e && e.type === 'touchstart' && e.cancelable) e.preventDefault();
-    const now = Date.now();
-    if (now - _lastFilterToggleTime < 250) return;
-    _lastFilterToggleTime = now;
-
-    const filterBar = document.getElementById('filter-bar-mobile');
-    if (!filterBar) return;
-    const isHidden = filterBar.classList.toggle('hidden');
-    if (!isHidden) {
-        filterBar.classList.add('grid');
-    }
-}
 
 let _lastDetailsToggleTime = 0;
 /** Abre / cierra la tarjeta de Detalles móvil con animación de flecha */
@@ -1445,162 +1040,25 @@ function toggleDetailsCard(e) {
     }
 }
 
-/** Filtra categoría desde los botones móviles (sin pisar la lógica PC) */
-function filterCategoryMobile(cat) {
-    filterCategory(cat); // actualiza tanto PC como móvil
-}
 
-function syncRenderSelectorUI(model) {
-    document.querySelectorAll('.render-btn[data-render]').forEach(btn => {
-        btn.classList.toggle('activa', btn.dataset.render === model);
-    });
-    document.querySelectorAll('.model-btn-m').forEach(btn => {
-        if (btn.dataset.render === model) {
-            btn.classList.add('model-btn-active-m');
-            btn.classList.remove('text-slate-300');
-        } else {
-            btn.classList.remove('model-btn-active-m');
-            btn.classList.add('text-slate-300');
-        }
-    });
-}
 
-/** Conmuta el modelo de renderizado desde la barra superior o tarjeta móvil */
-function setRenderModelMobile(model) {
-    try {
-        sessionStorage.setItem('sv_exploring', 'true');
-    } catch (e) {}
-    syncRenderSelectorUI(model);
-    // Dispara el mismo cambio que el switch PC de #tecnica
-    const btnPc = document.querySelector(`#tecnica [data-render="${model}"]`);
-    if (btnPc) {
-        btnPc.click();
-    } else {
-        const params = new URLSearchParams(window.location.search);
-        params.set('render', model);
-        params.delete('sog');
-        window.location.search = params.toString();
-    }
-}
 
-/** Sincroniza el mini-HUD de la tarjeta Detalles móvil con los datos reales del recorrido */
-function syncHudMobile(altitud, recorrido, desnivel) {
-    const a = document.getElementById('hud-altitud-m');
-    const r = document.getElementById('hud-recorrido-m');
-    const d = document.getElementById('hud-desnivel-m');
-    if (a) a.innerText = altitud;
-    if (r) r.innerText = recorrido;
-    if (d) d.innerText = desnivel;
-}
 
-function initRenderModelMobile() {
-    const params = new URLSearchParams(window.location.search);
-    const active = params.get('render') || 'colmap';
-    syncRenderSelectorUI(active);
-}
 
 /* ==========================================================================
-   AMBIENTE DEL BOSQUE
+   AUDIO DE LA FICHA
    ========================================================================== */
 
-function ambienteDisponible() {
-    const controlador =
-        window.senderoAmbience;
-
-    return !!(
-        controlador &&
-        controlador.ambienceUrl
-    );
-}
 
 
-function ambienteEstadoTexto() {
-    if (!window.senderoAmbience) {
-        return 'Cargando el contrato…';
-    }
-
-    if (!ambienteDisponible()) {
-        return 'En silencio (prototipo)';
-    }
-
-    return window.senderoAmbience.isPlaying()
-        ? 'Sonando'
-        : 'Listo para sonar';
-}
 
 
-function ambienteBotonTexto() {
-    if (!ambienteDisponible()) {
-        return `
-            <i class="fa-solid fa-volume-xmark"></i>
-            Sin lecho
-        `;
-    }
-
-    return window.senderoAmbience.isPlaying()
-        ? `
-            <i class="fa-solid fa-pause"></i>
-            Silenciar
-        `
-        : `
-            <i class="fa-solid fa-play"></i>
-            Iniciar
-        `;
-}
 
 
-function ambienteNotaTexto() {
-    const controlador =
-        window.senderoAmbience;
-
-    if (!controlador) {
-        return 'El contrato de ambientación aún no ha terminado de cargar.';
-    }
-
-    if (!controlador.ambienceUrl) {
-        return 'Todavía no hay lecho grabado: el control queda a la vista y en silencio hasta la visita V3.';
-    }
-
-    return controlador.ambienceNote || '';
-}
 
 
-function refrescarControlAmbiente() {
-    const boton =
-        document.getElementById('ambiente-toggle');
-
-    if (boton) {
-        // innerHTML: plantilla fija, datos escapados (marcado fijo, sin datos)
-        boton.innerHTML =
-            ambienteBotonTexto();
-    }
-
-    const estado =
-        document.getElementById('ambiente-estado');
-
-    if (estado) {
-        estado.innerText =
-            ambienteEstadoTexto();
-    }
-}
 
 
-function alternarAmbiente() {
-    if (!ambienteDisponible()) return;
-
-    const resultado = window.senderoAmbience.toggle();
-    if (resultado && typeof resultado.catch === 'function') {
-        resultado.catch(error => console.warn('No se pudo iniciar el ambiente:', error));
-    }
-
-    /*
-     * play() es asíncrono.
-     */
-    setTimeout(
-        refrescarControlAmbiente,
-        300
-    );
-}
 
 
 /* ==========================================================================
@@ -1608,7 +1066,7 @@ function alternarAmbiente() {
    ========================================================================== */
 
 function detenerAudioEspecie() {
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (controlador && typeof controlador.stopOwner === 'function') {
         controlador.stopOwner('shell-poi');
     }
@@ -1619,8 +1077,6 @@ function detenerAudioEspecie() {
  * narración de la ficha, las fuentes espaciales y el ambiente. Al volver, entra de nuevo si el
  * visitante no lo silenció.
  */
-let audioPausadoAlSalir = false;
-
 function pausarAudioAlSalirDelRecorrido() {
     detenerAudioEspecie();
     // El visor 360 se oculta sin destruirse: corta todo su sonido, incluido el ambiente, y deja de dibujar.
@@ -1640,7 +1096,7 @@ function sonarEspecie(id) {
     // Sin grabación del canto no suena nada.
     if (!item || !item.birdCallUrl) return;
 
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (!controlador) return;
     detenerAudioEspecie();
     controlador.playClip('shell-poi-bird', item.birdCallUrl, {
@@ -1661,7 +1117,7 @@ function sonarNarracion(id) {
         return;
     }
 
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (!controlador) return;
     detenerAudioEspecie();
     controlador.playClip('shell-poi-narration', item.narrationUrl, {
@@ -1728,7 +1184,6 @@ function updateAmbientAudioButtons() {
     }
 }
 
-window.addEventListener('sendero:audio-ready', updateAmbientAudioButtons);
 
 /* ==========================================================================
    ÁLBUM DE BIODIVERSIDAD (PANTALLA INICIAL)
@@ -2222,7 +1677,7 @@ function closeTrailLobby() {
 
 let isTrailTransitioning = false;
 
-function startTrailExploration(is3DMode = false) {
+function startTrailExploration() {
     if (isTrailTransitioning) return;
     const lobby = document.getElementById('trail-lobby');
     if (!lobby || lobby.classList.contains('lobby-hidden')) return;
@@ -2378,7 +1833,6 @@ function initLobby() {
     }
 
     const btnExplore = document.getElementById('btn-hero-explore');
-    const btn3D = document.getElementById('btn-hero-3d');
     const btnBiodiversity = document.getElementById('btn-hero-biodiversity');
 
     if (btnExplore) {
@@ -2390,15 +1844,6 @@ function initLobby() {
         };
         btnExplore.addEventListener('click', handleExplore);
         btnExplore.addEventListener('touchend', handleExplore, { passive: false });
-    }
-
-    if (btn3D) {
-        const handle3D = (e) => {
-            if (e.type === 'touchend') e.preventDefault();
-            startTrailExploration(true);
-        };
-        btn3D.addEventListener('click', handle3D);
-        btn3D.addEventListener('touchend', handle3D, { passive: false });
     }
 
     if (btnBiodiversity) {
@@ -2482,7 +1927,10 @@ function verEnElSendero(id) {
 }
 window.verEnElSendero = verEnElSendero;
 
-window.addEventListener('sv360:listo', (evento) => aplicarPoisDelRecorrido(evento.detail.pois));
+window.addEventListener('sv360:listo', (evento) => {
+    aplicarPoisDelRecorrido(evento.detail.pois);
+    precargarVisorModelos();
+});
 window.addEventListener('sv360:parada', (evento) => pintarSeguimiento(evento.detail));
 // Tocar un ave, su nombre o un marcador en el visor abre la ficha de la carcasa y deja el punto como visto.
 window.addEventListener('sv360:abrir-ficha', (evento) => {
@@ -2506,7 +1954,6 @@ window.addEventListener('sv360:abrir-ficha', (evento) => {
 
 window.selectHotspot = selectHotspot;
 window.closeBottomSheet = closeBottomSheet;
-window.filterCategory = filterCategory;
 window.markAsDiscovered = markAsDiscovered;
 window.switchTab = switchTab;
 window.closeTabPanel = closeTabPanel;
@@ -2525,17 +1972,12 @@ window.exploreSpecimenFromAlbum = exploreSpecimenFromAlbum;
 window.view3DFromAlbum = view3DFromAlbum;
 window.toggleAmbientAudio = toggleAmbientAudio;
 
-window.alternarAmbiente = alternarAmbiente;
-
 window.sonarEspecie = sonarEspecie;
 window.sonarNarracion = sonarNarracion;
 
 window.verModelo3D = verModelo3D;
 // Funciones exclusivas móvil
-window.toggleMobileFilters = toggleMobileFilters;
 window.toggleDetailsCard = toggleDetailsCard;
-window.filterCategoryMobile = filterCategoryMobile;
-window.setRenderModelMobile = setRenderModelMobile;
 
 // Preparar Visita (Ficha Técnica & Requisitos)
 window.openPrepararVisita = openPrepararVisita;
@@ -2580,7 +2022,7 @@ cargarCatalogo()
     .finally(() => {
         updateDiscoveredProgress();
         leerModoDelAlbum();
-        initRenderModelMobile();
+        updateAmbientAudioButtons();
         initLobby();
         llenarHuecosDeIlustracion();
 

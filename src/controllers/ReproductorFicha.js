@@ -1,9 +1,8 @@
 /*
  * Reproductor de los audios de la ficha: el canto y la narración de un punto.
  *
- * Es lo que quedaba útil de AudioController.js cuando el recorrido pasó a ser el visor 360: el ambiente,
- * los pasos, el viento y los cantos de alrededor son del visor (v2/audio.js), así que aquí solo hay clips
- * sueltos que arranca el visitante desde la ficha. Mantiene la misma interfaz que usan shell.js y
+ * El ambiente, los pasos, el viento y los cantos de alrededor son del visor 360 (v2/audio.js), así que aquí
+ * solo hay clips sueltos que arranca el visitante desde la ficha. Ofrece la interfaz que usan shell.js y
  * src/views/PoiCardView.js: playClip, stopClip, stopOwner, isClipPlaying, activeClips y muted.
  *
  * El silencio de la carcasa (botón de sonido) llega por setMuted(): con el silencio puesto no suena ningún

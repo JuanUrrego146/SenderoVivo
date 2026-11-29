@@ -80,19 +80,6 @@ export class ModelView {
         this.container.replaceChildren();
 
         /*
-         * Mientras la ficha 3D está abierta, la escena del sendero (PlayCanvas,
-         * ~1 M de gaussianas) deja de dibujarse: en el iPhone las dos escenas a la
-         * vez agotan la memoria gráfica y el visor del modelo queda en negro.
-         * El recorrido sigue vivo; destroy() la reanuda.
-         */
-        const app = window.senderoApp;
-        if (app && this._autoRenderPrevio === undefined) {
-            this._autoRenderPrevio = app.autoRender;
-            app.autoRender = false;
-        }
-
-
-        /*
          * =====================================================
          * CREAR MODEL-VIEWER
          * =====================================================
@@ -441,14 +428,6 @@ export class ModelView {
         if (this._cancelarEspera) {
             this._cancelarEspera();
             this._cancelarEspera = null;
-        }
-
-        // La escena del sendero vuelve a dibujarse al cerrar la ficha.
-        const app = window.senderoApp;
-        if (app && this._autoRenderPrevio !== undefined) {
-            app.autoRender = this._autoRenderPrevio;
-            app.renderNextFrame = true;
-            this._autoRenderPrevio = undefined;
         }
 
         if (

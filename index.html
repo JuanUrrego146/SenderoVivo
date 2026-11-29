@@ -2,7 +2,6 @@
 <html lang="es">
     <head>
         <meta charset="utf-8">
-        <script src="src/ui/arranque.js"></script>
         <script src="src/ui/escapar.js"></script>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <!-- Sin ícono propio: un ícono vacío evita el pedido de /favicon.ico, que daba 404 en cada carga -->
@@ -97,53 +96,12 @@
             }
             @keyframes spin { to { transform: rotate(360deg); } }
 
-            /* Ayuda de controles (teclado) */
-            #hint {
-                position: fixed;
-                right: 16px;
-                bottom: 16px;
-                z-index: 10;
-                max-width: 360px;
-                margin: 0;
-                padding: 10px 14px;
-                background: var(--sv-surface-panel);
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
-                border: 1px solid var(--sv-surface-border);
-                border-radius: 16px;
-                font-size: 13px;
-                line-height: 1.55;
-                color: var(--sv-text-muted);
-                box-shadow: var(--sv-surface-shadow);
-            }
-            #hint strong { color: var(--sv-primary); }
 
-            /* Barra de progreso de la carga */
-            .barra {
-                height: 6px;
-                margin: 14px 0 10px;
-                background: var(--sv-surface-inset);
-                border-radius: 3px;
-                overflow: hidden;
-            }
-            .barra-fill {
-                height: 100%;
-                width: 2%;
-                background: linear-gradient(90deg, var(--sv-secondary), var(--sv-primary));
-                border-radius: 3px;
-                transition: width 0.35s ease;
-            }
-            #overlay-content .nota {
-                font-size: 13px;
-                color: var(--sv-text-dim);
-            }
             #overlay.desvanecer {
                 opacity: 0;
                 transition: opacity 0.4s ease;
                 pointer-events: none;
             }
-
-            #hint[hidden] { display: none; }
 
             /* Reset local con especificidad CERO (:where): apaga el estilo de botón del
                navegador sin pisar las clases de utilidad del cascarón */
@@ -167,7 +125,7 @@
 
             /* El foco de teclado se ve (RNF-006) — Verde Botánico */
             #shell button:focus-visible, #bottom-sheet button:focus-visible,
-            #tab-panel-container button:focus-visible, #tecnica button:focus-visible {
+            #tab-panel-container button:focus-visible {
                 outline: 2px solid var(--sv-primary);
                 outline-offset: 2px;
             }
@@ -177,79 +135,7 @@
                 .hotspot-ring, .animate-ping { animation: none !important; }
                 #bottom-sheet { transition: none; }
             }
-
-            /* Conmutador de técnica de reconstrucción (COLMAP / Luma), en vidrio */
-            #tecnica {
-                position: fixed;
-                top: 16px;
-                right: 16px;
-                z-index: 12;
-                display: flex;
-                gap: 4px;
-                padding: 5px;
-                border: 1px solid var(--sv-surface-border);
-                border-radius: 999px;
-                background: var(--sv-surface-panel);
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
-                font-size: 12px;
-                box-shadow: var(--sv-surface-shadow);
-            }
-            #tecnica button {
-                appearance: none;
-                border: 1px solid transparent;
-                border-radius: 999px;
-                background: transparent;
-                color: var(--sv-text-muted);
-                padding: 6px 13px;
-                font: inherit;
-                font-weight: 600;
-                letter-spacing: 0.04em;
-                cursor: pointer;
-                transition: all 0.2s;
-            }
-            #tecnica button.activa {
-                background: var(--sv-primary);
-                border-color: var(--sv-primary);
-                color: var(--sv-text-inverse);
-            }
-            #tecnica button small {
-                display: block;
-                font-size: 10px;
-                font-weight: 400;
-                color: inherit;
-                opacity: 0.75;
-            }
-
-            /* ===== MODO CELULAR: menos cajas, cada cosa en su sitio =====
-               En pantalla chica la interfaz se COMPACTA en vez de apilarse:
-               fuera la ayuda de teclado y el banner (su información vive en el
-               HUD y en la Bitácora), el HUD baja pegado a la navegación, y el
-               switch se encoge y baja bajo el bloque de encabezado+filtros.
-               El visor además elige la escena liviana (Luma) y sube la nitidez
-               del render: eso se decide en src/controllers/main.js.
-               OJO: este bloque va al FINAL de la hoja a propósito — debe ganar
-               la cascada a las reglas base de #tecnica de más arriba. */
-            @media (max-width: 640px) {
-                #hint { display: none; }              /* W A S D no existe en un teléfono */
-                #banner-progreso { display: none; }   /* el % vive en el HUD; los puntos, en Bitácora */
-                #hud-datos {
-                    left: 10px;
-                    right: 10px;
-                    bottom: 78px;   /* pegado sobre la navegación */
-                }
-                #tecnica { top: 186px; right: 10px; padding: 4px; }
-                #tecnica button { padding: 5px 10px; font-size: 11px; }
-                #tecnica button small { display: none; }   /* sin subtítulos en chico */
-            }
         </style>
-        <script type="importmap">
-        {
-            "imports": {
-                "playcanvas": "https://cdn.jsdelivr.net/npm/playcanvas@2.21.3/+esm"
-            }
-        }
-        </script>
     </head>
     <body>
         <div id="overlay">
@@ -694,8 +580,6 @@
                 </div>
             </header>
 
-            <div id="hotspots-overlay" class="absolute inset-0 pointer-events-none z-20"></div>
-
             <!-- ============ TELEMETRÍA DE EXPEDICIÓN (HUD UNIFICADO PC) ============ -->
             <div id="expedition-telemetry-hud">
                 <div class="telemetry-card">
@@ -865,15 +749,6 @@
             </div>
         </div>
         <!-- ============ FIN DEL CASCARÓN ============ -->
-        <!-- Dos reconstrucciones del mismo parque, mismas coordenadas: se conmutan aquí. -->
-        <div id="tecnica" hidden>
-            <button type="button" data-render="colmap">COLMAP<small>más resolución</small></button>
-            <button type="button" data-render="luma">Luma<small>más liviana</small></button>
-        </div>
-        <p id="hint" hidden>
-            <strong>W A S D</strong> caminar · <strong>Q E</strong> bajar y subir · <strong>Shift</strong> más rápido ·
-            arrastrar para mirar · rueda para acercar
-        </p>
         <script type="module" src="src/controllers/carcasa.js"></script>
         <script type="module" src="src/ui/acomodoMovil.js"></script>
         <script src="src/ui/shell.js" defer></script>

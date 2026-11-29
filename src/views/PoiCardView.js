@@ -319,7 +319,7 @@ export class PoiCardView {
             return;
         }
 
-        const audio = this.audioController || window.senderoAmbience;
+        const audio = this.audioController || window.senderoReproductor;
         const owner = `poi:${poi?.id || 'ficha'}`;
         this.audioOwner = owner;
         const cantoKey = `${owner}:canto`;
