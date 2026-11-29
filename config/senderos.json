@@ -78,7 +78,7 @@
       },
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "Es el sendero reconstruido: se recorre en la app con tres zonas, Cumbre, Tramo 1 y Tramo 2.",
-      "render": "sendero-propia",
+      "render": "recorrido-360",
       "datos": {
         "recorribleMetros": 186,
         "subidaMetros": 68,

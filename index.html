@@ -5,6 +5,8 @@
         <script src="src/ui/arranque.js"></script>
         <script src="src/ui/escapar.js"></script>
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Sin ícono propio: un ícono vacío evita el pedido de /favicon.ico, que daba 404 en cada carga -->
+        <link rel="icon" href="data:,">
         <title>Sendero Vivo · Expedición Inmersiva Cerros Orientales</title>
         <link rel="stylesheet" href="styles/tokens.css">
         <link rel="stylesheet" href="styles/tailwind.css">
@@ -257,6 +259,10 @@
                 <h1>Preparando el visor…</h1>
             </div>
         </div>
+
+        <!-- El recorrido es el visor 360 de la versión 2: Recorrido360 le pone el src cuando el visitante entra, no antes. -->
+        <iframe id="recorrido-360" class="recorrido-360 recorrido-360--oculto" title="Recorrido 360 del Sendero Santa Ana"
+                allow="accelerometer; gyroscope; fullscreen" src="about:blank"></iframe>
 
         <!-- ============ VENTANA INICIAL A PANTALLA COMPLETA (HERO START SCREEN) ============ -->
         <div id="trail-lobby" role="dialog" aria-modal="true" aria-label="Pantalla de inicio Sendero Vivo">
@@ -648,18 +654,11 @@
                 </div>
 
                 <div class="command-bar-right">
-                    <div class="render-toggle-deck" title="Conmutador de técnica de renderizado y sonido ambiental">
-                        <button type="button" data-render="colmap" data-accion="setRenderModelMobile" data-arg="colmap" class="render-btn activa" title="Mayor fidelidad visual">
-                            COLMAP
-                        </button>
-                        <button type="button" data-render="luma" data-accion="setRenderModelMobile" data-arg="luma" class="render-btn" title="Carga ultraliviana">
-                            Luma
-                        </button>
+                    <div class="render-toggle-deck" title="Sonido del recorrido">
                         <button id="btn-ambient-audio-toggle" type="button" class="render-btn" data-accion="toggleAmbientAudio" title="Activar / Silenciar sonido de bosque" aria-label="Sonido ambiental">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sonido"/></svg>
                         </button>
                     </div>
-                    <script src="src/ui/conmutadorRender.js"></script>
 
                     <div class="command-actions-cluster">
                         <button data-accion="abrirSenderos" class="command-icon-btn" aria-label="Elegir sendero" title="Elegir sendero">
@@ -681,7 +680,7 @@
                         </div>
                         <div class="mobile-brand-titles">
                             <span class="mobile-brand-title">Sendero Santa Ana</span>
-                            <span class="mobile-brand-sub" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700;">Altitud GPS · Cerros Orientales</span>
+                            <span class="mobile-brand-sub" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700;">Cerros Orientales · Bogotá</span>
                         </div>
                     </button>
                     <div class="mobile-top-controls">
@@ -700,40 +699,12 @@
             <!-- ============ TELEMETRÍA DE EXPEDICIÓN (HUD UNIFICADO PC) ============ -->
             <div id="expedition-telemetry-hud">
                 <div class="telemetry-card">
-                    <div class="telemetry-top-row">
-                        <div class="telemetry-alt-chip">
-                            <div class="telemetry-alt-icon">
-                                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#alt"/></svg>
-                            </div>
-                            <div class="telemetry-alt-numbers">
-                                <span class="telemetry-alt-title">Altitud</span>
-                                <span class="telemetry-alt-val" id="hud-altitud">—</span>
-                            </div>
-                        </div>
-
-                        <div class="telemetry-metrics-pills">
-                            <div class="telemetry-mini-pill" title="Desnivel acumulado">
-                                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#arriba"/></svg>
-                                <span id="hud-desnivel">+0 m</span>
-                            </div>
-                            <div class="telemetry-mini-pill" title="Pendiente media">
-                                <i class="fa-solid fa-percent"></i>
-                                <span id="hud-pendiente">0 %</span>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="telemetry-progress-track">
                         <div class="telemetry-progress-header">
                             <span id="progreso-pct">Progreso del sendero · 0 %</span>
-                            <span title="Recorrido · distancia restante">
-                                <span class="telemetry-etiqueta">Recorrido </span>
-                                <span id="hud-recorrido">—</span>
-                                <span class="telemetry-etiqueta"> · Restante </span>
-                                <span id="hud-restante">—</span>
-                            </span>
+                            <span id="hud-parada" title="Parada del recorrido">Parada — de —</span>
                         </div>
-                        <div class="telemetry-proximo-fila">
+                        <div class="telemetry-proximo-fila" id="hud-proximo-fila" hidden>
                             <span id="hud-eta-label">Próximo punto</span> ·
                             <span id="hud-eta">—</span>
                         </div>
@@ -754,7 +725,7 @@
                 </div>
             </div>
 
-            <!-- Cómo moverte: visible al entrar a la escena y plegable a un botón «?»; lo arma montarAyudaMovimiento (src/controllers/main.js) -->
+            <!-- Cómo moverte: visible al entrar a la escena y plegable a un botón «?»; lo arma montarAyudaMovimiento (src/ui/ayudaMovimiento.js) -->
             <section id="ayuda-movimiento" class="ayuda-movimiento" aria-labelledby="ayuda-movimiento-titulo" hidden>
                 <div class="ayuda-movimiento-cuerpo">
                     <div class="ayuda-movimiento-cabecera">
@@ -779,26 +750,14 @@
                     <span id="hud-datos-mobile" class="text-xs font-bold" style="color: var(--sv-primary); font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento);">—</span>
                 </div>
                 <div id="details-content" class="hidden" style="border-top: 1px solid var(--sv-surface-border);">
-                    <div class="grid grid-cols-5 gap-1 px-3 py-2.5" style="font-variant-numeric: tabular-nums;">
+                    <div class="grid grid-cols-2 gap-1 px-3 py-2.5" style="font-variant-numeric: tabular-nums;">
                         <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Altitud</div>
-                            <div class="text-[14px] font-bold" style="color: var(--sv-primary); font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento);" id="hud-altitud-m">—</div>
+                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Parada</div>
+                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-parada-m">—</div>
                         </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Recorrido</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-recorrido-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Restante</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-restante-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Desnivel</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-desnivel-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Pendiente</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-pendiente-m">—</div>
+                        <div class="text-center" id="hud-proximo-bloque-m" hidden>
+                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Próximo punto</div>
+                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-eta-m">—</div>
                         </div>
                     </div>
                     <div class="detalle-movil-pie">
@@ -915,9 +874,7 @@
             <strong>W A S D</strong> caminar · <strong>Q E</strong> bajar y subir · <strong>Shift</strong> más rápido ·
             arrastrar para mirar · rueda para acercar
         </p>
-        <script type="module" src="src/controllers/main.js"></script>
-        <script type="module" src="src/ui/selectorSendero.js"></script>
-        <script type="module" src="src/ui/conexionesSendero.js"></script>
+        <script type="module" src="src/controllers/carcasa.js"></script>
         <script type="module" src="src/ui/acomodoMovil.js"></script>
         <script src="src/ui/shell.js" defer></script>
         <script src="src/ui/acciones.js" defer></script>

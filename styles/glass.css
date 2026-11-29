@@ -4716,3 +4716,66 @@ button,
 canvas {
     display: block;
 }
+
+/* =========================================================================
+   RECORRIDO 360: el visor de la versión 2 va en un iframe a pantalla completa,
+   por debajo de la interfaz de la carcasa (#shell, z-index 20). Al salir a Elegir
+   sendero o a la portada se oculta sin destruirlo: sigue en la misma parada.
+   ========================================================================= */
+.recorrido-360 {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    border: 0;
+    z-index: 10;
+    background: var(--sv-teal-deep);
+}
+
+.recorrido-360--oculto {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Aviso sobrio cuando el visor no se recupera: «Reintentar» lo recarga en la misma parada. */
+.recorrido-aviso {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 45;
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 32px));
+    padding: 20px 22px;
+    text-align: center;
+    background: var(--sv-surface-solid);
+    border: 1px solid var(--sv-surface-border);
+    border-radius: 16px;
+    box-shadow: var(--sv-surface-shadow);
+}
+
+.recorrido-aviso p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--sv-text-primary);
+}
+
+.recorrido-aviso-boton {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, var(--sv-primary), var(--sv-primary-hover));
+    border: none;
+    border-radius: 12px;
+    color: var(--sv-text-inverse);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* El próximo punto de la tarjeta de seguimiento solo sale cuando el visor lo da. */
+#hud-proximo-fila[hidden],
+#hud-proximo-bloque-m[hidden] {
+    display: none !important;
+}

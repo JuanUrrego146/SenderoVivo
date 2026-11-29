@@ -114,28 +114,21 @@ function desdeContrato(poi) {
     };
 }
 
+// Todos los puntos de config/pois.json. trailData es la lista con la que trabaja la interfaz: el catálogo
+// completo hasta que el visor 360 dice qué puntos tiene el recorrido (sv360:listo).
+let catalogoCompleto = [];
+
 /**
- * Deja solo los POI de la escena que se abre (RF-006): sus trailAnchor se midieron
- * sobre el trazado de esa escena. Este archivo es un script clásico y un import
- * estático lo rompería entero, por eso se importa con import() dinámico, y la ruta
- * sale de document.baseURI para no depender de cómo la resuelva cada navegador.
- * Si algo falla, quedan todos.
+ * El recorrido 360 manda en 'listo' los POI que tiene, en el orden en que aparecen. Esa pasa a ser la
+ * lista del álbum, de la Bitácora y de la tarjeta de seguimiento; los objetos son los mismos del catálogo,
+ * así que lo que ya se marcó como visto se conserva. Un recorrido sin ningún punto conocido no cambia nada.
  */
-async function poisDeLaEscenaAbierta(pois) {
-    try {
-        const { SceneCatalog } = await import(
-            new URL('src/models/SceneCatalog.js', document.baseURI).href
-        );
-        const escenas = new SceneCatalog();
-        await escenas.load();
-        return escenas.filterPois(pois);
-    } catch (error) {
-        console.warn(
-            'No se pudieron filtrar los puntos por escena; se muestran todos:',
-            error
-        );
-        return pois;
-    }
+function aplicarPoisDelRecorrido(ids) {
+    const porId = new Map(catalogoCompleto.map(item => [item.id, item]));
+    const lista = (Array.isArray(ids) ? ids : []).map(id => porId.get(id)).filter(Boolean);
+    if (!lista.length) return;
+    trailData = lista;
+    updateDiscoveredProgress();
 }
 
 async function cargarCatalogo() {
@@ -149,7 +142,8 @@ async function cargarCatalogo() {
 
     const datos = await respuesta.json();
 
-    trailData = (await poisDeLaEscenaAbierta(datos.pois || [])).map(desdeContrato);
+    catalogoCompleto = (datos.pois || []).map(desdeContrato);
+    trailData = catalogoCompleto;
 }
 
 let currentFilter = 'all';
@@ -732,8 +726,6 @@ function selectHotspot(id) {
     // Otra ficha con visor abierta: se destruye antes de armar esta.
     destruirVisorHoja();
 
-    guardarEstadoRecorridoFicha();
-
     // Cerrar el panel de catálogo o pestañas si estaba desplegado
     const tabContainer = document.getElementById('tab-panel-container');
     if (tabContainer && !tabContainer.classList.contains('hidden')) {
@@ -855,6 +847,7 @@ function selectHotspot(id) {
     `;
 
     sheet.classList.remove('translate-y-full');
+    sincronizarVisor();
 
     montarVisorHoja(item);
 }
@@ -1011,8 +1004,8 @@ function adelantarModelo(item) {
  */
 function closeBottomSheet() {
     destruirVisorHoja();
-    restaurarEstadoRecorridoFicha();
     detenerAudioEspecie();
+    sincronizarVisor();
 
     const shellView =
         window.senderoShellView;
@@ -1153,6 +1146,7 @@ function switchTab(tab) {
     if (tab === 'trail') {
         panel.classList.add('hidden');
         panel.classList.remove('flex');
+        sincronizarVisor();
         return;
     }
 
@@ -1161,6 +1155,7 @@ function switchTab(tab) {
 
     panel.classList.remove('hidden');
     panel.classList.add('flex');
+    sincronizarVisor();
 
     /* ----------------------------------------------------------------------
        CATÁLOGO / GUÍA DE ESPECIES
@@ -1353,6 +1348,7 @@ window.filterCatalogCards = filterCatalogCards;
 
 
 function closeTabPanel() {
+    sincronizarVisor();
     const panel =
         document.getElementById('tab-panel-container');
 
@@ -1597,39 +1593,14 @@ function detenerAudioEspecie() {
 let audioPausadoAlSalir = false;
 
 function pausarAudioAlSalirDelRecorrido() {
-    const ambiente = window.senderoAmbience;
-    if (!ambiente) return;
     detenerAudioEspecie();
-    if (ambiente.started) {
-        audioPausadoAlSalir = true;
-        ambiente.stop();
-    }
+    // El visor 360 se oculta sin destruirse: corta todo su sonido, incluido el ambiente, y deja de dibujar.
+    if (window.senderoRecorrido) window.senderoRecorrido.ocultar();
 }
 
 function reanudarAudioAlVolverAlRecorrido() {
-    if (!audioPausadoAlSalir) return;
-    audioPausadoAlSalir = false;
-    const ambiente = window.senderoAmbience;
-    if (ambiente && !ambiente.muted && typeof ambiente.resume === 'function') {
-        ambiente.resume().catch(() => {});
-    }
-}
-
-let estadoRecorridoFicha = null;
-
-function guardarEstadoRecorridoFicha() {
-    const tour = window.senderoTour;
-    if (!estadoRecorridoFicha && tour && typeof tour.saveState === 'function') {
-        estadoRecorridoFicha = tour.saveState();
-    }
-}
-
-function restaurarEstadoRecorridoFicha() {
-    const tour = window.senderoTour;
-    if (estadoRecorridoFicha && tour && typeof tour.restoreState === 'function') {
-        tour.restoreState(estadoRecorridoFicha);
-    }
-    estadoRecorridoFicha = null;
+    // De vuelta al recorrido, en la misma parada y sin recargar; el ambiente vuelve si no hay silencio.
+    if (window.senderoRecorrido) window.senderoRecorrido.mostrar();
 }
 
 
@@ -1677,31 +1648,9 @@ function sonarNarracion(id) {
    MODELO 3D
    ========================================================================== */
 
+// El modelo 3D vive en la ficha (visor model-viewer), que es la única de la carcasa.
 function verModelo3D(id) {
-    const gestor =
-        window.senderoPoiManager;
-
-    if (
-        !gestor ||
-        !Array.isArray(gestor.pois)
-    ) {
-        console.warn(
-            'PoiManager todavía no está disponible.'
-        );
-
-        return;
-    }
-
-    const poi =
-        gestor.pois.find(
-            p => p.id === id
-        );
-
-    if (!poi) return;
-
-    closeBottomSheet();
-
-    gestor.openPoi(poi);
+    selectHotspot(id);
 }
 
 
@@ -1709,27 +1658,26 @@ function verModelo3D(id) {
    CONTROL DE AUDIO AMBIENTAL (BOTÓN ALTAVOZ COLMAP / LUMA)
    ========================================================================== */
 
+// El silencio es de la carcasa: se lo dice al visor 360 (que guarda la preferencia en sendero.audioMuted) y
+// corta los clips de la ficha.
 function toggleAmbientAudio() {
-    if (window.senderoAmbience && typeof window.senderoAmbience.toggle === 'function') {
-        const resultado = window.senderoAmbience.toggle();
-        if (resultado && typeof resultado.catch === 'function') {
-            resultado.catch(error => console.warn('No se pudo iniciar el ambiente:', error));
-        }
-        setTimeout(updateAmbientAudioButtons, 300);
-    } else {
-        window.__ambientMuted = !window.__ambientMuted;
-        updateAmbientAudioButtons();
+    const reproductor = window.senderoReproductor;
+    const silenciar = reproductor ? !reproductor.isMuted() : !leerSilencioGuardado();
+    if (reproductor) reproductor.setMuted(silenciar);
+    if (window.senderoRecorrido) window.senderoRecorrido.silencio(silenciar);
+    updateAmbientAudioButtons();
+}
+
+function leerSilencioGuardado() {
+    try {
+        return window.localStorage.getItem('sendero.audioMuted') === 'true';
+    } catch (e) {
+        return false;
     }
 }
 
 function updateAmbientAudioButtons() {
-    let storedMuted = false;
-    try {
-        storedMuted = window.localStorage.getItem('sendero.audioMuted') === 'true';
-    } catch (e) {}
-    const isPlaying = (window.senderoAmbience && typeof window.senderoAmbience.isPlaying === 'function')
-        ? window.senderoAmbience.isPlaying()
-        : !window.__ambientMuted && !storedMuted;
+    const isPlaying = window.senderoReproductor ? window.senderoReproductor.isPlaying() : !leerSilencioGuardado();
 
     const btnPc = document.getElementById('btn-ambient-audio-toggle');
     const btnM = document.getElementById('btn-ambient-audio-toggle-m');
@@ -1766,6 +1714,7 @@ function openBiodiversityAlbum() {
     // El álbum tapa la hoja de un punto: se cierra con ella su visor 3D.
     cerrarHojaSiEstaAbierta();
     modal.classList.remove('hidden');
+    sincronizarVisor();
     // Cabecera del álbum y demás huecos que aún no se hayan llenado (la lista pudo tardar o fallar al cargar).
     llenarHuecosDeIlustracion();
 
@@ -1792,6 +1741,7 @@ function closeBiodiversityAlbum() {
     if (modal) {
         modal.classList.add('hidden');
     }
+    sincronizarVisor();
 }
 
 function filterAlbumSpecies(category, btn) {
@@ -1894,9 +1844,13 @@ function createAlbumCardHTML(item, idx) {
                         <i class="fa-solid fa-cube"></i> 3D
                     </button>
                 ` : ''}
-                <button data-accion="exploreSpecimenFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Explorar en el sendero 3D">
+                <button data-accion="exploreSpecimenFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Abrir la ficha">
                     <i class="fa-solid fa-compass text-xs mr-1"></i>
                     <span>Explorar</span>
+                </button>
+                <button data-accion="verEnElSendero" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Ir a la parada de este punto en el recorrido">
+                    <i class="fa-solid fa-location-dot text-xs mr-1"></i>
+                    <span>Ver en el sendero</span>
                 </button>
             </div>
         </div>
@@ -2228,25 +2182,8 @@ function startTrailExploration(is3DMode = false) {
     isTrailTransitioning = true;
     lobby.classList.add('hero-transitioning-out');
 
-    // Despertar contexto de audio si el navegador lo requería por gesto de usuario (RNF-008)
-    if (window.senderoAmbience && typeof window.senderoAmbience.resume === 'function') {
-        window.senderoAmbience.resume().catch(() => {});
-    }
-
-    // Iniciar el motor del recorrido si está disponible
-    if (window.senderoTour) {
-        if (typeof window.senderoTour.start === 'function') {
-            window.senderoTour.start();
-        }
-        if (is3DMode && typeof window.senderoTour.press === 'function') {
-            window.senderoTour.press('forward');
-            setTimeout(() => {
-                if (window.senderoTour && typeof window.senderoTour.release === 'function') {
-                    window.senderoTour.release('forward');
-                }
-            }, 800);
-        }
-    }
+    // El recorrido es el visor 360: recién ahora se pide (con el gesto del visitante, que también despierta su audio).
+    if (window.senderoRecorrido) window.senderoRecorrido.entrar();
 
     // Marcar visita para fluidez inmediata
     localStorage.setItem('sv_onboarding_completed', 'true');
@@ -2381,9 +2318,7 @@ function initLobby() {
         if (lobby) {
             lobby.classList.add('lobby-hidden');
         }
-        if (window.senderoTour && typeof window.senderoTour.start === 'function') {
-            window.senderoTour.start();
-        }
+        if (window.senderoRecorrido) window.senderoRecorrido.entrar();
     } else {
         if (lobby) {
             lobby.classList.remove('lobby-hidden');
@@ -2423,6 +2358,90 @@ function initLobby() {
         btnBiodiversity.addEventListener('touchend', handleBio, { passive: false });
     }
 }
+
+/* ==========================================================================
+   RECORRIDO 360: lo que la carcasa hace con lo que dice el visor (src/controllers/Recorrido360.js)
+   ========================================================================== */
+
+/**
+ * Le avisa al visor si hay algo encima del recorrido (la ficha, el álbum o la Bitácora): con algo abierto
+ * deja de dibujar. Se calcula una vez por cambio de pantalla, al terminar lo que se esté haciendo, para no
+ * mandar «cerrada» y «abierta» seguidas cuando una ficha reemplaza al álbum.
+ */
+let sincronizacionPendiente = false;
+
+function sincronizarVisor() {
+    if (sincronizacionPendiente) return;
+    sincronizacionPendiente = true;
+    queueMicrotask(() => {
+        sincronizacionPendiente = false;
+        if (!window.senderoRecorrido) return;
+        const hoja = document.getElementById('bottom-sheet');
+        const panel = document.getElementById('tab-panel-container');
+        const album = document.getElementById('biodiversity-album-modal');
+        const hayAlgoAbierto = Boolean(
+            (hoja && !hoja.classList.contains('translate-y-full')) ||
+            (panel && !panel.classList.contains('hidden')) ||
+            (album && !album.classList.contains('hidden'))
+        );
+        window.senderoRecorrido.fichaAbierta(hayAlgoAbierto);
+    });
+}
+
+/** La tarjeta de seguimiento sale de lo que dice el visor en cada parada; la altitud, el desnivel y la pendiente no salen. */
+function pintarSeguimiento(parada) {
+    const porcentaje = Math.round(parada.progreso * 100);
+    window.sendero_progreso_pct = porcentaje;
+    const ponerTexto = (id, texto) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = texto;
+    };
+    const textoPorcentaje = `Progreso del sendero · ${porcentaje} %`;
+    ponerTexto('progreso-pct', textoPorcentaje);
+    ponerTexto('progreso-pct-m', textoPorcentaje);
+    for (const id of ['carga-barra-hud', 'carga-barra-hud-m']) {
+        const barra = document.getElementById(id);
+        if (barra) barra.style.width = `${porcentaje}%`;
+    }
+    const textoParada = `Parada ${parada.indice} de ${parada.total}`;
+    ponerTexto('hud-parada', textoParada);
+    ponerTexto('hud-parada-m', textoParada);
+
+    const hito = parada.siguienteHito;
+    const textoHito = hito && hito.nombre
+        ? `${hito.nombre} · en ${hito.paradasFaltan} ${hito.paradasFaltan === 1 ? 'parada' : 'paradas'}`
+        : '';
+    ponerTexto('hud-eta', textoHito);
+    ponerTexto('hud-eta-m', textoHito);
+    const fila = document.getElementById('hud-proximo-fila');
+    if (fila) fila.hidden = !textoHito;
+    const bloque = document.getElementById('hud-proximo-bloque-m');
+    if (bloque) bloque.hidden = !textoHito;
+    actualizarFilaMovil();
+}
+
+/** «Ver en el sendero» del álbum: cierra el álbum, entra al recorrido si aún no se ha entrado y lleva el visor a la parada del punto. */
+function verEnElSendero(id) {
+    closeBiodiversityAlbum();
+    const portada = document.getElementById('trail-lobby');
+    if (portada && !portada.classList.contains('lobby-hidden')) startTrailExploration(false);
+    else if (window.senderoRecorrido) window.senderoRecorrido.mostrar();
+    if (window.senderoRecorrido) window.senderoRecorrido.irAPoi(id);
+}
+window.verEnElSendero = verEnElSendero;
+
+window.addEventListener('sv360:listo', (evento) => aplicarPoisDelRecorrido(evento.detail.pois));
+window.addEventListener('sv360:parada', (evento) => pintarSeguimiento(evento.detail));
+// Tocar un ave, su nombre o un marcador en el visor abre la ficha de la carcasa y deja el punto como visto.
+window.addEventListener('sv360:abrir-ficha', (evento) => {
+    const item = trailData.find(x => x.id === evento.detail.poiId);
+    if (!item) return;
+    if (!item.discovered) {
+        item.discovered = true;
+        updateDiscoveredProgress();
+    }
+    selectHotspot(item.id);
+});
 
 /* ==========================================================================
    ARRANQUE
@@ -2511,7 +2530,6 @@ cargarCatalogo()
         initRenderModelMobile();
         initLobby();
         llenarHuecosDeIlustracion();
-        esperarVisor();
 
         // Atajos de teclado unificados para la expedición (WCAG 2.1 Esc Dismissal)
         window.addEventListener('keydown', (e) => {
