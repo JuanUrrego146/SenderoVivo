@@ -77,14 +77,14 @@
         "y": 0.13
       },
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
-      "nota": "Es el sendero reconstruido: se recorre en la app con tres zonas, Cumbre, Tramo 1 y Tramo 2.",
-      "render": "sendero-propia",
+      "nota": "Se recorre en la app como un recorrido en fotos 360 de la subida por el sendero.",
+      "render": "recorrido-360",
+      "album": "todos",
+      "albumNota": "Qué puntos muestra el álbum: «todos» son los 26 del catálogo (config/pois.json) y «recorrido», solo los que tiene el recorrido 360. «Ver en el sendero» sale solo en los que están en el recorrido.",
       "datos": {
-        "recorribleMetros": 186,
-        "subidaMetros": 68,
-        "altitudMin": 2610,
-        "altitudMax": 2678,
-        "nota": "Datos de lo que se recorre en la app, medidos el 27/11/2026 sobre los trazados de config/. recorribleMetros es la suma, en las tres zonas del selector, del largo del trazado menos sus cortes (campo cuts): Cumbre 37,2 m (config/track-sendero-01.json, sin cortes), Tramo 1 72,0 m menos 16 m de cortes (56,0 m) y Tramo 2 148,7 m menos 56 m de cortes (92,7 m), en total 185,9 m. La altitud de la Cumbre sale del GPS de config/track-sendero-01.json: 2.668,6 m en el extremo de abajo, donde llega la escalera del Tramo 1, y 2.678,4 m en el de arriba. Lo que suben los tramos sale de la y de sus trazados (sceneWaypoints, en metros): el Tramo 1 sube 25,0 m hasta la Cumbre y el Tramo 2 sube 33,3 m hasta el Tramo 1, así que el punto más bajo queda en 2.610,3 m y la subida total, de 2.610 a 2.678 m, es de 68 m. Los cortes se saltan al caminar, pero su desnivel sigue contando. El tiempo de visita que muestra la portada no se guarda aquí: shell.js lo calcula a 0,5 m/s y lo redondea a 5 minutos."
+        "paradas": 257,
+        "puntosDeInteres": 18,
+        "nota": "Lo medido del recorrido en fotos 360 de Santa Ana, tomado de v2/datos/resumen.json (28/11/2026). paradas: las fotos 360 de la subida del 07/10/2026 a las 12:53, una cada 5 o 6 s de caminata, sin las que salieron con gotas, movidas o con otra persona (v2/datos/recorrido.json, v2/inventario/eleccion.csv). puntosDeInteres: los puntos del catálogo (config/pois.json) que tienen una parada en el recorrido. La longitud, las altitudes y el desnivel no se pueden sacar de las fotos (la cámara no registró posición ni altitud), así que no se publican."
       },
       "visita": {
         "etiquetaEcosistema": "Circuito Bosque de Pinos y Cuenca Hídrica",
@@ -99,7 +99,7 @@
         ],
         "revisado": false,
         "recomendacionesEquipo": [
-          "Antes de ir, recorre en Sendero Vivo la Cumbre, el Tramo 1 y el Tramo 2 para reconocer el camino y los puntos que vas a encontrar.",
+          "Antes de ir, recorre en Sendero Vivo el recorrido en fotos 360 para reconocer el camino y los puntos que vas a encontrar.",
           "En las escaleras, baja despacio y con las manos libres: guarda el celular mientras caminas.",
           "Desde el mirador se ve la ciudad: es el mejor lugar para detenerse, mirar y escuchar las aves."
         ]

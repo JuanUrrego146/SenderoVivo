@@ -1,5 +1,8 @@
-const MODEL_VIEWER_URL =
-    'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+// Relativa a este módulo, no a la página: la ficha también se abre desde /v2/ y su base no es la raíz.
+const MODEL_VIEWER_URL = new URL(
+    '../../assets/vendor/model-viewer/4.0.0/model-viewer.min.js',
+    import.meta.url
+).href;
 
 /**
  * Inyecta el script de model-viewer y espera a que el componente exista.
@@ -77,20 +80,7 @@ export class ModelView {
          * =====================================================
          */
 
-        this.container.innerHTML = '';
-
-        /*
-         * Mientras la ficha 3D está abierta, la escena del sendero (PlayCanvas,
-         * ~1 M de gaussianas) deja de dibujarse: en el iPhone las dos escenas a la
-         * vez agotan la memoria gráfica y el visor del modelo queda en negro.
-         * El recorrido sigue vivo; destroy() la reanuda.
-         */
-        const app = window.senderoApp;
-        if (app && this._autoRenderPrevio === undefined) {
-            this._autoRenderPrevio = app.autoRender;
-            app.autoRender = false;
-        }
-
+        this.container.replaceChildren();
 
         /*
          * =====================================================
@@ -331,6 +321,8 @@ export class ModelView {
             (resolve, reject) => {
 
                 let finished = false;
+                let timeout = null;
+                let ultimoAvance = 0;
 
                 const finish = (callback) => {
 
@@ -340,13 +332,32 @@ export class ModelView {
 
                     finished = true;
                     clearTimeout(timeout);
+                    model.removeEventListener('progress', alAvanzar);
                     callback();
                 };
 
-                const timeout = setTimeout(
-                    () => finish(() => reject(new Error('El modelo GLB tardó demasiado en cargar.'))),
-                    20000
-                );
+                // El plazo de 20 s cuenta desde el último avance de la descarga, no desde el inicio:
+                // un modelo pesado en una red lenta sigue bajando y no se abandona mientras avance.
+                const armarPlazo = () => {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(
+                        () => finish(() => reject(new Error('El modelo GLB tardó demasiado en cargar.'))),
+                        20000
+                    );
+                };
+
+                // model-viewer avisa el avance con detail.totalProgress (de 0 a 1): solo un avance nuevo
+                // reinicia el plazo.
+                const alAvanzar = (evento) => {
+                    const progreso = evento?.detail?.totalProgress;
+                    if (typeof progreso === 'number' && progreso > ultimoAvance) {
+                        ultimoAvance = progreso;
+                        armarPlazo();
+                    }
+                };
+
+                armarPlazo();
+                model.addEventListener('progress', alAvanzar);
 
                 model.addEventListener(
                     'load',
@@ -422,14 +433,6 @@ export class ModelView {
             this._cancelarEspera = null;
         }
 
-        // La escena del sendero vuelve a dibujarse al cerrar la ficha.
-        const app = window.senderoApp;
-        if (app && this._autoRenderPrevio !== undefined) {
-            app.autoRender = this._autoRenderPrevio;
-            app.renderNextFrame = true;
-            this._autoRenderPrevio = undefined;
-        }
-
         if (
             this.model
         ) {
@@ -445,8 +448,7 @@ export class ModelView {
             this.container
         ) {
 
-            this.container.innerHTML =
-                '';
+            this.container.replaceChildren();
         }
     }
 }

@@ -1,10 +1,10 @@
 /*
- * Cascarón de interfaz de Eybar Viasus montado sobre el visor real.
+ * Cascarón de interfaz de Eybar Viasus: portada, Elegir sendero, Preparar visita, ficha, álbum y Bitácora.
  * Origen: design/interfaz/original-tailwind/app.js
  *
  * Adaptaciones de integración:
- *   · El fondo ES el visor 3DGS real.
- *   · Los puntos de interés se anclan al trazado real.
+ *   · El fondo ES el recorrido 360 de la versión 2, que abre src/controllers/Recorrido360.js en un iframe.
+ *   · Los puntos de interés los dice el visor 360 (sv360:listo); aquí no hay escena ni cámara.
  *   · El catálogo único viene de config/pois.json.
  *   · Sin dependencias CDN para Tailwind.
  *   · El audio solo se activa mediante interacción explícita.
@@ -47,69 +47,24 @@ function textoVisible(texto) {
         .trim();
 }
 
-// Dato corto (altitud, consejos, conservación): si está pendiente, no se muestra.
-function datoVisible(texto) {
-    if (typeof texto !== 'string' || PENDIENTE_POI.test(texto)) return '';
-    return texto.trim();
+/**
+ * El único filtro de los campos de config/pois.json que se pintan (ficha, álbum y tarjetas, incluida
+ * la de la escena en src/views/PoiCardView.js, que lo pide a globalThis): devuelve '' si el valor no
+ * es texto, si es un pendiente o si no queda nada después de textoVisible. Un rótulo cuyo campo queda
+ * en '' no se pinta, ni su contenedor, y no se rellena con un texto inventado.
+ */
+function campoVisible(valor) {
+    if (typeof valor !== 'string' || PENDIENTE_POI.test(valor)) return '';
+    return textoVisible(valor);
 }
+globalThis.campoVisible = campoVisible;
 
 /**
  * Traduce una entrada del contrato a la forma que utiliza este cascarón.
  */
-function limpiarNombreComun(id, name) {
-    if (!name || name.includes('[por')) return 'Punto de interés';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Golondrina plomiza';
-    return name.replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarTipoLabel(id, label) {
-    if (!label || label.includes('[por')) return 'Patrimonio histórico';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Avifauna nativa';
-    return label.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarNombreCientifico(id, scientific) {
-    if (id === 'poi-aliso') return 'Alnus acuminata';
-    if (id === 'poi-helecho-arborescente') return 'Cyathea caracasana';
-    if (id === 'poi-cusumbo') return 'Nasuella olivacea';
-    if (id === 'poi-pino') return 'Pinus patula (Introducida)';
-    if (id === 'poi-puente-madera') return 'Infraestructura patrimonial';
-    if (id === 'poi-colibri-chillon') return 'Colibri coruscans';
-    if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') return 'Orochelidon murina';
-    if (!scientific || scientific.includes('[por')) return 'Especie altoandina';
-    return scientific.replace(/\s*·\s*\[por[^\]]*\]/g, '').replace(/\s*·\s*Binomio\s+por\s+verificar/gi, '').replace(/\[[^\]]*\]/g, '').trim();
-}
-
-function limpiarAltitud(id, alt) {
-    if (!alt || alt.includes('[por')) {
-        if (id === 'poi-colibri-chillon') return '1.700 – 3.500 msnm';
-        if (id === 'poi-helecho-arborescente') return '2.600 – 3.200 msnm';
-        if (id === 'poi-aliso') return '2.600 – 3.200 msnm';
-        if (id === 'poi-cusumbo') return '2.650 – 3.250 msnm';
-        if (id === 'poi-puente-madera') return '2.712 msnm';
-        if (id === 'poi-pino') return '2.600 – 3.100 msnm';
-        return '';
-    }
-    return alt;
-}
-
-function limpiarCuriosidad(id, curiosity) {
-    if (!curiosity || curiosity.includes('[por')) {
-        if (id === 'poi-golondrina-plomiza' || id === 'poi-golondrina') {
-            return 'Es una de las pocas golondrinas residentes en la cordillera; anida en taludes y barrancos a lo largo de senderos y valles altoandinos.';
-        }
-        return '';
-    }
-    return curiosity;
-}
-
 function desdeContrato(poi) {
     let cat = poi.category || poi.type || 'patrimonio';
-    if (poi.id === 'poi-pino') {
-        cat = 'flora';
-    } else if (poi.id === 'poi-puente-madera') {
-        cat = 'patrimonio';
-    } else if (cat === 'curiosidades') {
+    if (cat === 'curiosidades') {
         cat = poi.type === 'flora' ? 'flora' : 'patrimonio';
     }
 
@@ -120,32 +75,25 @@ function desdeContrato(poi) {
 
     return {
         id: poi.id,
-        name: limpiarNombreComun(poi.id, poi.commonName),
-        scientific: limpiarNombreCientifico(poi.id, poi.scientificName),
+        name: campoVisible(poi.commonName) || 'Punto de interés',
+        scientific: campoVisible(poi.scientificName),
         category: cat,
         icon: poi.icon || (cat === 'fauna' ? 'fa-dove' : (cat === 'flora' ? 'fa-seedling' : 'fa-landmark')),
 
         color: catColor,
 
-        typeLabel: limpiarTipoLabel(poi.id, poi.typeLabel),
-        shortDesc: textoVisible(poi.shortDesc),
-        fullDesc: textoVisible(poi.fullDesc),
+        typeLabel: campoVisible(poi.typeLabel),
+        shortDesc: campoVisible(poi.shortDesc),
+        fullDesc: campoVisible(poi.fullDesc),
         // Una conservación pendiente no se muestra: nada de un «✓ Por verificar».
-        conservation: datoVisible(poi.conservation),
-        curiosity: datoVisible(limpiarCuriosidad(poi.id, poi.curiosity)),
+        conservation: campoVisible(poi.conservation),
+        curiosity: campoVisible(poi.curiosity),
         // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
-        altitudeRange: cat === 'patrimonio' ? '' : datoVisible(limpiarAltitud(poi.id, poi.altitudeRange)),
-        sightingTips: datoVisible(poi.sightingTips),
-        fieldIdTips: datoVisible(poi.fieldIdTips),
-        audioFreq: poi.audioFreq || 440,
+        altitudeRange: cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange),
+        sightingTips: campoVisible(poi.sightingTips),
+        fieldIdTips: campoVisible(poi.fieldIdTips),
 
         discovered: false,
-
-        anchor: poi.trailAnchor || {
-            d: 0,
-            lat: 0,
-            alt: 1
-        },
 
         // Rutas reales declaradas en config/pois.json
         modelUrl: poi.modelUrl || '',
@@ -156,32 +104,98 @@ function desdeContrato(poi) {
         narrationUrl: poi.narrationUrl || '',
         birdCallUrl: poi.birdCallUrl || '',
         // Procedencia y licencia del canto: va como línea de créditos bajo el botón, no en la descripción.
-        audioCredit: textoVisible(poi.audioCredit)
+        audioCredit: campoVisible(poi.audioCredit)
     };
 }
 
+// Todos los puntos de config/pois.json. trailData es la lista con la que trabaja la interfaz (Especies, Bitácora y
+// el seguimiento): el catálogo completo hasta que el visor 360 dice qué puntos tiene el recorrido (sv360:listo).
+let catalogoCompleto = [];
+
+// Qué puntos muestra el álbum de Santa Ana lo manda config/senderos.json (campo album): «todos» son los del catálogo
+// y «recorrido», solo los que tiene el recorrido 360. Sin el dato, «todos».
+let modoAlbum = 'todos';
+
+// En el modo «recorrido», los ids de los puntos del recorrido leídos de los datos de la versión 2 (v2/datos), para
+// que el álbum no tenga que esperar a que el visor diga «listo». En el modo «todos» no se lee nada.
+let idsDelAlbum = null;
+
+function itemsDelAlbum() {
+    if (modoAlbum !== 'recorrido') return catalogoCompleto;
+    const listo = window.senderoRecorrido && window.senderoRecorrido.estado().listo;
+    const ids = listo ? listo.pois : idsDelAlbum;
+    // Si los datos de la versión 2 no se pudieron leer, el álbum muestra todo el catálogo antes que quedar vacío.
+    if (!ids) return catalogoCompleto;
+    const porId = new Map(catalogoCompleto.map(item => [item.id, item]));
+    return ids.map(id => porId.get(id)).filter(Boolean);
+}
+
 /**
- * Deja solo los POI de la escena que se abre (RF-006): sus trailAnchor se midieron
- * sobre el trazado de esa escena. Este archivo es un script clásico y un import
- * estático lo rompería entero, por eso se importa con import() dinámico, y la ruta
- * sale de document.baseURI para no depender de cómo la resuelva cada navegador.
- * Si algo falla, quedan todos.
+ * Los puntos del recorrido, en el orden en que aparecen, sacados de los datos de la versión 2: de
+ * v2/datos/resumen.json si trae los id, y si no de v2/datos/recorrido.json (sus puntos y sus paradas), con el mismo
+ * orden y las mismas exclusiones con que el visor arma su «listo». Nada se escribe a mano.
  */
-async function poisDeLaEscenaAbierta(pois) {
+async function leerPuntosDelRecorrido() {
+    const pedir = async (ruta) => {
+        const respuesta = await fetch(ruta);
+        if (!respuesta.ok) throw new Error(`${ruta}: ${respuesta.status}`);
+        return respuesta.json();
+    };
+    const resumen = await pedir('v2/datos/resumen.json').catch(() => null);
+    const delResumen = resumen && resumen.puntosDeInteres && resumen.puntosDeInteres.ids;
+    if (Array.isArray(delResumen) && delResumen.length) return delResumen;
+
+    const recorrido = await pedir('v2/datos/recorrido.json');
+    const ordenDeParada = new Map(recorrido.paradas.map((parada, indice) => [parada.id, indice]));
+    const conocidos = new Set(catalogoCompleto.map(item => item.id));
+    const ids = [];
+    const puntos = recorrido.puntos
+        .filter(punto => ordenDeParada.has(punto.nodo) && conocidos.has(punto.poiId))
+        .sort((a, b) => ordenDeParada.get(a.nodo) - ordenDeParada.get(b.nodo));
+    for (const punto of puntos) if (!ids.includes(punto.poiId)) ids.push(punto.poiId);
+    return ids;
+}
+
+async function leerModoDelAlbum() {
     try {
-        const { SceneCatalog } = await import(
-            new URL('src/models/SceneCatalog.js', document.baseURI).href
-        );
-        const escenas = new SceneCatalog();
-        await escenas.load();
-        return escenas.filterPois(pois);
+        const datos = await cargarSenderos();
+        const sendero = (datos.senderos || []).find((s) => s.render === 'recorrido-360');
+        modoAlbum = sendero && sendero.album === 'recorrido' ? 'recorrido' : 'todos';
     } catch (error) {
-        console.warn(
-            'No se pudieron filtrar los puntos por escena; se muestran todos:',
-            error
-        );
-        return pois;
+        console.warn('No se pudo leer el modo del álbum (config/senderos.json):', error);
+        return;
     }
+    if (modoAlbum !== 'recorrido') return;
+    try {
+        idsDelAlbum = await leerPuntosDelRecorrido();
+    } catch (error) {
+        console.warn('No se pudieron leer los puntos del recorrido (v2/datos):', error);
+    }
+}
+
+// Una ficha, un canto o una narración se piden por id a todo el catálogo, no solo a los puntos del recorrido.
+function buscarPunto(id) {
+    return catalogoCompleto.find(x => x.id === id);
+}
+
+// Los ids de los puntos que tiene el recorrido 360: los del «listo» del visor y, en el modo «recorrido», también los que
+// se leyeron de v2/datos; vacío si ninguno se conoce todavía (en el modo «todos», antes de entrar al recorrido).
+function idsDelRecorrido() {
+    const estado = window.senderoRecorrido && window.senderoRecorrido.estado().listo;
+    return new Set(estado ? estado.pois : (idsDelAlbum || []));
+}
+
+/**
+ * El recorrido 360 manda en 'listo' los POI que tiene, en el orden en que aparecen. Esa pasa a ser la
+ * lista del álbum, de la Bitácora y de la tarjeta de seguimiento; los objetos son los mismos del catálogo,
+ * así que lo que ya se marcó como visto se conserva. Un recorrido sin ningún punto conocido no cambia nada.
+ */
+function aplicarPoisDelRecorrido(ids) {
+    const porId = new Map(catalogoCompleto.map(item => [item.id, item]));
+    const lista = (Array.isArray(ids) ? ids : []).map(id => porId.get(id)).filter(Boolean);
+    if (!lista.length) return;
+    trailData = lista;
+    updateDiscoveredProgress();
 }
 
 async function cargarCatalogo() {
@@ -195,325 +209,9 @@ async function cargarCatalogo() {
 
     const datos = await respuesta.json();
 
-    trailData = (await poisDeLaEscenaAbierta(datos.pois || [])).map(desdeContrato);
+    catalogoCompleto = (datos.pois || []).map(desdeContrato);
+    trailData = catalogoCompleto;
 }
-
-let currentFilter = 'all';
-
-
-/* ==========================================================================
-   ENGANCHE AL VISOR REAL — PlayCanvas
-   ========================================================================== */
-
-let visorApp = null;
-let visorCamara = null;
-let anclas = null;
-
-
-/**
- * Calcula la posición de mundo de cada POI a partir del trazado real.
- */
-function prepararAnclas() {
-    const tour = window.senderoTour;
-
-    if (
-        !tour ||
-        !tour.trailPath ||
-        !tour.trailPath.isUsable ||
-        !visorCamara
-    ) {
-        return false;
-    }
-
-    const path = tour.trailPath;
-
-    const posicionCamara = visorCamara.getPosition();
-    const Vec3C = posicionCamara.constructor;
-
-    anclas = {};
-
-    for (const item of trailData) {
-        const pos = new Vec3C();
-        const dir = new Vec3C();
-
-        const distancia = Number(item.anchor?.d ?? 0);
-        const lateral = Number(item.anchor?.lat ?? 0);
-        const altitud = Number(item.anchor?.alt ?? 1);
-
-        path.positionAt(distancia, pos);
-        path.directionAt(distancia, dir);
-
-        /*
-         * Desplazamiento lateral perpendicular al avance.
-         */
-        pos.x += -dir.z * lateral;
-        pos.z += dir.x * lateral;
-
-        /*
-         * Altura adicional del POI.
-         */
-        pos.y += altitud;
-
-        anclas[item.id] = pos;
-    }
-
-    return true;
-}
-
-
-/* ==========================================================================
-   HOTSPOTS
-   ========================================================================== */
-
-const nodosHotspot = {};
-
-
-/**
- * Construye los hotspots una sola vez.
- */
-function construirHotspots() {
-    const overlay = document.getElementById('hotspots-overlay');
-
-    if (!overlay) return;
-
-    overlay.innerHTML = '';
-
-    /*
-     * Limpia referencias anteriores.
-     */
-    for (const key of Object.keys(nodosHotspot)) {
-        delete nodosHotspot[key];
-    }
-
-    for (const item of trailData) {
-        const el = document.createElement('div');
-
-        el.className =
-            'absolute pointer-events-auto cursor-pointer group z-30 touch-manipulation';
-
-        el.style.cssText =
-            'left:0; top:0; display:none; will-change:transform;';
-
-        const categoryTag = item.category === 'fauna'
-            ? 'Fauna Silvestre'
-            : (item.category === 'flora' ? 'Flora Nativa' : 'Hito del Sendero');
-
-        el.innerHTML = `
-            <div class="poi-beacon" data-category="${item.category}" style="--poi-color: ${item.color};">
-                <div class="poi-shockwave-ring ring-1"></div>
-                <div class="poi-shockwave-ring ring-2"></div>
-                <div class="poi-orbit-track">
-                    <div class="poi-orbit-spark"></div>
-                </div>
-                <div class="poi-gem-body">
-                    <div class="poi-gem-inner">
-                        ${figuraDelPunto(item, 'poi-gem-miniatura', 'poi-gem-icon', item.icon)}
-                    </div>
-                </div>
-                <div class="poi-hologram-card">
-                    <div class="poi-hologram-header">
-                        <span class="poi-cat-badge">
-                            <span class="poi-cat-dot"></span>
-                            ${categoryTag}
-                        </span>
-                        ${item.modelUrl ? `<span class="poi-3d-tag"><i class="fa-solid fa-cube text-[8px]"></i> 3D</span>` : ''}
-                    </div>
-                    <div class="poi-specimen-name">${item.name}</div>
-                    <div class="poi-scientific-name">${item.scientific}</div>
-                    <div class="poi-cta-hint">
-                        <span>${item.category === 'patrimonio' ? 'Ver ficha' : 'Explorar espécimen'}</span>
-                        <i class="fa-solid fa-chevron-right text-[8px]"></i>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectHotspot(item.id);
-        });
-        el.addEventListener('touchend', (e) => {
-            e.stopPropagation();
-            selectHotspot(item.id);
-        });
-
-        overlay.appendChild(el);
-
-        nodosHotspot[item.id] = el;
-    }
-}
-
-
-/**
- * Actualiza la posición de los hotspots en cada frame.
- */
-function updateHotspotsOverlay() {
-    if (!visorCamara || !anclas) return;
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-
-    const camPos = visorCamara.getPosition();
-    const camFwd = visorCamara.forward;
-    let cercano = null;
-    let distanciaCercano = Infinity;
-
-    for (const item of trailData) {
-        const el = nodosHotspot[item.id];
-
-        if (!el) continue;
-
-        const world = anclas[item.id];
-
-        /*
-         * Comprobación de ancla válida en mundo 3D.
-         */
-        if (!world) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        /*
-         * Vector cámara → POI.
-         */
-        const vx = world.x - camPos.x;
-        const vy = world.y - camPos.y;
-        const vz = world.z - camPos.z;
-
-        /*
-         * Si está detrás de la cámara, no se muestra.
-         */
-        const frente =
-            camFwd.x * vx +
-            camFwd.y * vy +
-            camFwd.z * vz;
-
-        if (frente < 0.3) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        /*
-         * Proyección de mundo → pantalla.
-         */
-        const p = visorCamara.camera.worldToScreen(world);
-
-        if (
-            p.x < -60 ||
-            p.x > w + 60 ||
-            p.y < -60 ||
-            p.y > h + 60
-        ) {
-            el.style.display = 'none';
-            continue;
-        }
-
-        el.style.display = 'block';
-
-        el.style.transform =
-            `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-
-        const distancia = Math.hypot(vx, vy, vz);
-        if (distancia < DISTANCIA_TARJETA_M && distancia < distanciaCercano) {
-            cercano = item;
-            distanciaCercano = distancia;
-        }
-
-        /*
-         * Un punto con modelo que se ve y está cerca: su .glb se adelanta.
-         */
-        if (
-            item.modelUrl &&
-            !modelosAdelantados.has(item.id) &&
-            Math.hypot(vx, vy, vz) < DISTANCIA_ADELANTO_M
-        ) {
-            adelantarModelo(item);
-        }
-    }
-
-    actualizarTarjetaCercana(cercano);
-}
-
-
-/*
- * Tarjeta del punto cercano: la vista previa de un punto (nombre, categoría, «Explorar») solo
- * aparece cuando hay uno visible a menos de DISTANCIA_TARJETA_M de la cámara, y va arriba de
- * la barra de secciones, no pegada al medallón ni en una esquina: la mitad de abajo es del camino.
- */
-const DISTANCIA_TARJETA_M = 6;
-let tarjetaCercana = null;
-let idTarjetaCercana = null;
-
-function actualizarTarjetaCercana(item) {
-    const id = item ? item.id : null;
-    if (id === idTarjetaCercana) return;
-    idTarjetaCercana = id;
-    if (!tarjetaCercana) {
-        const shell = document.getElementById('shell');
-        if (!shell) return;
-        tarjetaCercana = document.createElement('div');
-        tarjetaCercana.className = 'poi-hologram-card punto-cercano';
-        tarjetaCercana.setAttribute('role', 'button');
-        tarjetaCercana.tabIndex = 0;
-        tarjetaCercana.addEventListener('click', () => {
-            if (idTarjetaCercana) selectHotspot(idTarjetaCercana);
-        });
-        shell.appendChild(tarjetaCercana);
-    }
-    if (!item) {
-        tarjetaCercana.classList.remove('punto-cercano--visible');
-        return;
-    }
-    const origen = nodosHotspot[item.id]?.querySelector('.poi-hologram-card');
-    tarjetaCercana.innerHTML = origen ? origen.innerHTML : '';
-    tarjetaCercana.style.setProperty('--poi-color', item.color);
-    tarjetaCercana.setAttribute('aria-label', `Explorar ${item.name}`);
-    tarjetaCercana.classList.add('punto-cercano--visible');
-}
-
-/**
- * Espera hasta que el visor y la cámara real estén disponibles.
- */
-function esperarVisor() {
-    const app = window.senderoApp;
-
-    if (!app) {
-        setTimeout(esperarVisor, 400);
-        return;
-    }
-
-    const camComp =
-        app.root &&
-        app.root.findComponents('camera')[0];
-
-    if (!camComp) {
-        setTimeout(esperarVisor, 400);
-        return;
-    }
-
-    visorApp = app;
-    visorCamara = camComp.entity;
-
-    /*
-     * El TourEngine debe existir antes de calcular las anclas.
-     */
-    if (!prepararAnclas()) {
-        setTimeout(esperarVisor, 600);
-        return;
-    }
-
-    construirHotspots();
-
-    /*
-     * Actualización visual sincronizada con el render.
-     */
-    visorApp.on('update', updateHotspotsOverlay);
-
-    // Escena lista: se pide ya la librería del visor 3D de las hojas.
-    precargarVisorModelos();
-
-}
-
 
 /* ==========================================================================
    FICHA DESLIZANTE — BOTTOM SHEET
@@ -535,7 +233,7 @@ function medallonHTML(item, tam = 'w-10 h-10') {
     const theme = getCategoryTheme(item?.category);
     return `
         <div
-            class="${tam} medallon-fila rounded-xl shadow-sm flex items-center justify-center flex-shrink-0"
+            class="${escaparHtml(tam)} medallon-fila rounded-xl shadow-sm flex items-center justify-center flex-shrink-0"
             style="
                 background: ${theme.surface};
                 color: ${theme.color};
@@ -590,9 +288,9 @@ function huecoEspecieHTML(item, clase = '') {
     if (!item) return '';
     // Una ilustración propia del punto (illustrationUrl) llena el hueco sin pasar por la lista.
     const propia = item.illustrationUrl
-        ? ` data-ilustracion-lista="1"><img src="${item.illustrationUrl}" alt="" loading="lazy" decoding="async"`
+        ? ` data-ilustracion-lista="1"><img src="${escaparHtml(item.illustrationUrl)}" alt="" loading="lazy" decoding="async"`
         : '';
-    return `<span class="hueco-ilustracion hueco-ilustracion--especie ${clase}" data-ilustracion="especie-${item.id}"${propia}></span>`;
+    return `<span class="hueco-ilustracion hueco-ilustracion--especie ${escaparHtml(clase)}" data-ilustracion="especie-${escaparHtml(item.id)}"${propia}></span>`;
 }
 
 let reintentosDeIlustraciones = 0;
@@ -678,9 +376,9 @@ function montarFondoDePortada(hueco, entrada) {
 
 function figuraDelPunto(item, claseImagen, claseIcono, icono) {
     if (item.previewUrl) {
-        return `<img src="${item.previewUrl}" alt="" loading="lazy" decoding="async" class="${claseImagen}">`;
+        return `<img src="${escaparHtml(item.previewUrl)}" alt="" loading="lazy" decoding="async" class="${escaparHtml(claseImagen)}">`;
     }
-    return `<i class="fa-solid ${icono} ${claseIcono}"></i>`;
+    return `<i class="fa-solid ${escaparHtml(icono)} ${escaparHtml(claseIcono)}"></i>`;
 }
 
 
@@ -699,7 +397,7 @@ function accionesMediaHTML(item) {
     if (item.birdCallUrl) {
         audioYnarracion.push(`
             <button
-                onclick="sonarEspecie('${item.id}')"
+                data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -707,24 +405,12 @@ function accionesMediaHTML(item) {
                 <span class="truncate">Escuchar canto</span>
             </button>
         `);
-    } else if (item.category !== 'patrimonio') {
-        // El tono de síntesis es de especies: un letrero o un muro no suena (RF-010).
-        audioYnarracion.push(`
-            <button
-                onclick="playSpeciesSound(${item.audioFreq})"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
-            >
-                <i class="fa-solid fa-wave-square text-sm" style="color: var(--sv-text-dim);"></i>
-                <span class="truncate">Tono síntesis</span>
-            </button>
-        `);
     }
 
     if (item.narrationUrl) {
         audioYnarracion.push(`
             <button
-                onclick="sonarNarracion('${item.id}')"
+                data-accion="sonarNarracion" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
                 style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
             >
@@ -742,7 +428,7 @@ function accionesMediaHTML(item) {
             </div>
         `);
         if (item.birdCallUrl && item.audioCredit) {
-            filas.push(`<p class="ficha-credito-canto">${item.audioCredit}</p>`);
+            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
         }
     }
 
@@ -751,7 +437,7 @@ function accionesMediaHTML(item) {
     filas.push(`
         <div class="w-full">
             <button
-                onclick="markAsDiscovered('${item.id}')"
+                data-accion="markAsDiscovered" data-arg="${escaparHtml(item.id)}"
                 class="w-full py-4 px-5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2.5 shadow-lg touch-manipulation cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
                 style="background: linear-gradient(135deg, var(--sv-primary), var(--sv-primary-hover)); color: var(--sv-text-inverse); box-shadow: 0 4px 16px var(--sv-primary-glow); min-height: 52px;"
             >
@@ -781,14 +467,12 @@ function selectHotspot(id) {
     _lastSelectHotspotTime = now;
     _lastSelectHotspotId = id;
 
-    const item = trailData.find(x => x.id === id);
+    const item = buscarPunto(id);
 
     if (!item) return;
 
     // Otra ficha con visor abierta: se destruye antes de armar esta.
     destruirVisorHoja();
-
-    guardarEstadoRecorridoFicha();
 
     // Cerrar el panel de catálogo o pestañas si estaba desplegado
     const tabContainer = document.getElementById('tab-panel-container');
@@ -799,10 +483,8 @@ function selectHotspot(id) {
     // Cerrar álbum de biodiversidad si estaba abierto
     closeBiodiversityAlbum();
 
-    /*
-     * Feedback sonoro de selección.
-     */
-    playSynthBeep(item.audioFreq || 440);
+    // Al abrir una ficha se corta el canto o la narración de la anterior; no suena nada nuevo.
+    detenerAudioEspecie();
 
     const sheet =
         document.getElementById('bottom-sheet');
@@ -812,11 +494,12 @@ function selectHotspot(id) {
 
     if (!sheet || !content) return;
 
+    // innerHTML: plantilla fija, datos escapados (visorHojaHTML y accionesMediaHTML devuelven marcado propio ya escapado)
     content.innerHTML = `
         <div class="relative pt-1 font-sans">
 
             <button
-                onclick="closeBottomSheet()"
+                data-accion="closeBottomSheet"
                 class="absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm transition z-50 touch-manipulation cursor-pointer shadow-lg hover:scale-105"
                 style="background: var(--sv-surface-solid-warm); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);"
                 title="Cerrar ficha"
@@ -832,34 +515,34 @@ function selectHotspot(id) {
 
                 <!-- Metadatos de categoría y altitud: LIMPIOS SIN RECUADROS NI PILLS DE BOTÓN -->
                 <div class="flex items-center gap-2 flex-wrap mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--sv-primary);">
-                        <i class="fa-solid ${item.icon || 'fa-seedling'} text-xs"></i>
-                        ${item.typeLabel}
-                    </span>
+                    ${item.typeLabel ? `<span class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--sv-primary);">
+                        <i class="fa-solid ${escaparHtml(item.icon || 'fa-seedling')} text-xs"></i>
+                        ${escaparHtml(item.typeLabel)}
+                    </span>` : ''}
 
                     ${item.altitudeRange ? `
                         <span class="text-xs font-medium flex items-center gap-1.5" style="color: var(--sv-text-dim);">
-                            <span class="opacity-40">·</span>
+                            ${item.typeLabel ? '<span class="opacity-40">·</span>' : ''}
                             <i class="fa-solid fa-mountain text-[10px]"></i>
-                            ${item.altitudeRange}
+                            ${escaparHtml(item.altitudeRange)}
                         </span>
                     ` : ''}
                 </div>
 
                 <h3 class="text-base sm:text-xl font-bold leading-snug tracking-tight font-syne mb-1" style="color: var(--sv-text-primary);">
-                    ${item.name}
+                    ${escaparHtml(item.name)}
                 </h3>
 
-                <p class="text-xs italic font-mono" style="color: var(--sv-primary);">
-                    ${item.scientific}
-                </p>
+                ${item.scientific ? `<p class="text-xs italic font-mono" style="color: var(--sv-primary);">
+                    ${escaparHtml(item.scientific)}
+                </p>` : ''}
 
             </div>
 
             <!-- Descripción general espaciada con excelente respiración -->
             ${item.fullDesc ? `
             <p class="text-xs sm:text-[13.5px] leading-relaxed mb-5" style="color: var(--sv-text-muted); line-height: 1.65;">
-                ${item.fullDesc}
+                ${escaparHtml(item.fullDesc)}
             </p>
             ` : ''}
 
@@ -873,7 +556,7 @@ function selectHotspot(id) {
                     <span>Consejos de avistamiento</span>
                 </h4>
                 <p class="text-xs sm:text-[12.5px] leading-relaxed" style="color: var(--sv-text-muted);">
-                    ${item.sightingTips}
+                    ${escaparHtml(item.sightingTips)}
                 </p>
             </div>
             ` : ''}
@@ -885,7 +568,7 @@ function selectHotspot(id) {
                     <span>Cómo identificarla en campo</span>
                 </h4>
                 <p class="text-xs sm:text-[12.5px] leading-relaxed" style="color: var(--sv-text-muted);">
-                    ${item.fieldIdTips}
+                    ${escaparHtml(item.fieldIdTips)}
                 </p>
             </div>
             ` : ''}
@@ -898,7 +581,7 @@ function selectHotspot(id) {
                         <span>¿Sabías que?</span>
                     </h4>
                     <p class="text-xs sm:text-[13px] leading-relaxed italic" style="color: var(--sv-text-muted);">
-                        ${item.curiosity}
+                        ${escaparHtml(item.curiosity)}
                     </p>
                 </div>
             ` : ''}
@@ -912,6 +595,7 @@ function selectHotspot(id) {
     `;
 
     sheet.classList.remove('translate-y-full');
+    sincronizarVisor();
 
     montarVisorHoja(item);
 }
@@ -947,7 +631,7 @@ window.urlEntornoDe = urlEntornoDe;
 
 function miniaturaHojaHTML(item) {
     return item.previewUrl
-        ? `<img src="${item.previewUrl}" alt="" decoding="async" class="poi-hoja-3d-miniatura">`
+        ? `<img src="${escaparHtml(item.previewUrl)}" alt="" decoding="async" class="poi-hoja-3d-miniatura">`
         : '';
 }
 
@@ -1011,6 +695,7 @@ async function montarVisorHoja(item) {
             visorHoja.destroy();
             visorHoja = null;
         }
+        // innerHTML: plantilla fija, datos escapados (miniaturaHojaHTML escapa la dirección de la miniatura)
         contenedor.innerHTML = miniaturaHojaHTML(item);
         const aviso = document.createElement('div');
         aviso.className = 'poi-hoja-3d-aviso';
@@ -1020,7 +705,7 @@ async function montarVisorHoja(item) {
 }
 
 /*
- * El visor (model-viewer) se pide por adelantado cuando la escena está lista, para que
+ * El visor (model-viewer) se pide por adelantado cuando el recorrido 360 está listo, para que
  * la primera hoja con modelo no espere la descarga de la librería.
  */
 function precargarVisorModelos() {
@@ -1037,47 +722,14 @@ function precargarVisorModelos() {
     }
 }
 
-/*
- * El .glb de un punto cercano se baja antes de que el visitante lo toque, con prioridad
- * baja, y queda en la caché del navegador. Una sola vez por punto. Se lee el cuerpo
- * completo para que la descarga termine y la caché guarde el archivo entero.
- */
-const DISTANCIA_ADELANTO_M = 15;
-const modelosAdelantados = new Set();
-
-function adelantarModelo(item) {
-    modelosAdelantados.add(item.id);
-
-    fetch(item.modelUrl, { priority: 'low' })
-        .then(respuesta => (respuesta.ok ? respuesta.arrayBuffer() : null))
-        .catch(() => {
-            // Sin red no pasa nada: el visor lo pedirá al abrir la hoja.
-            modelosAdelantados.delete(item.id);
-        });
-}
-
 
 /**
  * Cierra la ficha.
- *
- * Primero intenta utilizar ShellView.
- * Si ShellView no está disponible, la cerramos directamente.
  */
 function closeBottomSheet() {
     destruirVisorHoja();
-    restaurarEstadoRecorridoFicha();
     detenerAudioEspecie();
-
-    const shellView =
-        window.senderoShellView;
-
-    if (
-        shellView &&
-        typeof shellView.hideBottomSheet === 'function'
-    ) {
-        shellView.hideBottomSheet();
-        return;
-    }
+    sincronizarVisor();
 
     const sheet =
         document.getElementById('bottom-sheet');
@@ -1089,42 +741,12 @@ function closeBottomSheet() {
 
 
 /* ==========================================================================
-   FILTROS
-   ========================================================================== */
-
-function filterCategory(cat) {
-    currentFilter = cat;
-
-    [
-        'all',
-        'flora',
-        'fauna',
-        'curiosidades'
-    ].forEach(c => {
-        const btn = document.getElementById(`filter-${c}`);
-        if (btn) {
-            btn.classList.toggle('active', c === cat);
-            btn.classList.toggle('glass-pill-active', c === cat);
-        }
-
-        const btnM = document.getElementById(`filter-${c}-m`);
-        if (btnM) {
-            btnM.classList.toggle('active', c === cat);
-            btnM.classList.toggle('glass-pill-active', c === cat);
-        }
-    });
-
-    updateHotspotsOverlay();
-}
-
-
-/* ==========================================================================
    PUNTOS DESCUBIERTOS
    ========================================================================== */
 
 function markAsDiscovered(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
     if (!item) return;
 
@@ -1207,6 +829,7 @@ function switchTab(tab) {
     if (tab === 'trail') {
         panel.classList.add('hidden');
         panel.classList.remove('flex');
+        sincronizarVisor();
         return;
     }
 
@@ -1215,6 +838,7 @@ function switchTab(tab) {
 
     panel.classList.remove('hidden');
     panel.classList.add('flex');
+    sincronizarVisor();
 
     /* ----------------------------------------------------------------------
        CATÁLOGO / GUÍA DE ESPECIES
@@ -1230,17 +854,18 @@ function switchTab(tab) {
 
         if (filterBar) {
             filterBar.style.display = 'flex';
+            // innerHTML: plantilla fija, datos escapados (solo entran números)
             filterBar.innerHTML = `
-                <button onclick="filterCatalogCards('all')" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="all" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     Todo (${trailData.length})
                 </button>
-                <button onclick="filterCatalogCards('flora')" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="flora" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${trailData.filter(x => x.category === 'flora').length})
                 </button>
-                <button onclick="filterCatalogCards('fauna')" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="fauna" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${trailData.filter(x => x.category === 'fauna').length})
                 </button>
-                <button onclick="filterCatalogCards('curiosidades')" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
+                <button data-accion="filterCatalogCards" data-arg="curiosidades" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-landmark mr-1" style="color: var(--sv-patrimonio-hover);"></i> Patrimonio
                 </button>
             `;
@@ -1269,6 +894,7 @@ function switchTab(tab) {
         }
         if (filterBar) filterBar.style.display = 'none';
 
+        // innerHTML: plantilla fija, datos escapados (medallonHTML devuelve marcado propio ya escapado)
         content.innerHTML = `
             <div class="hueco-ilustracion" data-ilustracion="bitacora-cabecera"></div>
             <div class="bitacora-summary-card glass-panel rounded-2xl p-5 mb-5" style="border: 1.5px solid var(--sv-primary-border); background: var(--sv-surface-solid); box-shadow: var(--sv-surface-shadow);">
@@ -1303,24 +929,24 @@ function switchTab(tab) {
                     const theme = getCategoryTheme(item.category);
                     return `
                     <div
-                        onclick="selectHotspot('${item.id}');"
+                        data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
                         class="species-catalog-card bitacora-species-card ${theme.cardClass}"
                         data-status="${item.discovered ? 'discovered' : 'pending'}"
                     >
                         ${medallonHTML(item, 'w-11 h-11')}
 
                         <div class="flex-1 min-w-0 pr-3">
-                            <div class="mb-1">
+                            ${item.typeLabel ? `<div class="mb-1">
                                 <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
-                                    ${item.typeLabel}
+                                    ${escaparHtml(item.typeLabel)}
                                 </span>
-                            </div>
+                            </div>` : ''}
                             <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
-                                ${item.name}
+                                ${escaparHtml(item.name)}
                             </h4>
-                            <p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
-                                ${item.scientific || item.typeLabel}
-                            </p>
+                            ${(item.scientific || item.typeLabel) ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                                ${escaparHtml(item.scientific || item.typeLabel)}
+                            </p>` : ''}
                         </div>
 
                         <div class="bitacora-status-inline ${item.discovered ? 'is-registered' : ''}">
@@ -1344,11 +970,14 @@ function renderCatalogCards(category = 'all') {
     const content = document.getElementById('tab-panel-content');
     if (!content) return;
 
+    // El botón «Patrimonio» (id tab-cat-curiosidades) pide 'curiosidades', pero desdeContrato deja esos puntos como 'patrimonio'.
+    const categoria = category === 'curiosidades' ? 'patrimonio' : category;
     const filtered = (category === 'all')
         ? trailData
-        : trailData.filter(item => item.category === category);
+        : trailData.filter(item => item.category === categoria);
 
     if (filtered.length === 0) {
+        // innerHTML: plantilla fija, datos escapados (sin datos)
         content.innerHTML = `
             <div class="text-center py-8 text-xs text-slate-400">
                 No hay elementos registrados en esta categoría.
@@ -1357,29 +986,30 @@ function renderCatalogCards(category = 'all') {
         return;
     }
 
+    // innerHTML: plantilla fija, datos escapados (medallonHTML devuelve marcado propio ya escapado)
     content.innerHTML = filtered.map((item) => {
         const theme = getCategoryTheme(item.category);
         return `
             <div
-                onclick="selectHotspot('${item.id}');"
+                data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
                 class="species-catalog-card ${theme.cardClass}"
             >
                 ${medallonHTML(item, 'w-11 h-11')}
 
                 <div class="flex-1 min-w-0">
-                    <div class="mb-1">
+                    ${item.typeLabel ? `<div class="mb-1">
                         <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
-                            ${item.typeLabel}
+                            ${escaparHtml(item.typeLabel)}
                         </span>
-                    </div>
+                    </div>` : ''}
 
                     <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
-                        ${item.name}
+                        ${escaparHtml(item.name)}
                     </h4>
 
-                    <p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
-                        ${item.scientific}
-                    </p>
+                    ${item.scientific ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                        ${escaparHtml(item.scientific)}
+                    </p>` : ''}
                 </div>
             </div>
         `;
@@ -1401,6 +1031,7 @@ window.filterCatalogCards = filterCatalogCards;
 
 
 function closeTabPanel() {
+    sincronizarVisor();
     const panel =
         document.getElementById('tab-panel-container');
 
@@ -1431,21 +1062,6 @@ function closeTabPanel() {
    FUNCIONES EXCLUSIVAS MÓVIL — sin interferencia con la vista de PC
    ========================================================================== */
 
-let _lastFilterToggleTime = 0;
-/** Despliega / oculta la barra de filtros en móvil */
-function toggleMobileFilters(e) {
-    if (e && e.type === 'touchstart' && e.cancelable) e.preventDefault();
-    const now = Date.now();
-    if (now - _lastFilterToggleTime < 250) return;
-    _lastFilterToggleTime = now;
-
-    const filterBar = document.getElementById('filter-bar-mobile');
-    if (!filterBar) return;
-    const isHidden = filterBar.classList.toggle('hidden');
-    if (!isHidden) {
-        filterBar.classList.add('grid');
-    }
-}
 
 let _lastDetailsToggleTime = 0;
 /** Abre / cierra la tarjeta de Detalles móvil con animación de flecha */
@@ -1468,186 +1084,25 @@ function toggleDetailsCard(e) {
     }
 }
 
-/** Filtra categoría desde los botones móviles (sin pisar la lógica PC) */
-function filterCategoryMobile(cat) {
-    filterCategory(cat); // actualiza tanto PC como móvil
-}
-
-function syncRenderSelectorUI(model) {
-    document.querySelectorAll('.render-btn[data-render]').forEach(btn => {
-        btn.classList.toggle('activa', btn.dataset.render === model);
-    });
-    document.querySelectorAll('.model-btn-m').forEach(btn => {
-        if (btn.dataset.render === model) {
-            btn.classList.add('model-btn-active-m');
-            btn.classList.remove('text-slate-300');
-        } else {
-            btn.classList.remove('model-btn-active-m');
-            btn.classList.add('text-slate-300');
-        }
-    });
-}
-
-/** Conmuta el modelo de renderizado desde la barra superior o tarjeta móvil */
-function setRenderModelMobile(model) {
-    try {
-        sessionStorage.setItem('sv_exploring', 'true');
-    } catch (e) {}
-    syncRenderSelectorUI(model);
-    // Dispara el mismo cambio que el switch PC de #tecnica
-    const btnPc = document.querySelector(`#tecnica [data-render="${model}"]`);
-    if (btnPc) {
-        btnPc.click();
-    } else {
-        const params = new URLSearchParams(window.location.search);
-        params.set('render', model);
-        params.delete('sog');
-        window.location.search = params.toString();
-    }
-}
-
-/** Sincroniza el mini-HUD de la tarjeta Detalles móvil con los datos reales del recorrido */
-function syncHudMobile(altitud, recorrido, desnivel) {
-    const a = document.getElementById('hud-altitud-m');
-    const r = document.getElementById('hud-recorrido-m');
-    const d = document.getElementById('hud-desnivel-m');
-    if (a) a.innerText = altitud;
-    if (r) r.innerText = recorrido;
-    if (d) d.innerText = desnivel;
-}
-
-function initRenderModelMobile() {
-    const params = new URLSearchParams(window.location.search);
-    const active = params.get('render') || 'colmap';
-    syncRenderSelectorUI(active);
-}
-
-/* ==========================================================================
-   SINTETIZADOR
-   ========================================================================== */
-
-function playSynthBeep(freq = 440) {
-    const controlador = window.senderoAmbience;
-    if (!controlador || typeof controlador.playTone !== 'function') return;
-    controlador.playTone('shell-beep', freq, {
-        owner: 'shell-ui',
-        priority: 1
-    }).catch(error => console.warn('No se pudo reproducir el aviso sonoro:', error));
-}
 
 
-function playSpeciesSound(freq = 440) {
-    const controlador = window.senderoAmbience;
-    if (!controlador || typeof controlador.playTone !== 'function') return;
-    detenerAudioEspecie();
-    controlador.playTone('shell-poi-tone', freq, {
-        owner: 'shell-poi',
-        priority: 2
-    }).catch(error => console.warn('No se pudo reproducir el tono de especie:', error));
-}
+
 
 
 /* ==========================================================================
-   AMBIENTE DEL BOSQUE
+   AUDIO DE LA FICHA
    ========================================================================== */
 
-function ambienteDisponible() {
-    const controlador =
-        window.senderoAmbience;
-
-    return !!(
-        controlador &&
-        controlador.ambienceUrl
-    );
-}
 
 
-function ambienteEstadoTexto() {
-    if (!window.senderoAmbience) {
-        return 'Cargando el contrato…';
-    }
-
-    if (!ambienteDisponible()) {
-        return 'En silencio (prototipo)';
-    }
-
-    return window.senderoAmbience.isPlaying()
-        ? 'Sonando'
-        : 'Listo para sonar';
-}
 
 
-function ambienteBotonTexto() {
-    if (!ambienteDisponible()) {
-        return `
-            <i class="fa-solid fa-volume-xmark"></i>
-            Sin lecho
-        `;
-    }
-
-    return window.senderoAmbience.isPlaying()
-        ? `
-            <i class="fa-solid fa-pause"></i>
-            Silenciar
-        `
-        : `
-            <i class="fa-solid fa-play"></i>
-            Iniciar
-        `;
-}
 
 
-function ambienteNotaTexto() {
-    const controlador =
-        window.senderoAmbience;
-
-    if (!controlador) {
-        return 'El contrato de ambientación aún no ha terminado de cargar.';
-    }
-
-    if (!controlador.ambienceUrl) {
-        return 'Todavía no hay lecho grabado: el control queda a la vista y en silencio hasta la visita V3.';
-    }
-
-    return controlador.ambienceNote || '';
-}
 
 
-function refrescarControlAmbiente() {
-    const boton =
-        document.getElementById('ambiente-toggle');
-
-    if (boton) {
-        boton.innerHTML =
-            ambienteBotonTexto();
-    }
-
-    const estado =
-        document.getElementById('ambiente-estado');
-
-    if (estado) {
-        estado.innerText =
-            ambienteEstadoTexto();
-    }
-}
 
 
-function alternarAmbiente() {
-    if (!ambienteDisponible()) return;
-
-    const resultado = window.senderoAmbience.toggle();
-    if (resultado && typeof resultado.catch === 'function') {
-        resultado.catch(error => console.warn('No se pudo iniciar el ambiente:', error));
-    }
-
-    /*
-     * play() es asíncrono.
-     */
-    setTimeout(
-        refrescarControlAmbiente,
-        300
-    );
-}
 
 
 /* ==========================================================================
@@ -1655,61 +1110,49 @@ function alternarAmbiente() {
    ========================================================================== */
 
 function detenerAudioEspecie() {
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (controlador && typeof controlador.stopOwner === 'function') {
         controlador.stopOwner('shell-poi');
     }
 }
 
-let estadoRecorridoFicha = null;
-
-function guardarEstadoRecorridoFicha() {
-    const tour = window.senderoTour;
-    if (!estadoRecorridoFicha && tour && typeof tour.saveState === 'function') {
-        estadoRecorridoFicha = tour.saveState();
-    }
+/*
+ * Al salir del recorrido (la portada o Elegir sendero) todo el audio se detiene: el canto o la
+ * narración de la ficha, las fuentes espaciales y el ambiente. Al volver, entra de nuevo si el
+ * visitante no lo silenció.
+ */
+function pausarAudioAlSalirDelRecorrido() {
+    detenerAudioEspecie();
+    // El visor 360 se oculta sin destruirse: corta todo su sonido, incluido el ambiente, y deja de dibujar.
+    if (window.senderoRecorrido) window.senderoRecorrido.ocultar();
 }
 
-function restaurarEstadoRecorridoFicha() {
-    const tour = window.senderoTour;
-    if (estadoRecorridoFicha && tour && typeof tour.restoreState === 'function') {
-        tour.restoreState(estadoRecorridoFicha);
-    }
-    estadoRecorridoFicha = null;
+function reanudarAudioAlVolverAlRecorrido() {
+    // De vuelta al recorrido, en la misma parada y sin recargar; el ambiente vuelve si no hay silencio.
+    if (window.senderoRecorrido) window.senderoRecorrido.mostrar();
 }
 
 
 function sonarEspecie(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
-    if (!item) return;
+    // Sin grabación del canto no suena nada.
+    if (!item || !item.birdCallUrl) return;
 
-    /*
-     * Si todavía no existe grabación,
-     * usamos el sonido provisional.
-     */
-    if (!item.birdCallUrl) {
-        playSpeciesSound(
-            item.audioFreq || 440
-        );
-
-        return;
-    }
-
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (!controlador) return;
     detenerAudioEspecie();
     controlador.playClip('shell-poi-bird', item.birdCallUrl, {
         owner: 'shell-poi',
         priority: 2
-    }).catch(() => playSpeciesSound(item.audioFreq || 440));
+    }).catch(error => console.warn('Canto no disponible:', item.birdCallUrl, error));
 }
 
 
 function sonarNarracion(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
     if (
         !item ||
@@ -1718,7 +1161,7 @@ function sonarNarracion(id) {
         return;
     }
 
-    const controlador = window.senderoAmbience;
+    const controlador = window.senderoReproductor;
     if (!controlador) return;
     detenerAudioEspecie();
     controlador.playClip('shell-poi-narration', item.narrationUrl, {
@@ -1734,31 +1177,9 @@ function sonarNarracion(id) {
    MODELO 3D
    ========================================================================== */
 
+// El modelo 3D vive en la ficha (visor model-viewer), que es la única de la carcasa.
 function verModelo3D(id) {
-    const gestor =
-        window.senderoPoiManager;
-
-    if (
-        !gestor ||
-        !Array.isArray(gestor.pois)
-    ) {
-        console.warn(
-            'PoiManager todavía no está disponible.'
-        );
-
-        return;
-    }
-
-    const poi =
-        gestor.pois.find(
-            p => p.id === id
-        );
-
-    if (!poi) return;
-
-    closeBottomSheet();
-
-    gestor.openPoi(poi);
+    selectHotspot(id);
 }
 
 
@@ -1766,27 +1187,26 @@ function verModelo3D(id) {
    CONTROL DE AUDIO AMBIENTAL (BOTÓN ALTAVOZ COLMAP / LUMA)
    ========================================================================== */
 
+// El silencio es de la carcasa: se lo dice al visor 360 (que guarda la preferencia en sendero.audioMuted) y
+// corta los clips de la ficha.
 function toggleAmbientAudio() {
-    if (window.senderoAmbience && typeof window.senderoAmbience.toggle === 'function') {
-        const resultado = window.senderoAmbience.toggle();
-        if (resultado && typeof resultado.catch === 'function') {
-            resultado.catch(error => console.warn('No se pudo iniciar el ambiente:', error));
-        }
-        setTimeout(updateAmbientAudioButtons, 300);
-    } else {
-        window.__ambientMuted = !window.__ambientMuted;
-        updateAmbientAudioButtons();
+    const reproductor = window.senderoReproductor;
+    const silenciar = reproductor ? !reproductor.isMuted() : !leerSilencioGuardado();
+    if (reproductor) reproductor.setMuted(silenciar);
+    if (window.senderoRecorrido) window.senderoRecorrido.silencio(silenciar);
+    updateAmbientAudioButtons();
+}
+
+function leerSilencioGuardado() {
+    try {
+        return window.localStorage.getItem('sendero.audioMuted') === 'true';
+    } catch (e) {
+        return false;
     }
 }
 
 function updateAmbientAudioButtons() {
-    let storedMuted = false;
-    try {
-        storedMuted = window.localStorage.getItem('sendero.audioMuted') === 'true';
-    } catch (e) {}
-    const isPlaying = (window.senderoAmbience && typeof window.senderoAmbience.isPlaying === 'function')
-        ? window.senderoAmbience.isPlaying()
-        : !window.__ambientMuted && !storedMuted;
+    const isPlaying = window.senderoReproductor ? window.senderoReproductor.isPlaying() : !leerSilencioGuardado();
 
     const btnPc = document.getElementById('btn-ambient-audio-toggle');
     const btnM = document.getElementById('btn-ambient-audio-toggle-m');
@@ -1796,17 +1216,18 @@ function updateAmbientAudioButtons() {
         : '<i class="fa-solid fa-volume-xmark" style="color: var(--sv-text-dim);"></i>';
 
     if (btnPc) {
+        // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
         btnPc.innerHTML = iconHtml;
         btnPc.classList.toggle('activa', isPlaying);
         btnPc.title = isPlaying ? 'Silenciar sonido de bosque' : 'Activar sonido de bosque';
     }
     if (btnM) {
+        // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
         btnM.innerHTML = iconHtml;
         btnM.title = isPlaying ? 'Silenciar sonido de bosque' : 'Activar sonido de bosque';
     }
 }
 
-window.addEventListener('sendero:audio-ready', updateAmbientAudioButtons);
 
 /* ==========================================================================
    ÁLBUM DE BIODIVERSIDAD (PANTALLA INICIAL)
@@ -1821,6 +1242,7 @@ function openBiodiversityAlbum() {
     // El álbum tapa la hoja de un punto: se cierra con ella su visor 3D.
     cerrarHojaSiEstaAbierta();
     modal.classList.remove('hidden');
+    sincronizarVisor();
     // Cabecera del álbum y demás huecos que aún no se hayan llenado (la lista pudo tardar o fallar al cargar).
     llenarHuecosDeIlustracion();
 
@@ -1834,10 +1256,11 @@ function openBiodiversityAlbum() {
     const cFlora = document.getElementById('album-tab-count-flora');
     const cPatrimonio = document.getElementById('album-tab-count-patrimonio');
 
-    if (cAll) cAll.innerText = trailData.length;
-    if (cFauna) cFauna.innerText = trailData.filter(x => x.category === 'fauna').length;
-    if (cFlora) cFlora.innerText = trailData.filter(x => x.category === 'flora').length;
-    if (cPatrimonio) cPatrimonio.innerText = trailData.filter(x => x.category === 'patrimonio').length;
+    const delAlbum = itemsDelAlbum();
+    if (cAll) cAll.innerText = delAlbum.length;
+    if (cFauna) cFauna.innerText = delAlbum.filter(x => x.category === 'fauna').length;
+    if (cFlora) cFlora.innerText = delAlbum.filter(x => x.category === 'flora').length;
+    if (cPatrimonio) cPatrimonio.innerText = delAlbum.filter(x => x.category === 'patrimonio').length;
 
     renderBiodiversityAlbum(currentAlbumCategory);
 }
@@ -1847,6 +1270,7 @@ function closeBiodiversityAlbum() {
     if (modal) {
         modal.classList.add('hidden');
     }
+    sincronizarVisor();
 }
 
 function filterAlbumSpecies(category, btn) {
@@ -1877,15 +1301,17 @@ function view3DFromAlbum(id) {
     }, 450);
 }
 
-function createAlbumCardHTML(item, idx) {
+function createAlbumCardHTML(item, idx, enElRecorrido = new Set()) {
     const iconClass = item.icon || (item.category === 'fauna' ? 'fa-dove' : (item.category === 'flora' ? 'fa-seedling' : 'fa-landmark'));
     const has3D = !!item.modelUrl;
     const hasAudio = !!(item.birdCallUrl);
     const catName = item.category === 'fauna' ? 'Fauna' : (item.category === 'flora' ? 'Flora' : 'Patrimonio');
     const catClass = `card-cat-${item.category || 'patrimonio'}`;
 
+    // Marcado de una tarjeta: se asigna con innerHTML en renderBiodiversityAlbum; todo dato va escapado
+    // (figuraDelPunto y huecoEspecieHTML devuelven marcado propio ya escapado).
     return `
-        <div class="album-species-card ${catClass}" data-specimen-id="${item.id}">
+        <div class="album-species-card ${escaparHtml(catClass)}" data-specimen-id="${escaparHtml(item.id)}">
             <!-- Portada visual ilustrada con medallón botánico y badges -->
             <div class="album-card-cover">
                 <span class="album-cover-badge-left">
@@ -1914,43 +1340,47 @@ function createAlbumCardHTML(item, idx) {
 
             <!-- Identificación y taxonomía de la especie -->
             <div class="album-species-names">
-                <h4 class="album-species-common">${item.name}</h4>
-                <p class="album-species-scientific">${item.scientific || 'Especie nativa de los Cerros'}</p>
+                <h4 class="album-species-common">${escaparHtml(item.name)}</h4>
+                ${item.scientific ? `<p class="album-species-scientific">${escaparHtml(item.scientific)}</p>` : ''}
                 <div class="album-species-meta-row">
                     ${item.altitudeRange ? `
                         <span class="album-meta-pill">
-                            <i class="fa-solid fa-mountain text-[8px] mr-1"></i>${item.altitudeRange}
+                            <i class="fa-solid fa-mountain text-[8px] mr-1"></i>${escaparHtml(item.altitudeRange)}
                         </span>
                     ` : ''}
                     ${item.conservation ? `
                         <span class="album-meta-pill">
-                            <i class="fa-solid fa-check text-[8px] mr-1" style="color: var(--sv-primary);"></i>${item.conservation}
+                            <i class="fa-solid fa-check text-[8px] mr-1" style="color: var(--sv-primary);"></i>${escaparHtml(item.conservation)}
                         </span>
                     ` : ''}
                 </div>
             </div>
 
             <!-- Descripción y curiosidad botánica/faunística -->
-            <p class="album-species-body">
-                ${item.shortDesc || item.fullDesc || item.curiosity || (item.category === 'patrimonio' ? 'Punto del patrimonio del sendero.' : 'Especie representativa de los Cerros Orientales de Bogotá.')}
-            </p>
+            ${(item.shortDesc || item.fullDesc || item.curiosity) ? `<p class="album-species-body">
+                ${escaparHtml(item.shortDesc || item.fullDesc || item.curiosity)}
+            </p>` : ''}
 
             <!-- Acciones interactivas de la tarjeta -->
             <div class="album-species-footer">
                 ${hasAudio ? `
-                    <button onclick="sonarEspecie('${item.id}'); event.stopPropagation();" class="album-btn-quick-audio" title="Escuchar canto">
+                    <button data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-quick-audio" title="Escuchar canto">
                         <i class="fa-solid fa-volume-high"></i> Canto
                     </button>
                 ` : ''}
                 ${has3D ? `
-                    <button onclick="view3DFromAlbum('${item.id}'); event.stopPropagation();" class="album-btn-quick-3d" title="Examinar modelo 3D">
+                    <button data-accion="view3DFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-quick-3d" title="Examinar modelo 3D">
                         <i class="fa-solid fa-cube"></i> 3D
                     </button>
                 ` : ''}
-                <button onclick="exploreSpecimenFromAlbum('${item.id}'); event.stopPropagation();" class="album-btn-explore" title="Explorar en el sendero 3D">
+                <button data-accion="exploreSpecimenFromAlbum" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Abrir la ficha">
                     <i class="fa-solid fa-compass text-xs mr-1"></i>
                     <span>Explorar</span>
                 </button>
+                ${enElRecorrido.has(item.id) ? `<button data-accion="verEnElSendero" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Ir a la parada de este punto en el recorrido">
+                    <i class="fa-solid fa-location-dot text-xs mr-1"></i>
+                    <span>Ver en el sendero</span>
+                </button>` : ''}
             </div>
         </div>
     `;
@@ -1961,7 +1391,7 @@ function renderBiodiversityAlbum(category = 'all') {
     const badge = document.getElementById('album-count-badge');
     if (!grid) return;
 
-    let items = trailData;
+    let items = itemsDelAlbum();
 
     // Filtro de búsqueda en tiempo real
     if (currentAlbumSearchQuery) {
@@ -1982,6 +1412,7 @@ function renderBiodiversityAlbum(category = 'all') {
     }
 
     if (items.length === 0) {
+        // innerHTML: plantilla fija, datos escapados (sin datos)
         grid.innerHTML = `
             <div class="col-span-full py-12 text-center text-xs" style="color: var(--sv-text-muted);">
                 <i class="fa-solid fa-seedling text-2xl mb-2 block" style="color: var(--sv-primary);"></i>
@@ -1991,7 +1422,9 @@ function renderBiodiversityAlbum(category = 'all') {
         return;
     }
 
-    grid.innerHTML = items.map((item, idx) => createAlbumCardHTML(item, idx)).join('');
+    // innerHTML: plantilla fija, datos escapados (createAlbumCardHTML escapa cada dato)
+    const enElRecorrido = idsDelRecorrido();
+    grid.innerHTML = items.map((item, idx) => createAlbumCardHTML(item, idx, enElRecorrido)).join('');
     llenarHuecosDeIlustracion(grid);
 }
 
@@ -2043,6 +1476,20 @@ function textosDelSendero(datos) {
     };
 }
 
+/**
+ * Lo medido de un recorrido en fotos 360 (config/senderos.json, datos.paradas y datos.puntosDeInteres): las
+ * paradas y los puntos del recorrido. Devuelve las líneas que se pueden mostrar, o null si el sendero no
+ * trae ninguna; lo que el recorrido no trae no sale.
+ */
+function textosDelRecorridoEnFotos(datos) {
+    const paradas = Number(datos?.paradas);
+    const puntos = Number(datos?.puntosDeInteres);
+    const lineas = [];
+    if (Number.isFinite(paradas) && paradas > 0) lineas.push(`Recorrido en fotos 360 · ${paradas} paradas`);
+    if (Number.isFinite(puntos) && puntos > 0) lineas.push(`${puntos} puntos de interés`);
+    return lineas.length ? lineas : null;
+}
+
 // Precarga inmediata de assets visuales WebP para evitar microstutters
 try {
     const _imgP1 = new Image(); _imgP1.src = 'assets/portada-mirador.webp';
@@ -2050,11 +1497,6 @@ try {
 
 const CHECKLIST_STORAGE_KEY = 'sv_visit_checklist_state';
 const SECTORES_NOMBRE = { norte: 'Norte', centro: 'Centro', sur: 'Sur' };
-
-/** Escapa un texto de config/senderos.json antes de ponerlo en el HTML de la ficha. */
-function escaparHTML(texto) {
-    return String(texto ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
 
 function getChecklistState() {
     try {
@@ -2082,6 +1524,7 @@ function updateChecklistUI() {
         card.classList.toggle('is-checked', isChecked);
         const checkIcon = document.getElementById(`checklist-icon-${i}`);
         if (checkIcon) {
+            // innerHTML: plantilla fija, datos escapados (icono fijo, sin datos)
             checkIcon.innerHTML = isChecked ? '<i class="fa-solid fa-check"></i>' : '';
         }
     });
@@ -2126,13 +1569,21 @@ function armarPrepararVisita(sendero, datos) {
     poner('preparar-trail-title', sendero.nombre);
     const sub = document.getElementById('preparar-trail-sub');
     if (sub) {
-        sub.innerHTML = `<i class="fa-solid fa-location-dot mr-1.5" style="color: var(--sv-primary);"></i>${escaparHTML(`Sector ${SECTORES_NOMBRE[sendero.sector] || sendero.sector} · Cerros Orientales · Bogotá`)}`;
+        // innerHTML: plantilla fija, datos escapados
+        sub.innerHTML = `<i class="fa-solid fa-location-dot mr-1.5" style="color: var(--sv-primary);"></i>${escaparHtml(`Sector ${SECTORES_NOMBRE[sendero.sector] || sendero.sector} · Cerros Orientales · Bogotá`)}`;
     }
 
     // Cifras: solo los senderos disponibles las traen; los demás dicen que las fuentes no las publican.
     const textos = disponible ? textosDelSendero(sendero.datos) : null;
     mostrar('preparar-cifras', Boolean(textos));
     mostrar('preparar-sin-cifras', !textos);
+    // Sin cifras de longitud, el sendero dice lo que sí se midió; sin nada, que las fuentes no lo publican.
+    const sinCifras = document.getElementById('preparar-sin-cifras');
+    if (sinCifras) {
+        if (!sinCifras.dataset.textoOriginal) sinCifras.dataset.textoOriginal = sinCifras.textContent;
+        const delRecorrido = disponible && !textos ? textosDelRecorridoEnFotos(sendero.datos) : null;
+        sinCifras.textContent = delRecorrido ? delRecorrido.join(' · ') : sinCifras.dataset.textoOriginal;
+    }
     if (textos) {
         poner('preparar-stat-distance', textos.distancia);
         poner('preparar-stat-elevation', textos.desnivel);
@@ -2151,9 +1602,10 @@ function armarPrepararVisita(sendero, datos) {
         if (mapa && visita.imagenMapa) mapa.style.backgroundImage = `url('${visita.imagenMapa}')`;
         const hitos = document.getElementById('preparar-map-hitos');
         if (hitos) {
+            // innerHTML: plantilla fija, datos escapados
             hitos.innerHTML = visita.hitos.map((h, idx) => `
                 <span class="map-waypoint-pill">
-                    <span class="w-2 h-2 rounded-full ${idx % 2 === 0 ? 'bg-emerald-600' : 'bg-emerald-500'}"></span> ${escaparHTML(h)}
+                    <span class="w-2 h-2 rounded-full ${idx % 2 === 0 ? 'bg-emerald-600' : 'bg-emerald-500'}"></span> ${escaparHtml(h)}
                 </span>
             `).join('');
         }
@@ -2166,21 +1618,23 @@ function armarPrepararVisita(sendero, datos) {
     const recomendaciones = Array.isArray(visita.recomendacionesEquipo) ? visita.recomendacionesEquipo : [];
     mostrar('preparar-equipo-bloque', recomendaciones.length > 0);
     const equipo = document.getElementById('preparar-equipo-lista');
-    if (equipo) equipo.innerHTML = recomendaciones.map((r) => `<li>${escaparHTML(r)}</li>`).join('');
+    // innerHTML: plantilla fija, datos escapados
+    if (equipo) equipo.innerHTML = recomendaciones.map((r) => `<li>${escaparHtml(r)}</li>`).join('');
 
     // Antes de salir: lista interactiva
     const antes = Array.isArray(general.antesDeSalir) ? general.antesDeSalir : [];
     const lista = document.getElementById('preparar-checklist');
     if (lista) {
+        // innerHTML: plantilla fija, datos escapados (los índices son números)
         lista.innerHTML = antes.map((item, i) => `
-            <div id="checklist-item-${i}" onclick="toggleChecklistItem(${i})" class="checklist-item-card">
+            <div id="checklist-item-${i}" data-accion="toggleChecklistItem" data-arg="${i}" class="checklist-item-card">
                 <div id="checklist-icon-${i}" class="checklist-checkbox"></div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                        <h4 class="text-xs sm:text-[14px] font-bold font-syne" style="color: var(--sv-text-primary);">${escaparHTML(item.titulo)}</h4>
+                        <h4 class="text-xs sm:text-[14px] font-bold font-syne" style="color: var(--sv-text-primary);">${escaparHtml(item.titulo)}</h4>
                         <span class="checklist-badge-obligatorio">${item.obligatorio === true ? 'Obligatorio' : 'Recomendado'}</span>
                     </div>
-                    <p class="text-xs sm:text-[12.5px] font-medium leading-relaxed" style="color: var(--sv-text-muted);">${escaparHTML(item.texto)}</p>
+                    <p class="text-xs sm:text-[12.5px] font-medium leading-relaxed" style="color: var(--sv-text-muted);">${escaparHtml(item.texto)}</p>
                 </div>
             </div>
         `).join('');
@@ -2190,7 +1644,8 @@ function armarPrepararVisita(sendero, datos) {
     const reglas = Array.isArray(general.reglas) ? general.reglas : [];
     const listaReglas = document.getElementById('preparar-reglas-lista');
     if (listaReglas) {
-        listaReglas.innerHTML = reglas.map((r) => `<li><strong>${escaparHTML(r.titulo)}.</strong> ${escaparHTML(r.texto)}</li>`).join('');
+        // innerHTML: plantilla fija, datos escapados
+        listaReglas.innerHTML = reglas.map((r) => `<li><strong>${escaparHtml(r.titulo)}.</strong> ${escaparHtml(r.texto)}</li>`).join('');
     }
     const horario = reglas.find((r) => r.titulo === 'Horario');
     poner('preparar-horario-texto', horario ? horario.texto : '');
@@ -2245,6 +1700,7 @@ function launchExplorationFromVisit() {
    ========================================================================== */
 
 function openTrailLobby() {
+    pausarAudioAlSalirDelRecorrido();
     closeBottomSheet();
     closeTabPanel();
     closeBiodiversityAlbum();
@@ -2265,7 +1721,7 @@ function closeTrailLobby() {
 
 let isTrailTransitioning = false;
 
-function startTrailExploration(is3DMode = false) {
+function startTrailExploration() {
     if (isTrailTransitioning) return;
     const lobby = document.getElementById('trail-lobby');
     if (!lobby || lobby.classList.contains('lobby-hidden')) return;
@@ -2277,25 +1733,8 @@ function startTrailExploration(is3DMode = false) {
     isTrailTransitioning = true;
     lobby.classList.add('hero-transitioning-out');
 
-    // Despertar contexto de audio si el navegador lo requería por gesto de usuario (RNF-008)
-    if (window.senderoAmbience && typeof window.senderoAmbience.resume === 'function') {
-        window.senderoAmbience.resume().catch(() => {});
-    }
-
-    // Iniciar el motor del recorrido si está disponible
-    if (window.senderoTour) {
-        if (typeof window.senderoTour.start === 'function') {
-            window.senderoTour.start();
-        }
-        if (is3DMode && typeof window.senderoTour.press === 'function') {
-            window.senderoTour.press('forward');
-            setTimeout(() => {
-                if (window.senderoTour && typeof window.senderoTour.release === 'function') {
-                    window.senderoTour.release('forward');
-                }
-            }, 800);
-        }
-    }
+    // El recorrido es el visor 360: recién ahora se pide (con el gesto del visitante, que también despierta su audio).
+    if (window.senderoRecorrido) window.senderoRecorrido.entrar();
 
     // Marcar visita para fluidez inmediata
     localStorage.setItem('sv_onboarding_completed', 'true');
@@ -2342,13 +1781,14 @@ function renderOnboardingStep(index) {
     
     if (!container || !step) return;
 
+    // innerHTML: plantilla fija, datos escapados
     container.innerHTML = `
-        <div class="onboarding-visual-bubble" style="color: ${step.color};">
-            <div class="pulse-indicator" style="border-color: ${step.color}60;"></div>
-            <i class="fa-solid ${step.icon}"></i>
+        <div class="onboarding-visual-bubble" style="color: ${escaparHtml(step.color)};">
+            <div class="pulse-indicator" style="border-color: ${escaparHtml(step.color)}60;"></div>
+            <i class="fa-solid ${escaparHtml(step.icon)}"></i>
         </div>
-        <h3 class="onboarding-step-title">${step.title}</h3>
-        <p class="onboarding-step-desc">${step.desc}</p>
+        <h3 class="onboarding-step-title">${escaparHtml(step.title)}</h3>
+        <p class="onboarding-step-desc">${escaparHtml(step.desc)}</p>
     `;
 
     // Actualizar dots
@@ -2364,8 +1804,10 @@ function renderOnboardingStep(index) {
     }
     if (nextBtn) {
         if (index === ONBOARDING_STEPS.length - 1) {
+            // innerHTML: plantilla fija, datos escapados (texto e icono fijos)
             nextBtn.innerHTML = '¡Comenzar Recorrido! <i class="fa-solid fa-check ml-1"></i>';
         } else {
+            // innerHTML: plantilla fija, datos escapados (texto e icono fijos)
             nextBtn.innerHTML = 'Siguiente <i class="fa-solid fa-arrow-right ml-1"></i>';
         }
     }
@@ -2427,9 +1869,7 @@ function initLobby() {
         if (lobby) {
             lobby.classList.add('lobby-hidden');
         }
-        if (window.senderoTour && typeof window.senderoTour.start === 'function') {
-            window.senderoTour.start();
-        }
+        if (window.senderoRecorrido) window.senderoRecorrido.entrar();
     } else {
         if (lobby) {
             lobby.classList.remove('lobby-hidden');
@@ -2437,7 +1877,6 @@ function initLobby() {
     }
 
     const btnExplore = document.getElementById('btn-hero-explore');
-    const btn3D = document.getElementById('btn-hero-3d');
     const btnBiodiversity = document.getElementById('btn-hero-biodiversity');
 
     if (btnExplore) {
@@ -2451,15 +1890,6 @@ function initLobby() {
         btnExplore.addEventListener('touchend', handleExplore, { passive: false });
     }
 
-    if (btn3D) {
-        const handle3D = (e) => {
-            if (e.type === 'touchend') e.preventDefault();
-            startTrailExploration(true);
-        };
-        btn3D.addEventListener('click', handle3D);
-        btn3D.addEventListener('touchend', handle3D, { passive: false });
-    }
-
     if (btnBiodiversity) {
         const handleBio = (e) => {
             if (e.type === 'touchend') e.preventDefault();
@@ -2469,6 +1899,93 @@ function initLobby() {
         btnBiodiversity.addEventListener('touchend', handleBio, { passive: false });
     }
 }
+
+/* ==========================================================================
+   RECORRIDO 360: lo que la carcasa hace con lo que dice el visor (src/controllers/Recorrido360.js)
+   ========================================================================== */
+
+/**
+ * Le avisa al visor si hay algo encima del recorrido (la ficha, el álbum o la Bitácora): con algo abierto
+ * deja de dibujar. Se calcula una vez por cambio de pantalla, al terminar lo que se esté haciendo, para no
+ * mandar «cerrada» y «abierta» seguidas cuando una ficha reemplaza al álbum.
+ */
+let sincronizacionPendiente = false;
+
+function sincronizarVisor() {
+    if (sincronizacionPendiente) return;
+    sincronizacionPendiente = true;
+    queueMicrotask(() => {
+        sincronizacionPendiente = false;
+        if (!window.senderoRecorrido) return;
+        const hoja = document.getElementById('bottom-sheet');
+        const panel = document.getElementById('tab-panel-container');
+        const album = document.getElementById('biodiversity-album-modal');
+        const hayAlgoAbierto = Boolean(
+            (hoja && !hoja.classList.contains('translate-y-full')) ||
+            (panel && !panel.classList.contains('hidden')) ||
+            (album && !album.classList.contains('hidden'))
+        );
+        window.senderoRecorrido.fichaAbierta(hayAlgoAbierto);
+    });
+}
+
+/** La tarjeta de seguimiento sale de lo que dice el visor en cada parada; la altitud, el desnivel y la pendiente no salen. */
+function pintarSeguimiento(parada) {
+    const porcentaje = Math.round(parada.progreso * 100);
+    window.sendero_progreso_pct = porcentaje;
+    const ponerTexto = (id, texto) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = texto;
+    };
+    const textoPorcentaje = `Progreso del sendero · ${porcentaje} %`;
+    ponerTexto('progreso-pct', textoPorcentaje);
+    ponerTexto('progreso-pct-m', textoPorcentaje);
+    for (const id of ['carga-barra-hud', 'carga-barra-hud-m']) {
+        const barra = document.getElementById(id);
+        if (barra) barra.style.width = `${porcentaje}%`;
+    }
+    const textoParada = `Parada ${parada.indice} de ${parada.total}`;
+    ponerTexto('hud-parada', textoParada);
+    ponerTexto('hud-parada-m', textoParada);
+
+    const hito = parada.siguienteHito;
+    const textoHito = hito && hito.nombre
+        ? `${hito.nombre} · en ${hito.paradasFaltan} ${hito.paradasFaltan === 1 ? 'parada' : 'paradas'}`
+        : '';
+    ponerTexto('hud-eta', textoHito);
+    ponerTexto('hud-eta-m', textoHito);
+    const fila = document.getElementById('hud-proximo-fila');
+    if (fila) fila.hidden = !textoHito;
+    const bloque = document.getElementById('hud-proximo-bloque-m');
+    if (bloque) bloque.hidden = !textoHito;
+    actualizarFilaMovil();
+}
+
+/** «Ver en el sendero» del álbum: cierra el álbum, entra al recorrido si aún no se ha entrado y lleva el visor a la parada del punto. */
+function verEnElSendero(id) {
+    closeBiodiversityAlbum();
+    const portada = document.getElementById('trail-lobby');
+    if (portada && !portada.classList.contains('lobby-hidden')) startTrailExploration(false);
+    else if (window.senderoRecorrido) window.senderoRecorrido.mostrar();
+    if (window.senderoRecorrido) window.senderoRecorrido.irAPoi(id);
+}
+window.verEnElSendero = verEnElSendero;
+
+window.addEventListener('sv360:listo', (evento) => {
+    aplicarPoisDelRecorrido(evento.detail.pois);
+    precargarVisorModelos();
+});
+window.addEventListener('sv360:parada', (evento) => pintarSeguimiento(evento.detail));
+// Tocar un ave, su nombre o un marcador en el visor abre la ficha de la carcasa y deja el punto como visto.
+window.addEventListener('sv360:abrir-ficha', (evento) => {
+    const item = buscarPunto(evento.detail.poiId);
+    if (!item) return;
+    if (!item.discovered) {
+        item.discovered = true;
+        updateDiscoveredProgress();
+    }
+    selectHotspot(item.id);
+});
 
 /* ==========================================================================
    ARRANQUE
@@ -2481,7 +1998,6 @@ function initLobby() {
 
 window.selectHotspot = selectHotspot;
 window.closeBottomSheet = closeBottomSheet;
-window.filterCategory = filterCategory;
 window.markAsDiscovered = markAsDiscovered;
 window.switchTab = switchTab;
 window.closeTabPanel = closeTabPanel;
@@ -2500,18 +2016,12 @@ window.exploreSpecimenFromAlbum = exploreSpecimenFromAlbum;
 window.view3DFromAlbum = view3DFromAlbum;
 window.toggleAmbientAudio = toggleAmbientAudio;
 
-window.playSpeciesSound = playSpeciesSound;
-window.alternarAmbiente = alternarAmbiente;
-
 window.sonarEspecie = sonarEspecie;
 window.sonarNarracion = sonarNarracion;
 
 window.verModelo3D = verModelo3D;
 // Funciones exclusivas móvil
-window.toggleMobileFilters = toggleMobileFilters;
 window.toggleDetailsCard = toggleDetailsCard;
-window.filterCategoryMobile = filterCategoryMobile;
-window.setRenderModelMobile = setRenderModelMobile;
 
 // Preparar Visita (Ficha Técnica & Requisitos)
 window.openPrepararVisita = openPrepararVisita;
@@ -2555,10 +2065,10 @@ cargarCatalogo()
     })
     .finally(() => {
         updateDiscoveredProgress();
-        initRenderModelMobile();
+        leerModoDelAlbum();
+        updateAmbientAudioButtons();
         initLobby();
         llenarHuecosDeIlustracion();
-        esperarVisor();
 
         // Atajos de teclado unificados para la expedición (WCAG 2.1 Esc Dismissal)
         window.addEventListener('keydown', (e) => {

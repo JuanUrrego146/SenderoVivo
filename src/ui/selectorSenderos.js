@@ -83,11 +83,13 @@
 
         if (activo) {
             const textos = typeof textosDelSendero === 'function' ? textosDelSendero(sendero.datos) : null;
-            if (textos) {
+            // Con cifras de longitud, esas; si no, solo lo que se midió del recorrido en fotos 360.
+            const lineas = textos
+                ? [textos.recorrido, textos.subida, textos.altitud, textos.visita]
+                : (typeof textosDelRecorridoEnFotos === 'function' ? textosDelRecorridoEnFotos(sendero.datos) : null);
+            if (lineas) {
                 const lista = crear('ul', 'sendero-cifras');
-                for (const texto of [textos.recorrido, textos.subida, textos.altitud, textos.visita]) {
-                    lista.append(crear('li', '', texto));
-                }
+                for (const texto of lineas) lista.append(crear('li', '', texto));
                 el.append(lista);
             }
             const entrar = crear('button', 'sendero-entrar');
@@ -199,6 +201,8 @@
     async function abrir() {
         pantalla = pantalla || document.getElementById('senderos-lista');
         if (!pantalla) return;
+        // Elegir sendero está fuera del recorrido: el audio se detiene mientras se ve.
+        if (typeof pausarAudioAlSalirDelRecorrido === 'function') pausarAudioAlSalirDelRecorrido();
         try {
             datos = datos || await cargarSenderos();
         } catch (error) {
@@ -218,6 +222,11 @@
         if (!pantalla || pantalla.hidden) return;
         pantalla.classList.remove('senderos--visible');
         setTimeout(() => { pantalla.hidden = true; }, 320);
+        // Si se abrió desde dentro del recorrido, al cerrar vuelve el audio.
+        const portada = document.getElementById('trail-lobby');
+        if (portada && portada.classList.contains('lobby-hidden') && typeof reanudarAudioAlVolverAlRecorrido === 'function') {
+            reanudarAudioAlVolverAlRecorrido();
+        }
     }
 
     function entrarAlRecorrido(sendero) {

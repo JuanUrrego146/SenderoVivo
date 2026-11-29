@@ -2,29 +2,16 @@
 <html lang="es">
     <head>
         <meta charset="utf-8">
-        <script>
-            // La app abre la Cumbre propia: sin ?render=, ?sog= ni ?editor se agrega ?render=sendero-propia
-            // antes de que carguen main.js, el filtro de puntos por escena y el selector, para
-            // que los tres vean la misma escena. El parque de prueba sigue en ?render=colmap.
-            (function () {
-                try {
-                    var p = new URLSearchParams(window.location.search);
-                    if (!p.has('render') && !p.has('sog') && !p.has('editor')) {
-                        p.set('render', 'sendero-propia');
-                        history.replaceState(null, '', window.location.pathname + '?' + p.toString() + window.location.hash);
-                    }
-                } catch (e) {}
-            })();
-        </script>
+        <script src="src/ui/escapar.js"></script>
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Sin ícono propio: un ícono vacío evita el pedido de /favicon.ico, que daba 404 en cada carga -->
+        <link rel="icon" href="data:,">
         <title>Sendero Vivo · Expedición Inmersiva Cerros Orientales</title>
+        <link rel="stylesheet" href="styles/fuentes.css">
         <link rel="stylesheet" href="styles/tokens.css">
         <link rel="stylesheet" href="styles/tailwind.css">
         <link rel="stylesheet" href="styles/glass.css">
         <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
         <style>
             /* Tokens de color en styles/tokens.css — Atlas Botánico Vivo */
 
@@ -107,53 +94,12 @@
             }
             @keyframes spin { to { transform: rotate(360deg); } }
 
-            /* Ayuda de controles (teclado) */
-            #hint {
-                position: fixed;
-                right: 16px;
-                bottom: 16px;
-                z-index: 10;
-                max-width: 360px;
-                margin: 0;
-                padding: 10px 14px;
-                background: var(--sv-surface-panel);
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
-                border: 1px solid var(--sv-surface-border);
-                border-radius: 16px;
-                font-size: 13px;
-                line-height: 1.55;
-                color: var(--sv-text-muted);
-                box-shadow: var(--sv-surface-shadow);
-            }
-            #hint strong { color: var(--sv-primary); }
 
-            /* Barra de progreso de la carga */
-            .barra {
-                height: 6px;
-                margin: 14px 0 10px;
-                background: var(--sv-surface-inset);
-                border-radius: 3px;
-                overflow: hidden;
-            }
-            .barra-fill {
-                height: 100%;
-                width: 2%;
-                background: linear-gradient(90deg, var(--sv-secondary), var(--sv-primary));
-                border-radius: 3px;
-                transition: width 0.35s ease;
-            }
-            #overlay-content .nota {
-                font-size: 13px;
-                color: var(--sv-text-dim);
-            }
             #overlay.desvanecer {
                 opacity: 0;
                 transition: opacity 0.4s ease;
                 pointer-events: none;
             }
-
-            #hint[hidden] { display: none; }
 
             /* Reset local con especificidad CERO (:where): apaga el estilo de botón del
                navegador sin pisar las clases de utilidad del cascarón */
@@ -177,89 +123,17 @@
 
             /* El foco de teclado se ve (RNF-006) — Verde Botánico */
             #shell button:focus-visible, #bottom-sheet button:focus-visible,
-            #tab-panel-container button:focus-visible, #tecnica button:focus-visible {
+            #tab-panel-container button:focus-visible {
                 outline: 2px solid var(--sv-primary);
                 outline-offset: 2px;
             }
 
             /* Menos movimiento para quien lo pide */
             @media (prefers-reduced-motion: reduce) {
-                .hotspot-ring, .animate-ping { animation: none !important; }
+                .animate-ping { animation: none !important; }
                 #bottom-sheet { transition: none; }
             }
-
-            /* Conmutador de técnica de reconstrucción (COLMAP / Luma), en vidrio */
-            #tecnica {
-                position: fixed;
-                top: 16px;
-                right: 16px;
-                z-index: 12;
-                display: flex;
-                gap: 4px;
-                padding: 5px;
-                border: 1px solid var(--sv-surface-border);
-                border-radius: 999px;
-                background: var(--sv-surface-panel);
-                backdrop-filter: blur(14px);
-                -webkit-backdrop-filter: blur(14px);
-                font-size: 12px;
-                box-shadow: var(--sv-surface-shadow);
-            }
-            #tecnica button {
-                appearance: none;
-                border: 1px solid transparent;
-                border-radius: 999px;
-                background: transparent;
-                color: var(--sv-text-muted);
-                padding: 6px 13px;
-                font: inherit;
-                font-weight: 600;
-                letter-spacing: 0.04em;
-                cursor: pointer;
-                transition: all 0.2s;
-            }
-            #tecnica button.activa {
-                background: var(--sv-primary);
-                border-color: var(--sv-primary);
-                color: var(--sv-text-inverse);
-            }
-            #tecnica button small {
-                display: block;
-                font-size: 10px;
-                font-weight: 400;
-                color: inherit;
-                opacity: 0.75;
-            }
-
-            /* ===== MODO CELULAR: menos cajas, cada cosa en su sitio =====
-               En pantalla chica la interfaz se COMPACTA en vez de apilarse:
-               fuera la ayuda de teclado y el banner (su información vive en el
-               HUD y en la Bitácora), el HUD baja pegado a la navegación, y el
-               switch se encoge y baja bajo el bloque de encabezado+filtros.
-               El visor además elige la escena liviana (Luma) y sube la nitidez
-               del render: eso se decide en src/controllers/main.js.
-               OJO: este bloque va al FINAL de la hoja a propósito — debe ganar
-               la cascada a las reglas base de #tecnica de más arriba. */
-            @media (max-width: 640px) {
-                #hint { display: none; }              /* W A S D no existe en un teléfono */
-                #banner-progreso { display: none; }   /* el % vive en el HUD; los puntos, en Bitácora */
-                #hud-datos {
-                    left: 10px;
-                    right: 10px;
-                    bottom: 78px;   /* pegado sobre la navegación */
-                }
-                #tecnica { top: 186px; right: 10px; padding: 4px; }
-                #tecnica button { padding: 5px 10px; font-size: 11px; }
-                #tecnica button small { display: none; }   /* sin subtítulos en chico */
-            }
         </style>
-        <script type="importmap">
-        {
-            "imports": {
-                "playcanvas": "https://cdn.jsdelivr.net/npm/playcanvas@2.21.3/+esm"
-            }
-        }
-        </script>
     </head>
     <body>
         <div id="overlay">
@@ -269,6 +143,10 @@
                 <h1>Preparando el visor…</h1>
             </div>
         </div>
+
+        <!-- El recorrido es el visor 360 de la versión 2: Recorrido360 le pone el src cuando el visitante entra, no antes. -->
+        <iframe id="recorrido-360" class="recorrido-360 recorrido-360--oculto" title="Recorrido 360 del Sendero Santa Ana"
+                allow="accelerometer; gyroscope; fullscreen" src="about:blank"></iframe>
 
         <!-- ============ VENTANA INICIAL A PANTALLA COMPLETA (HERO START SCREEN) ============ -->
         <div id="trail-lobby" role="dialog" aria-modal="true" aria-label="Pantalla de inicio Sendero Vivo">
@@ -303,11 +181,11 @@
                         <span>Explorar los senderos</span>
                         <span class="hero-arrow">→</span>
                     </button>
-                    <button id="btn-hero-visit" class="hero-btn-secondary" type="button" onclick="openPrepararVisita()" aria-label="Preparar visita al sendero">
+                    <button id="btn-hero-visit" class="hero-btn-secondary" type="button" data-accion="openPrepararVisita" aria-label="Preparar visita al sendero">
                         <i class="fa-solid fa-clipboard-check"></i>
                         <span>Preparar la visita</span>
                     </button>
-                    <button id="btn-hero-biodiversity" class="hero-btn-secondary" type="button" onclick="openBiodiversityAlbum()" aria-label="Ver álbum de biodiversidad">
+                    <button id="btn-hero-biodiversity" class="hero-btn-secondary" type="button" data-accion="openBiodiversityAlbum" aria-label="Ver álbum de biodiversidad">
                         <i class="fa-solid fa-leaf"></i>
                         <span>Biodiversidad</span>
                     </button>
@@ -321,6 +199,7 @@
                     <div class="hero-footer-slogan" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700; color: var(--sv-primary-hover);">
                         Buenos senderos, mejores personas
                     </div>
+                    <p class="hero-aviso-ia">Ilustraciones hechas con Kling AI. Narraciones con voz sintética de Google Gemini. Cantos de aves: ver créditos en cada ficha.</p>
                 </div>
             </footer>
         </div>
@@ -333,7 +212,7 @@
             <div class="hueco-ilustracion" data-ilustracion="cierre"></div>
         </section>
 
-        <div id="preparar-visita-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="preparar-trail-title" onclick="if(event.target===this) closePrepararVisita();">
+        <div id="preparar-visita-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="preparar-trail-title" data-accion-fondo="closePrepararVisita">
             <div class="preparar-visita-modal-card glass-panel pointer-events-auto">
 
                 <!-- Cabecera de la Ficha Técnica con Proximidad Gestalt Corregida -->
@@ -349,7 +228,7 @@
                     </div>
 
                     <!-- Botón Cerrar aislado y accesible en esquina superior -->
-                    <button onclick="closePrepararVisita()" class="tab-modal-close-btn flex-shrink-0 self-start" title="Cerrar ventana (Esc)" aria-label="Cerrar ventana de preparación de visita">
+                    <button data-accion="closePrepararVisita" class="tab-modal-close-btn flex-shrink-0 self-start" title="Cerrar ventana (Esc)" aria-label="Cerrar ventana de preparación de visita">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -532,10 +411,10 @@
                         <span>Todo listo para vivir la expedición de manera responsable y segura.</span>
                     </div>
                     <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                        <button type="button" onclick="closePrepararVisita()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl font-bold cursor-pointer transition text-center text-xs sm:text-sm" style="background: var(--sv-surface-solid); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);">
+                        <button type="button" data-accion="closePrepararVisita" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl font-bold cursor-pointer transition text-center text-xs sm:text-sm" style="background: var(--sv-surface-solid); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);">
                             Volver
                         </button>
-                        <button type="button" id="preparar-btn-iniciar" onclick="launchExplorationFromVisit()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition hover:scale-105 text-xs sm:text-sm" style="background: linear-gradient(135deg, var(--sv-primary) 0%, var(--sv-primary-hover) 100%); border: 1px solid var(--sv-primary-hover); color: var(--sv-text-inverse); box-shadow: 0 4px 14px var(--sv-primary-glow);">
+                        <button type="button" id="preparar-btn-iniciar" data-accion="launchExplorationFromVisit" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition hover:scale-105 text-xs sm:text-sm" style="background: linear-gradient(135deg, var(--sv-primary) 0%, var(--sv-primary-hover) 100%); border: 1px solid var(--sv-primary-hover); color: var(--sv-text-inverse); box-shadow: 0 4px 14px var(--sv-primary-glow);">
                             <span>Iniciar el recorrido en 3D</span>
                             <i class="fa-solid fa-arrow-right text-[11px]"></i>
                         </button>
@@ -545,7 +424,7 @@
         </div>
 
         <!-- ============ ÁLBUM DE BIODIVERSIDAD (CATÁLOGO VISUAL) ============ -->
-        <div id="biodiversity-album-modal" role="dialog" aria-modal="true" aria-label="Catálogo Vivo de Biodiversidad" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5" style="background: var(--sv-scrim-heavy); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);" onclick="if(event.target===this) closeBiodiversityAlbum();">
+        <div id="biodiversity-album-modal" role="dialog" aria-modal="true" aria-label="Catálogo Vivo de Biodiversidad" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5" style="background: var(--sv-scrim-heavy); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);" data-accion-fondo="closeBiodiversityAlbum">
             <div class="biodiversity-modal-card glass-panel w-full max-w-4xl max-h-[85vh] flex flex-col rounded-[28px] overflow-hidden shadow-2xl pointer-events-auto" style="background: var(--sv-surface-solid); border: 2px solid var(--sv-surface-border);">
                 <div class="hueco-ilustracion" data-ilustracion="album-cabecera"></div>
                 <!-- Cabecera del Álbum -->
@@ -561,7 +440,7 @@
                     </div>
                     <div class="flex items-center gap-2.5 flex-shrink-0">
                         <span class="text-xs px-3 py-1 rounded-full font-mono font-bold hidden sm:inline-block" style="background: var(--sv-secondary-surface); color: var(--sv-secondary); border: 1px solid var(--sv-secondary-border);" id="album-count-badge">8 especies</span>
-                        <button onclick="closeBiodiversityAlbum()" class="album-close-btn" title="Cerrar catálogo (Esc)" aria-label="Cerrar catálogo de biodiversidad">
+                        <button data-accion="closeBiodiversityAlbum" class="album-close-btn" title="Cerrar catálogo (Esc)" aria-label="Cerrar catálogo de biodiversidad">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
@@ -570,22 +449,22 @@
                 <!-- Filtros de categoría y buscador dentro del Álbum -->
                 <div class="album-filter-container px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2.5" style="border-color: var(--sv-surface-border-subtle); background: var(--sv-surface-solid-warm);">
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                        <button class="album-filter-pill active" onclick="filterAlbumSpecies('all', this)">
+                        <button class="album-filter-pill active" data-accion="filterAlbumSpecies" data-arg="all" data-elemento="1">
                             <i class="fa-solid fa-layer-group text-xs"></i> Todas (<span id="album-tab-count-all">8</span>)
                         </button>
-                        <button class="album-filter-pill" onclick="filterAlbumSpecies('fauna', this)">
+                        <button class="album-filter-pill" data-accion="filterAlbumSpecies" data-arg="fauna" data-elemento="1">
                             <i class="fa-solid fa-dove text-xs"></i> Fauna (<span id="album-tab-count-fauna">3</span>)
                         </button>
-                        <button class="album-filter-pill" onclick="filterAlbumSpecies('flora', this)">
+                        <button class="album-filter-pill" data-accion="filterAlbumSpecies" data-arg="flora" data-elemento="1">
                             <i class="fa-solid fa-seedling text-xs"></i> Flora (<span id="album-tab-count-flora">3</span>)
                         </button>
-                        <button class="album-filter-pill" onclick="filterAlbumSpecies('patrimonio', this)">
+                        <button class="album-filter-pill" data-accion="filterAlbumSpecies" data-arg="patrimonio" data-elemento="1">
                             <i class="fa-solid fa-landmark text-xs"></i> Patrimonio (<span id="album-tab-count-patrimonio">2</span>)
                         </button>
                     </div>
                     <div class="relative flex-1 sm:max-w-xs min-w-[170px]">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[11px]" style="color: var(--sv-text-dim);"></i>
-                        <input type="text" id="album-search-input" oninput="searchAlbumSpecies(this.value)" placeholder="Buscar por nombre..." class="w-full pl-8 pr-3 py-1.5 rounded-full text-xs font-sans" style="background: var(--sv-surface-solid); border: 1px solid var(--sv-surface-border); color: var(--sv-text-primary); outline: none;" />
+                        <input type="text" id="album-search-input" data-accion-input="searchAlbumSpecies" placeholder="Buscar por nombre..." class="w-full pl-8 pr-3 py-1.5 rounded-full text-xs font-sans" style="background: var(--sv-surface-solid); border: 1px solid var(--sv-surface-border); color: var(--sv-text-primary); outline: none;" />
                     </div>
                 </div>
 
@@ -600,7 +479,7 @@
                         <i class="fa-solid fa-compass text-[11px]" style="color: var(--sv-primary);"></i>
                         Toca <strong>Explorar en sendero</strong> para situarte en 3D frente al punto
                     </span>
-                    <button onclick="closeBiodiversityAlbum()" class="text-xs px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition hover:scale-105 flex-shrink-0" style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-primary); color: var(--sv-primary);">
+                    <button data-accion="closeBiodiversityAlbum" class="text-xs px-4 py-2 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer transition hover:scale-105 flex-shrink-0" style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-primary); color: var(--sv-primary);">
                         <i class="fa-solid fa-xmark text-xs"></i>
                         Cerrar catálogo
                     </button>
@@ -617,7 +496,7 @@
                         <div class="onboarding-dot" id="ob-dot-1"></div>
                         <div class="onboarding-dot" id="ob-dot-2"></div>
                     </div>
-                    <button onclick="skipOnboarding()" class="onboarding-skip-btn">
+                    <button data-accion="skipOnboarding" class="onboarding-skip-btn">
                         Saltar tutorial <i class="fa-solid fa-xmark ml-1"></i>
                     </button>
                 </div>
@@ -627,10 +506,10 @@
                 </div>
 
                 <div class="onboarding-footer">
-                    <button id="ob-btn-prev" onclick="prevOnboardingStep()" class="onboarding-nav-btn onboarding-btn-prev" style="visibility: hidden;">
+                    <button id="ob-btn-prev" data-accion="prevOnboardingStep" class="onboarding-nav-btn onboarding-btn-prev" style="visibility: hidden;">
                         <i class="fa-solid fa-arrow-left"></i> Anterior
                     </button>
-                    <button id="ob-btn-next" onclick="nextOnboardingStep()" class="onboarding-nav-btn onboarding-btn-next">
+                    <button id="ob-btn-next" data-accion="nextOnboardingStep" class="onboarding-nav-btn onboarding-btn-next">
                         Siguiente <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
@@ -643,7 +522,7 @@
             <!-- ============ BARRA DE COMANDO SUPERIOR (HORIZON COMMAND BAR - PC) ============ -->
             <header id="expedition-top-bar">
                 <div class="command-bar-left">
-                    <button class="expedition-badge-trigger" onclick="abrirSenderos()" title="Elegir sendero">
+                    <button class="expedition-badge-trigger" data-accion="abrirSenderos" title="Elegir sendero">
                         <div class="expedition-badge-icon">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#monte"/></svg>
                         </div>
@@ -652,42 +531,24 @@
                             <h2 class="expedition-trail-name">Sendero Santa Ana</h2>
                         </div>
                     </button>
-                    <button type="button" class="senderos-volver" onclick="abrirSenderos()">
+                    <button type="button" class="senderos-volver" data-accion="abrirSenderos">
                         <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
                         <span>Elegir sendero</span>
                     </button>
                 </div>
 
                 <div class="command-bar-right">
-                    <div class="render-toggle-deck" title="Conmutador de técnica de renderizado y sonido ambiental">
-                        <button type="button" data-render="colmap" onclick="setRenderModelMobile('colmap')" class="render-btn activa" title="Mayor fidelidad visual">
-                            COLMAP
-                        </button>
-                        <button type="button" data-render="luma" onclick="setRenderModelMobile('luma')" class="render-btn" title="Carga ultraliviana">
-                            Luma
-                        </button>
-                        <button id="btn-ambient-audio-toggle" type="button" class="render-btn" onclick="toggleAmbientAudio()" title="Activar / Silenciar sonido de bosque" aria-label="Sonido ambiental">
+                    <div class="render-toggle-deck" title="Sonido del recorrido">
+                        <button id="btn-ambient-audio-toggle" type="button" class="render-btn" data-accion="toggleAmbientAudio" title="Activar / Silenciar sonido de bosque" aria-label="Sonido ambiental">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sonido"/></svg>
                         </button>
                     </div>
-                    <script>
-                        (function() {
-                            try {
-                                var p = new URLSearchParams(window.location.search);
-                                var r = p.get('render') || (window.matchMedia && window.matchMedia('(max-width: 640px)').matches ? 'luma' : 'colmap');
-                                var btns = document.querySelectorAll('.render-toggle-deck .render-btn[data-render]');
-                                btns.forEach(function(b) {
-                                    b.classList.toggle('activa', b.dataset.render === r);
-                                });
-                            } catch(e) {}
-                        })();
-                    </script>
 
                     <div class="command-actions-cluster">
-                        <button onclick="abrirSenderos()" class="command-icon-btn" aria-label="Elegir sendero" title="Elegir sendero">
+                        <button data-accion="abrirSenderos" class="command-icon-btn" aria-label="Elegir sendero" title="Elegir sendero">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#monte"/></svg>
                         </button>
-                        <button onclick="openOnboarding(true)" class="command-icon-btn" title="Tutorial de interacción">
+                        <button data-accion="openOnboarding" data-arg="true" class="command-icon-btn" title="Tutorial de interacción">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#ayuda"/></svg>
                         </button>
                     </div>
@@ -697,65 +558,35 @@
             <!-- ============ BARRA SUPERIOR MÓVIL (MINIMALISTA) ============ -->
             <header id="mobile-top-bar">
                 <div class="mobile-top-main">
-                    <button class="mobile-brand-pill" onclick="abrirSenderos()" title="Elegir sendero">
+                    <button class="mobile-brand-pill" data-accion="abrirSenderos" title="Elegir sendero">
                         <div class="mobile-brand-icon">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#monte"/></svg>
                         </div>
                         <div class="mobile-brand-titles">
                             <span class="mobile-brand-title">Sendero Santa Ana</span>
-                            <span class="mobile-brand-sub" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700;">Altitud GPS · Cerros Orientales</span>
+                            <span class="mobile-brand-sub" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700;">Cerros Orientales · Bogotá</span>
                         </div>
                     </button>
                     <div class="mobile-top-controls">
-                        <button id="btn-ambient-audio-toggle-m" onclick="toggleAmbientAudio()" class="mobile-action-icon" aria-label="Sonido ambiental" title="Activar / Silenciar sonido de bosque">
+                        <button id="btn-ambient-audio-toggle-m" data-accion="toggleAmbientAudio" class="mobile-action-icon" aria-label="Sonido ambiental" title="Activar / Silenciar sonido de bosque">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sonido"/></svg>
                         </button>
-                        <button onclick="abrirSenderos()" class="mobile-action-icon" aria-label="Elegir sendero" title="Elegir sendero">
+                        <button data-accion="abrirSenderos" class="mobile-action-icon" aria-label="Elegir sendero" title="Elegir sendero">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
                         </button>
                     </div>
                 </div>
             </header>
 
-            <div id="hotspots-overlay" class="absolute inset-0 pointer-events-none z-20"></div>
-
             <!-- ============ TELEMETRÍA DE EXPEDICIÓN (HUD UNIFICADO PC) ============ -->
             <div id="expedition-telemetry-hud">
                 <div class="telemetry-card">
-                    <div class="telemetry-top-row">
-                        <div class="telemetry-alt-chip">
-                            <div class="telemetry-alt-icon">
-                                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#alt"/></svg>
-                            </div>
-                            <div class="telemetry-alt-numbers">
-                                <span class="telemetry-alt-title">Altitud</span>
-                                <span class="telemetry-alt-val" id="hud-altitud">—</span>
-                            </div>
-                        </div>
-
-                        <div class="telemetry-metrics-pills">
-                            <div class="telemetry-mini-pill" title="Desnivel acumulado">
-                                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#arriba"/></svg>
-                                <span id="hud-desnivel">+0 m</span>
-                            </div>
-                            <div class="telemetry-mini-pill" title="Pendiente media">
-                                <i class="fa-solid fa-percent"></i>
-                                <span id="hud-pendiente">0 %</span>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="telemetry-progress-track">
                         <div class="telemetry-progress-header">
                             <span id="progreso-pct">Progreso del sendero · 0 %</span>
-                            <span title="Recorrido · distancia restante">
-                                <span class="telemetry-etiqueta">Recorrido </span>
-                                <span id="hud-recorrido">—</span>
-                                <span class="telemetry-etiqueta"> · Restante </span>
-                                <span id="hud-restante">—</span>
-                            </span>
+                            <span id="hud-parada" title="Parada del recorrido">Parada — de —</span>
                         </div>
-                        <div class="telemetry-proximo-fila">
+                        <div class="telemetry-proximo-fila" id="hud-proximo-fila" hidden>
                             <span id="hud-eta-label">Próximo punto</span> ·
                             <span id="hud-eta">—</span>
                         </div>
@@ -769,14 +600,14 @@
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#binoculares"/></svg>
                             <span id="discovered-counter">0 de 0 puntos vistos</span>
                         </div>
-                        <button type="button" onclick="switchTab('quest')" class="telemetry-btn-bitacora">
+                        <button type="button" data-accion="switchTab" data-arg="quest" class="telemetry-btn-bitacora">
                             <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg> Bitácora
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Cómo moverte: visible al entrar a la escena y plegable a un botón «?»; lo arma montarAyudaMovimiento (src/controllers/main.js) -->
+            <!-- Cómo moverte: visible al entrar a la escena y plegable a un botón «?»; lo arma montarAyudaMovimiento (src/ui/ayudaMovimiento.js) -->
             <section id="ayuda-movimiento" class="ayuda-movimiento" aria-labelledby="ayuda-movimiento-titulo" hidden>
                 <div class="ayuda-movimiento-cuerpo">
                     <div class="ayuda-movimiento-cabecera">
@@ -793,7 +624,7 @@
             <!-- Tarjeta Detalles móvil (Compacta, desplegable) -->
             <div id="mobile-details-card" class="absolute bottom-20 left-4 right-4 z-30 glass-panel rounded-2xl shadow-xl pointer-events-auto">
                 <div class="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none"
-                    onclick="toggleDetailsCard()" ontouchstart="toggleDetailsCard(); event.preventDefault();">
+                    data-accion="toggleDetailsCard" data-touch="toggleDetailsCard" data-previene="1">
                     <div class="flex items-center gap-2">
                         <svg class="ic text-xs transition-transform duration-300" id="details-arrow-icon" style="color: var(--sv-primary);" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#arriba"/></svg>
                         <span class="text-xs font-bold" style="color: var(--sv-text-primary);">Detalles del sendero</span>
@@ -801,26 +632,14 @@
                     <span id="hud-datos-mobile" class="text-xs font-bold" style="color: var(--sv-primary); font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento);">—</span>
                 </div>
                 <div id="details-content" class="hidden" style="border-top: 1px solid var(--sv-surface-border);">
-                    <div class="grid grid-cols-5 gap-1 px-3 py-2.5" style="font-variant-numeric: tabular-nums;">
+                    <div class="grid grid-cols-2 gap-1 px-3 py-2.5" style="font-variant-numeric: tabular-nums;">
                         <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Altitud</div>
-                            <div class="text-[14px] font-bold" style="color: var(--sv-primary); font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento);" id="hud-altitud-m">—</div>
+                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Parada</div>
+                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-parada-m">—</div>
                         </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Recorrido</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-recorrido-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Restante</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-restante-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Desnivel</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-desnivel-m">—</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Pendiente</div>
-                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-pendiente-m">—</div>
+                        <div class="text-center" id="hud-proximo-bloque-m" hidden>
+                            <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Próximo punto</div>
+                            <div class="text-[14px] font-bold font-syne" style="color: var(--sv-primary);" id="hud-eta-m">—</div>
                         </div>
                     </div>
                     <div class="detalle-movil-pie">
@@ -837,7 +656,7 @@
                                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#binoculares"/></svg>
                                 <span id="discovered-counter-mobile">0 de 0 puntos vistos</span>
                             </div>
-                            <button type="button" onclick="switchTab('quest')" class="telemetry-btn-bitacora">
+                            <button type="button" data-accion="switchTab" data-arg="quest" class="telemetry-btn-bitacora">
                                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg> Bitácora
                             </button>
                         </div>
@@ -847,15 +666,15 @@
 
             <!-- Nav PC -->
             <nav id="shell-nav-pc" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 glass-panel rounded-full px-5 py-2 sm:px-8 sm:py-2.5 flex items-center gap-6 sm:gap-12 shadow-2xl pointer-events-auto">
-                <button id="nav-trail" onclick="switchTab('trail')" ontouchstart="switchTab('trail')" class="active-dock-tab flex flex-col items-center gap-1 font-medium touch-manipulation cursor-pointer transition min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-primary);">
+                <button id="nav-trail" data-accion="switchTab" data-arg="trail" data-touch="switchTab" class="active-dock-tab flex flex-col items-center gap-1 font-medium touch-manipulation cursor-pointer transition min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-primary);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
                     <span class="text-[10px] sm:text-[11px]">Sendero</span>
                 </button>
-                <button id="nav-catalog" onclick="switchTab('catalog')" ontouchstart="switchTab('catalog')" class="flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
+                <button id="nav-catalog" data-accion="switchTab" data-arg="catalog" data-touch="switchTab" class="flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#especies"/></svg>
                     <span class="text-[10px] sm:text-[11px]">Especies</span>
                 </button>
-                <button id="nav-quest" onclick="switchTab('quest')" ontouchstart="switchTab('quest')" class="flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
+                <button id="nav-quest" data-accion="switchTab" data-arg="quest" data-touch="switchTab" class="flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[54px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg>
                     <span class="text-[10px] sm:text-[11px]">Bitácora</span>
                 </button>
@@ -863,17 +682,17 @@
 
             <!-- Nav móvil -->
             <nav id="shell-nav-mobile" class="absolute bottom-3 left-4 right-4 z-40 glass-panel rounded-full px-4 py-2 flex items-center justify-around shadow-2xl pointer-events-auto">
-                <button id="nav-trail-m" onclick="switchTab('trail')" ontouchstart="switchTab('trail')"
+                <button id="nav-trail-m" data-accion="switchTab" data-arg="trail" data-touch="switchTab"
                     class="nav-m-btn nav-m-active flex flex-col items-center gap-1 font-medium touch-manipulation cursor-pointer transition min-w-[50px] min-h-[44px] justify-center" style="color: var(--sv-primary);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
                     <span class="text-[10px]">Sendero</span>
                 </button>
-                <button id="nav-catalog-m" onclick="switchTab('catalog')" ontouchstart="switchTab('catalog')"
+                <button id="nav-catalog-m" data-accion="switchTab" data-arg="catalog" data-touch="switchTab"
                     class="nav-m-btn flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[50px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#especies"/></svg>
                     <span class="text-[10px]">Especies</span>
                 </button>
-                <button id="nav-quest-m" onclick="switchTab('quest')" ontouchstart="switchTab('quest')"
+                <button id="nav-quest-m" data-accion="switchTab" data-arg="quest" data-touch="switchTab"
                     class="nav-m-btn flex flex-col items-center gap-1 transition touch-manipulation cursor-pointer min-w-[50px] min-h-[44px] justify-center" style="color: var(--sv-text-dim);">
                     <svg class="ic ic-nav" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg>
                     <span class="text-[10px]">Bitácora</span>
@@ -889,7 +708,7 @@
         </div>
 
         <!-- Panel de pestañas: Tarjeta modal compacta centrada con cabecera fija y cuerpo desplazable -->
-        <div id="tab-panel-container" class="hidden" onclick="if (event.target === this) closeTabPanel();">
+        <div id="tab-panel-container" class="hidden" data-accion-fondo="closeTabPanel">
             <div class="tab-modal-dialog pointer-events-auto">
                 <!-- Cabecera fija compacta -->
                 <div class="tab-modal-header">
@@ -912,7 +731,7 @@
                               style="background: var(--sv-secondary-surface); color: var(--sv-secondary); border: 1px solid var(--sv-secondary-border);">
                             6 especies
                         </span>
-                        <button onclick="closeTabPanel()" class="tab-modal-close-btn" title="Cerrar ventana">
+                        <button data-accion="closeTabPanel" class="tab-modal-close-btn" title="Cerrar ventana">
                             <i class="fa-solid fa-xmark text-xs"></i>
                         </button>
                     </div>
@@ -928,20 +747,10 @@
             </div>
         </div>
         <!-- ============ FIN DEL CASCARÓN ============ -->
-        <!-- Dos reconstrucciones del mismo parque, mismas coordenadas: se conmutan aquí. -->
-        <div id="tecnica" hidden>
-            <button type="button" data-render="colmap">COLMAP<small>más resolución</small></button>
-            <button type="button" data-render="luma">Luma<small>más liviana</small></button>
-        </div>
-        <p id="hint" hidden>
-            <strong>W A S D</strong> caminar · <strong>Q E</strong> bajar y subir · <strong>Shift</strong> más rápido ·
-            arrastrar para mirar · rueda para acercar
-        </p>
-        <script type="module" src="src/controllers/main.js"></script>
-        <script type="module" src="src/ui/selectorSendero.js"></script>
-        <script type="module" src="src/ui/conexionesSendero.js"></script>
+        <script type="module" src="src/controllers/carcasa.js"></script>
         <script type="module" src="src/ui/acomodoMovil.js"></script>
         <script src="src/ui/shell.js" defer></script>
+        <script src="src/ui/acciones.js" defer></script>
         <script src="src/ui/selectorSenderos.js" defer></script>
     </body>
 </html>
