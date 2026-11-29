@@ -1,0 +1,13 @@
+{
+    "nota": "Puntos de control de la barra del recorrido (pedido de Juan del 28/11). Escogidos entre los puentes, letreros y lugares que se ven en las fotos, con al menos unas 19 paradas entre uno y otro para que en un celular de 375 px no se monten. El comienzo de la barra lleva al inicio del sendero.",
+    "hitos": [
+        { "parada": "p013", "nombre": "Primer puente", "icono": "fa-bridge" },
+        { "parada": "p042", "nombre": "Bosque Alto Andino", "icono": "fa-tree" },
+        { "parada": "p094", "nombre": "Puente de tablas", "icono": "fa-bridge" },
+        { "parada": "p123", "nombre": "Puente de troncos", "icono": "fa-bridge" },
+        { "parada": "p142", "nombre": "Servicios ambientales", "icono": "fa-leaf" },
+        { "parada": "p198", "nombre": "Escalera de madera", "icono": "fa-stairs" },
+        { "parada": "p260", "nombre": "Banca", "icono": "fa-chair" },
+        { "parada": "p306", "nombre": "Cumbre y mirador", "icono": "fa-mountain" }
+    ]
+}
