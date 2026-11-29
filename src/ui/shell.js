@@ -116,8 +116,44 @@ let catalogoCompleto = [];
 // y «recorrido», solo los que tiene el recorrido 360. Sin el dato, «todos».
 let modoAlbum = 'todos';
 
+// En el modo «recorrido», los ids de los puntos del recorrido leídos de los datos de la versión 2 (v2/datos), para
+// que el álbum no tenga que esperar a que el visor diga «listo». En el modo «todos» no se lee nada.
+let idsDelAlbum = null;
+
 function itemsDelAlbum() {
-    return modoAlbum === 'recorrido' ? trailData : catalogoCompleto;
+    if (modoAlbum !== 'recorrido') return catalogoCompleto;
+    const listo = window.senderoRecorrido && window.senderoRecorrido.estado().listo;
+    const ids = listo ? listo.pois : idsDelAlbum;
+    // Si los datos de la versión 2 no se pudieron leer, el álbum muestra todo el catálogo antes que quedar vacío.
+    if (!ids) return catalogoCompleto;
+    const porId = new Map(catalogoCompleto.map(item => [item.id, item]));
+    return ids.map(id => porId.get(id)).filter(Boolean);
+}
+
+/**
+ * Los puntos del recorrido, en el orden en que aparecen, sacados de los datos de la versión 2: de
+ * v2/datos/resumen.json si trae los id, y si no de v2/datos/recorrido.json (sus puntos y sus paradas), con el mismo
+ * orden y las mismas exclusiones con que el visor arma su «listo». Nada se escribe a mano.
+ */
+async function leerPuntosDelRecorrido() {
+    const pedir = async (ruta) => {
+        const respuesta = await fetch(ruta);
+        if (!respuesta.ok) throw new Error(`${ruta}: ${respuesta.status}`);
+        return respuesta.json();
+    };
+    const resumen = await pedir('v2/datos/resumen.json').catch(() => null);
+    const delResumen = resumen && resumen.puntosDeInteres && resumen.puntosDeInteres.ids;
+    if (Array.isArray(delResumen) && delResumen.length) return delResumen;
+
+    const recorrido = await pedir('v2/datos/recorrido.json');
+    const ordenDeParada = new Map(recorrido.paradas.map((parada, indice) => [parada.id, indice]));
+    const conocidos = new Set(catalogoCompleto.map(item => item.id));
+    const ids = [];
+    const puntos = recorrido.puntos
+        .filter(punto => ordenDeParada.has(punto.nodo) && conocidos.has(punto.poiId))
+        .sort((a, b) => ordenDeParada.get(a.nodo) - ordenDeParada.get(b.nodo));
+    for (const punto of puntos) if (!ids.includes(punto.poiId)) ids.push(punto.poiId);
+    return ids;
 }
 
 async function leerModoDelAlbum() {
@@ -127,6 +163,13 @@ async function leerModoDelAlbum() {
         modoAlbum = sendero && sendero.album === 'recorrido' ? 'recorrido' : 'todos';
     } catch (error) {
         console.warn('No se pudo leer el modo del álbum (config/senderos.json):', error);
+        return;
+    }
+    if (modoAlbum !== 'recorrido') return;
+    try {
+        idsDelAlbum = await leerPuntosDelRecorrido();
+    } catch (error) {
+        console.warn('No se pudieron leer los puntos del recorrido (v2/datos):', error);
     }
 }
 
@@ -135,10 +178,11 @@ function buscarPunto(id) {
     return catalogoCompleto.find(x => x.id === id);
 }
 
-// Los ids de los puntos que tiene el recorrido 360; vacío mientras el visor no ha dicho «listo».
+// Los ids de los puntos que tiene el recorrido 360: los del «listo» del visor y, en el modo «recorrido», también los que
+// se leyeron de v2/datos; vacío si ninguno se conoce todavía (en el modo «todos», antes de entrar al recorrido).
 function idsDelRecorrido() {
     const estado = window.senderoRecorrido && window.senderoRecorrido.estado().listo;
-    return new Set(estado ? estado.pois : []);
+    return new Set(estado ? estado.pois : (idsDelAlbum || []));
 }
 
 /**
