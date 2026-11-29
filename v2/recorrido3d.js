@@ -1110,7 +1110,7 @@ async function iniciar() {
     if (pedida && pois.has(pedida.poiId)) setTimeout(() => abrirFicha(pois.get(pedida.poiId)), 600);
 
     // ----- cuadro a cuadro -----
-    const reloj = new THREE.Clock();
+    const reloj = new THREE.Timer();   // THREE.Clock quedó obsoleto en three 0.187: Timer recibe el tiempo del cuadro
     const fpsEl = document.getElementById('fps');
     if (PARAM.has('fps')) fpsEl.style.display = 'block';
     let cuadros = 0, tFps = performance.now(), peor = 0, tAnt = performance.now();
@@ -1168,6 +1168,7 @@ async function iniciar() {
 
     bucleActivo = true;
     renderer.setAnimationLoop((ahora) => {
+        reloj.update(ahora);
         const dt = Math.min(0.05, reloj.getDelta());
         if ((fichaAbierta || oculto) && !paso) { tAnt = ahora; return; }   // la ficha tapa la vista o está oculto: no se dibuja
         // una textura por cuadro a la tarjeta grafica (dos si no se esta caminando)
