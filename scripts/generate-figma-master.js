@@ -8,17 +8,12 @@ const tokensCss = fs.readFileSync(path.join(baseDir, 'styles/tokens.css'), 'utf8
 const tailwindCss = fs.readFileSync(path.join(baseDir, 'styles/tailwind.css'), 'utf8');
 const glassCss = fs.readFileSync(path.join(baseDir, 'styles/glass.css'), 'utf8');
 
-// 2. Leer imágenes locales como base64
-const heroBgPath = path.join(baseDir, 'assets/hero-bg.webp');
-const cascadaBgPath = path.join(baseDir, 'assets/quebrada-cascada.webp');
+// 2. Leer las imágenes de design/figma/ como base64 (material interno de diseño, no se publica con la app)
+const heroBgPath = path.join(baseDir, 'design/figma/hero-bg.webp');
+const cascadaBgPath = path.join(baseDir, 'design/figma/quebrada-cascada.webp');
 
-const heroBgBase64 = fs.existsSync(heroBgPath) 
-    ? `data:image/webp;base64,${fs.readFileSync(heroBgPath).toString('base64')}`
-    : 'https://dev-eybar-viasus.senderovivo.pages.dev/assets/hero-bg.webp';
-
-const cascadaBgBase64 = fs.existsSync(cascadaBgPath)
-    ? `data:image/webp;base64,${fs.readFileSync(cascadaBgPath).toString('base64')}`
-    : 'https://dev-eybar-viasus.senderovivo.pages.dev/assets/quebrada-cascada.webp';
+const heroBgBase64 = `data:image/webp;base64,${fs.readFileSync(heroBgPath).toString('base64')}`;
+const cascadaBgBase64 = `data:image/webp;base64,${fs.readFileSync(cascadaBgPath).toString('base64')}`;
 
 // 3. Catálogo de los 8 POIs / Especies reales de Sendero Vivo
 const poisData = [

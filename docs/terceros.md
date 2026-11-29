@@ -100,6 +100,6 @@ Los `.glb` de `assets/models/` salen del trabajo del equipo y de su carpeta comp
 | `assets/portada-mirador.webp` y `portada-mirador-movil.webp` | Foto del mirador de la Cumbre tomada con un celular en la salida de campo del equipo (`assets/CREDITOS.md`) |
 | `assets/fondos/entorno-ave-cumbre.webp`, `entorno-ave-tramo1.webp`, `entorno-ave-tramo2.webp` y sus versiones `-2048` | Panorámicas del equipo, sacadas de la escena del sendero que el equipo reconstruyó (`assets/CREDITOS.md`) |
 | `assets/entorno/luz-bosque.hdr` | HDRI «forest» que trae Blender 4.5 entre sus luces de estudio, de Greg Zaal a partir de «ninomaru_teien» de Poly Haven, licencia CC0, convertido a 512 por 256 px (`assets/CREDITOS.md`) |
-| `assets/hero-bg.webp` y `assets/quebrada-cascada.webp` | 🔴 Sin crédito en ningún archivo y sin uso en la app; solo los lee `scripts/generate-figma-master.js`, una herramienta de diseño que, si faltan, pide la copia publicada de cada imagen. Hay que decir de dónde salieron o sacarlos |
+| `design/figma/hero-bg.webp` y `design/figma/quebrada-cascada.webp` | Material interno de diseño, sin publicar (la carpeta `design/` responde 404 en la web) y sin crédito: no están en la app y solo los lee `scripts/generate-figma-master.js`. Si el Acueducto recibe la carpeta `design/`, hay que decir de dónde salieron |
 
 El escenario Gaussian (reconstrucciones 3D del sendero) ya no forma parte de la app: queda solo en la rama `respaldo/gaussian-28-11`.
