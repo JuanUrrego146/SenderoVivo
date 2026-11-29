@@ -1,7 +1,7 @@
 /*
  * Recorrido 360 de la app.
  *
- * El recorrido de Santa Ana es el visor de la versión 2 (v2/index.html), que la carcasa abre en un
+ * El recorrido de Santa Ana es el visor de la versión 2 (v2/), que la carcasa abre en un
  * <iframe id="recorrido-360"> con ?embebido=1. Se hablan por postMessage, del mismo origen, con el
  * contrato de SenderoVivo-briefs/INTEGRACION-360-28-11.md §2:
  *
@@ -19,7 +19,8 @@
  * silencio(bool) e irAPoi(id).
  */
 
-const RUTA_VISOR = 'v2/index.html';
+// Con la barra antes del ?: con v2/index.html el servidor reescribe a /v2 sin barra y fallan las rutas relativas del visor.
+const RUTA_VISOR = 'v2/';
 const FUENTE_VISOR = 'sv-360';
 const FUENTE_CARCASA = 'sv-carcasa';
 const CLAVE_SILENCIO = 'sendero.audioMuted';
