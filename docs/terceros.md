@@ -65,16 +65,11 @@ Los dos CC BY-SA obligan a compartir las versiones derivadas con la misma licenc
 
 ### 2.3 Audios que están en el repositorio y la app no usa
 
-Ninguno está referenciado desde `index.html`, `src/`, `styles/`, `config/` ni desde el visor 360. Se publican igual con el resto de `assets/`, así que conviene decidir si se sacan antes de entregar.
+El repositorio no trae ningún audio con licencia no comercial (NC) ni sin crédito que la app no use. Queda un solo par sin uso, con su crédito:
 
 | Archivo | Licencia o crédito | Estado |
 |---|---|---|
-| `assets/audio/Audios Pajaros/Golondrina High Final_1.mp3` | CC BY-NC | 🔴 **No comercial.** |
-| `assets/audio/Audios Pajaros/Vireo-Ojos-Rojos-High-Poly_1.mp3` | CC BY-NC | 🔴 **No comercial.** |
-| `assets/audio/espacial/golondrina-plomiza.mp3` | derivado del original NC de la golondrina | 🔴 **No comercial.** |
-| `assets/audio/espacial/vireo-ojirrojo.mp3` | derivado del original NC del vireo | 🔴 **No comercial.** |
 | `assets/audio/Audios Pajaros/Nuca-Blanca-RIGG_1.mp3` y `assets/audio/espacial/colibri-nuca-blanca.mp3` | CC BY 4.0 (`CREDITOS_Y_LICENCIAS.md`) | con crédito; ningún punto los usa |
-| `assets/audio/AudioPrueba1.mp3`, `golondrina-canto.mp3` y `golondrina-narracion.mp3` | ninguno los menciona | 🔴 **Sin crédito.** |
 
 ## 3. Narraciones
 
@@ -105,6 +100,6 @@ Los `.glb` de `assets/models/` salen del trabajo del equipo y de su carpeta comp
 | `assets/portada-mirador.webp` y `portada-mirador-movil.webp` | Foto del mirador de la Cumbre tomada con un celular en la salida de campo del equipo (`assets/CREDITOS.md`) |
 | `assets/fondos/entorno-ave-cumbre.webp`, `entorno-ave-tramo1.webp`, `entorno-ave-tramo2.webp` y sus versiones `-2048` | Panorámicas del equipo, sacadas de la escena del sendero que el equipo reconstruyó (`assets/CREDITOS.md`) |
 | `assets/entorno/luz-bosque.hdr` | HDRI «forest» que trae Blender 4.5 entre sus luces de estudio, de Greg Zaal a partir de «ninomaru_teien» de Poly Haven, licencia CC0, convertido a 512 por 256 px (`assets/CREDITOS.md`) |
-| `assets/hero-bg.jpg`, `assets/hero-bg.webp`, `assets/quebrada-cascada.jpg` y `assets/quebrada-cascada.webp` | 🔴 Sin crédito en ningún archivo y sin uso en la app. Hay que decir de dónde salieron o sacarlos |
+| `assets/hero-bg.webp` y `assets/quebrada-cascada.webp` | 🔴 Sin crédito en ningún archivo y sin uso en la app; solo los lee `scripts/generate-figma-master.js`, una herramienta de diseño que, si faltan, pide la copia publicada de cada imagen. Hay que decir de dónde salieron o sacarlos |
 
 El escenario Gaussian (reconstrucciones 3D del sendero) ya no forma parte de la app: queda solo en la rama `respaldo/gaussian-28-11`.

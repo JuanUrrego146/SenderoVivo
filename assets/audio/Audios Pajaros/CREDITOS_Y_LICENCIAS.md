@@ -317,7 +317,7 @@ Para la ambientación sonora en 3D (`config/soundscape.json`), los cantos de est
 | `atlapetes-nuquipalido.mp3` | `Atlapetes-nuquipalido-Atlapetes-pallidinucha_1.mp3` | **CC-BY 4.0** |
 | `colibri-nuca-blanca.mp3` | `Nuca-Blanca-RIGG_1.mp3` | **CC-BY 4.0** |
 
-Todos los cantos que usa la app (en la ficha y en el audio espacial) son CC0, CC BY o CC BY-SA, porque la aplicación es para el Acueducto. Los archivos `Golondrina High Final_1.mp3`, `Vireo-Ojos-Rojos-High-Poly_1.mp3` y sus derivados `golondrina-plomiza.mp3` y `vireo-ojirrojo.mp3` siguen en el repositorio, pero ya no los usa ninguna ficha: son CC-BY-NC, y el de la golondrina además es de otra especie (*Pygochelidon cyanoleuca*, según su observación de iNaturalist). Las derivaciones del 27/11/2026 (golondrina, vireo y atlapetes) siguen la misma receta, con el nivel ajustado en tres pasadas de ganancia y un limitador en lugar de `loudnorm`, porque `loudnorm` de una pasada se queda corto en archivos de menos de 15 s.
+Todos los cantos que usa la app (en la ficha y en el audio espacial) son CC0, CC BY o CC BY-SA, porque la aplicación es para el Acueducto. Los archivos `Golondrina High Final_1.mp3`, `Vireo-Ojos-Rojos-High-Poly_1.mp3` y sus derivados `golondrina-plomiza.mp3` y `vireo-ojirrojo.mp3` no están en el repositorio: son CC-BY-NC, y el de la golondrina además es de otra especie (*Pygochelidon cyanoleuca*, según su observación de iNaturalist). Las derivaciones del 27/11/2026 (golondrina, vireo y atlapetes) siguen la misma receta, con el nivel ajustado en tres pasadas de ganancia y un limitador en lugar de `loudnorm`, porque `loudnorm` de una pasada se queda corto en archivos de menos de 15 s.
 
 ## Grabaciones añadidas el 27/11/2026
 
