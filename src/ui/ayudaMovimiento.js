@@ -4,7 +4,14 @@
  * con «Ocultar». El estado plegado se guarda en sessionStorage y se respeta al volver a entrar en la misma
  * pestaña. En el recorrido 360 ya no hay W A S D ni joystick: se mira arrastrando, se avanza con las
  * flechas del piso, los botones del visor o las teclas ↑ ↓, y las fichas se abren tocando un ave.
+ *
+ * En el celular el panel cubre buena parte de la vista, así que se pliega solo en el primer paso del
+ * visitante (la segunda parada que informa el visor) o a los 10 s de verse la primera parada, lo que pase
+ * antes. Queda el botón «?» para abrirlo, y el estado plegado se guarda igual que cuando se pulsa «Ocultar».
+ * En escritorio no se pliega solo.
  */
+
+const SEGUNDOS_ABIERTA_EN_CELULAR = 10;
 
 const CLAVE_AYUDA_PLEGADA = 'sv_ayuda_movimiento_plegada';
 
@@ -77,11 +84,34 @@ export function montarAyudaMovimiento() {
     ocultar.addEventListener('click', () => { plegar(true); abrir.focus({ preventScroll: true }); });
     abrir.addEventListener('click', () => { plegar(false); ocultar.focus({ preventScroll: true }); });
 
+    // Solo en celular: se pliega en el primer paso del visitante o a los 10 s de verse la primera parada.
+    const plegarSolaEnCelular = () => {
+        let hecho = false;
+        let paradas = 0;
+        let temporizador = null;
+        const terminar = () => {
+            if (hecho) return;
+            hecho = true;
+            clearTimeout(temporizador);
+            window.removeEventListener('sv360:parada', alParada);
+            if (!escritorio.matches && !panel.classList.contains('ayuda-movimiento--plegada')) plegar(true);
+        };
+        const alParada = () => {
+            paradas++;
+            if (paradas === 1) temporizador = setTimeout(terminar, SEGUNDOS_ABIERTA_EN_CELULAR * 1000);
+            else terminar();
+        };
+        window.addEventListener('sv360:parada', alParada);
+        // Si el visor ya informó su parada inicial antes de que el panel saliera, esa es la primera.
+        if (window.senderoRecorrido && window.senderoRecorrido.estado().parada) alParada();
+    };
+
     const mostrar = () => {
         let plegada = false;
         try { plegada = sessionStorage.getItem(CLAVE_AYUDA_PLEGADA) === '1'; } catch (e) { /* sin almacenamiento: abierta */ }
         panel.hidden = false;
         plegar(plegada, false);
+        if (!plegada && !escritorio.matches) plegarSolaEnCelular();
     };
 
     // Detrás de la portada no se ve: espera a que el visitante entre.
