@@ -129,14 +129,18 @@ const cargadorTex = new THREE.TextureLoader();
 // Las imagenes se decodifican fuera del hilo principal (ImageBitmap) y se suben a la tarjeta grafica de a
 // una por cuadro: decodificar y subir 33 mosaicos de golpe al precargar la parada siguiente daba tirones
 // de 117 a 134 ms.
-const cargadorMapa = new THREE.ImageBitmapLoader();
-cargadorMapa.setOptions({ imageOrientation: 'flipY' });
+// Las imágenes se piden con fetch y una señal de cancelación: al dejar una parada se cancela lo que faltaba de su
+// detalle, para que no le quite la red a la parada a la que se va (en el iPhone con 4G, ir a un punto lejano tardaba
+// de 3 a 5 s porque seguían bajando los mosaicos de la parada anterior).
 const colaSubida = [];
 let bucleActivo = false;   // antes de que arranque el bucle de dibujo, las texturas se suben de inmediato
 // preparar(t) se llama antes de subirla: ahí se hacen los clones con otro recorte (repeat y offset). Un
 // clon hecho después marca la imagen como cambiada y three.js la vuelve a subir entera en medio del dibujo.
-function textura(url, preparar = null) {
-    return cargadorMapa.loadAsync(url).then((bmp) => {
+function textura(url, preparar = null, señal = null) {
+    return fetch(url, { signal: señal }).then((r) => {
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        return r.blob();
+    }).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' })).then((bmp) => {
         const t = new THREE.Texture(bmp);
         t.flipY = false;
         t.colorSpace = THREE.SRGBColorSpace;
@@ -284,6 +288,7 @@ class Parada {
         this.mosaicos = [];
         this.originales = [];    // la base subida, de la que salen los recortes; se suelta al liberar
         this.n0 = [];            // celular: los mosaicos de 5120 subidos de la parada actual
+        this.aborto = new AbortController();   // cancela lo que falte del detalle al dejar la parada
         this.conN0 = false;
         this.n1Cuenta = 0;
         this.gen = 0;            // cambia al liberar: lo que llegue tarde de una carga anterior se descarta
@@ -291,6 +296,31 @@ class Parada {
     }
 
     mosaico(c, r) { return this.mosaicos[c * FILAS + r]; }
+
+    get señal() { return this.aborto.signal; }
+
+    // Cancela las descargas de detalle que falten; lo que ya llegó se queda.
+    cancelarPendientes() {
+        this.aborto.abort();
+        this.aborto = new AbortController();
+        if (MOVIL) this.conN0 = false;   // al volver a ser la actual, detalle() pide lo que faltó
+    }
+
+    // Computador: pide los mosaicos de 10240 que falten (todos al cargar; los cancelados, al volver a la parada).
+    completarN1() {
+        const gen = this.gen;
+        for (const m of this.mosaicos) {
+            if (m.t1 || m.pedidoN1) continue;
+            m.pedidoN1 = true;
+            textura(`${this.dir}n1_${m.c}_${m.r}.jpg`, null, this.señal).then((tt) => {
+                m.pedidoN1 = false;
+                if (gen !== this.gen || !this.listo || m.t1) { tt.dispose(); return; }
+                m.t1 = tt;
+                this.n1Cuenta++;
+                this.ponerMapa(m);
+            }).catch(() => { m.pedidoN1 = false; });
+        }
+    }
 
     ponerMapa(m) {
         m.mat.map = m.t1 || m.t0n || m.t0;
@@ -321,17 +351,10 @@ class Parada {
             }
             recortes = null;
             if (!MOVIL) {
-                // computador: el nivel nativo completo, cuando la red quede libre para la base de la siguiente
-                await puertaRed;
-                if (!vigente()) return;
-                for (const m of this.mosaicos) {
-                    textura(`${dir}n1_${m.c}_${m.r}.jpg`).then((tt) => {
-                        if (!vigente()) { tt.dispose(); return; }
-                        m.t1 = tt;
-                        this.n1Cuenta++;
-                        this.ponerMapa(m);
-                    }).catch(() => {});
-                }
+                // computador: el nivel nativo completo, cuando la red quede libre para la base de la siguiente. No se
+                // espera aquí: antes la parada no quedaba lista hasta abrir la puerta, y la puerta esperaba a esta misma
+                // parada, así que cada paso esperaba los 2,5 s del plazo (medido: 1,75 s por paso en el escritorio).
+                puertaRed.then(() => { if (vigente()) this.completarN1(); });
             }
             this.flechas();
             // las aves (modelos de 2 a 2,8 MB) llegan después y no frenan el paso: antes cada parada esperaba
@@ -346,7 +369,9 @@ class Parada {
     // y cuando se queda quieto un momento (0,4 s; 1,5 s en el nivel bajo): mientras se camina seguido, el
     // detalle de las paradas que se dejan atrás ya no se pide. El nativo lo pide actualizarDetalle().
     detalle() {
-        if (!MOVIL || !this.listo || this.conN0) return;
+        if (!this.listo) return;
+        if (!MOVIL) { this.listo.then(() => puertaRed).then(() => this.completarN1()).catch(() => {}); return; }
+        if (this.conN0) return;
         this.conN0 = true;
         const gen = this.gen, dir = this.dir;
         const vigente = () => gen === this.gen && this.conN0 && this.listo && this === paradaActual;
@@ -371,10 +396,11 @@ class Parada {
     }
 
     subirN0(c0, r0, gen) {
+        if (this.mosaico(c0 * 2, r0 * 2).t0n) return Promise.resolve();   // ya está
         const cortes = [];
         return textura(`${this.dir}n0_${c0}_${r0}.jpg`, (t) => {
             for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
-        }).then((tt) => {
+        }, this.señal).then((tt) => {
             if (gen !== this.gen || !this.conN0 || !this.listo) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
             this.n0.push(tt);
             for (const [sc, sr, k] of cortes) {
@@ -387,6 +413,7 @@ class Parada {
 
     // Celular: al dejar de ser la actual vuelve a la base sola.
     soltarDetalle() {
+        if (MOVIL) this.cancelarPendientes();
         if (!MOVIL || !this.conN0) return;
         this.conN0 = false;
         for (const m of this.mosaicos) {
@@ -401,7 +428,7 @@ class Parada {
         const gen = this.gen;
         m.pedido = true;
         n1Cargando++;
-        textura(`${this.dir}n1_${m.c}_${m.r}.jpg`).then((tt) => {
+        textura(`${this.dir}n1_${m.c}_${m.r}.jpg`, null, this.señal).then((tt) => {
             n1Cargando--;
             m.pedido = false;
             // si mientras llegaba se salió de la parada, no se queda en memoria
@@ -543,6 +570,7 @@ class Parada {
         this.conN0 = false;
         this.flechaTex?.dispose();
         this.gen++;
+        this.cancelarPendientes();
         this.listo = null;
         this.grupo.clear();
         this.aves = [];
@@ -920,6 +948,7 @@ async function iniciar() {
         const destino = dir > 0 ? actual.siguiente : actual.anterior;
         if (!destino) return;
         const A = actual, B = paradas.get(destino);
+        A.cancelarPendientes();   // lo que faltaba de esta parada ya no hace falta: la red queda para la siguiente
         try {
             await conIndicador(B.cargar(puntos, pois));
         } catch {
@@ -960,6 +989,7 @@ async function iniciar() {
         }
         const B = paradas.get(id);
         if (!B) return;
+        actual.cancelarPendientes();
         const aviso = document.getElementById('aviso');
         try {
             await conIndicador(B.cargar(puntos, pois));
