@@ -1,5 +1,8 @@
-const MODEL_VIEWER_URL =
-    'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+// Relativa a este módulo, no a la página: la ficha también se abre desde /v2/ y su base no es la raíz.
+const MODEL_VIEWER_URL = new URL(
+    '../../assets/vendor/model-viewer/4.0.0/model-viewer.min.js',
+    import.meta.url
+).href;
 
 /**
  * Inyecta el script de model-viewer y espera a que el componente exista.
