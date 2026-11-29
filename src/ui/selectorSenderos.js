@@ -83,11 +83,13 @@
 
         if (activo) {
             const textos = typeof textosDelSendero === 'function' ? textosDelSendero(sendero.datos) : null;
-            if (textos) {
+            // Con cifras de longitud, esas; si no, solo lo que se midió del recorrido en fotos 360.
+            const lineas = textos
+                ? [textos.recorrido, textos.subida, textos.altitud, textos.visita]
+                : (typeof textosDelRecorridoEnFotos === 'function' ? textosDelRecorridoEnFotos(sendero.datos) : null);
+            if (lineas) {
                 const lista = crear('ul', 'sendero-cifras');
-                for (const texto of [textos.recorrido, textos.subida, textos.altitud, textos.visita]) {
-                    lista.append(crear('li', '', texto));
-                }
+                for (const texto of lineas) lista.append(crear('li', '', texto));
                 el.append(lista);
             }
             const entrar = crear('button', 'sendero-entrar');

@@ -1946,6 +1946,20 @@ function textosDelSendero(datos) {
     };
 }
 
+/**
+ * Lo medido de un recorrido en fotos 360 (config/senderos.json, datos.paradas y datos.puntosDeInteres): las
+ * paradas y los puntos del recorrido. Devuelve las líneas que se pueden mostrar, o null si el sendero no
+ * trae ninguna; lo que el recorrido no trae no sale.
+ */
+function textosDelRecorridoEnFotos(datos) {
+    const paradas = Number(datos?.paradas);
+    const puntos = Number(datos?.puntosDeInteres);
+    const lineas = [];
+    if (Number.isFinite(paradas) && paradas > 0) lineas.push(`Recorrido en fotos 360 · ${paradas} paradas`);
+    if (Number.isFinite(puntos) && puntos > 0) lineas.push(`${puntos} puntos de interés`);
+    return lineas.length ? lineas : null;
+}
+
 // Precarga inmediata de assets visuales WebP para evitar microstutters
 try {
     const _imgP1 = new Image(); _imgP1.src = 'assets/portada-mirador.webp';
@@ -2033,6 +2047,13 @@ function armarPrepararVisita(sendero, datos) {
     const textos = disponible ? textosDelSendero(sendero.datos) : null;
     mostrar('preparar-cifras', Boolean(textos));
     mostrar('preparar-sin-cifras', !textos);
+    // Sin cifras de longitud, el sendero dice lo que sí se midió; sin nada, que las fuentes no lo publican.
+    const sinCifras = document.getElementById('preparar-sin-cifras');
+    if (sinCifras) {
+        if (!sinCifras.dataset.textoOriginal) sinCifras.dataset.textoOriginal = sinCifras.textContent;
+        const delRecorrido = disponible && !textos ? textosDelRecorridoEnFotos(sendero.datos) : null;
+        sinCifras.textContent = delRecorrido ? delRecorrido.join(' · ') : sinCifras.dataset.textoOriginal;
+    }
     if (textos) {
         poner('preparar-stat-distance', textos.distancia);
         poner('preparar-stat-elevation', textos.desnivel);
