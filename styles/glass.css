@@ -40,176 +40,10 @@
    ELEMENTOS POI: "FARO BOTÁNICO RESONANTE" (Verde y Ámbar)
    ========================================================================== */
 
-.poi-beacon {
-    position: relative;
-    width: 52px;
-    height: 52px;
-    transform: translate(-50%, -50%);
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.poi-beacon:hover {
-    z-index: 60;
-}
-
-/* 1. Ondas de resonancia acústica biofónica (activadas sutilmente o en hover/foco para no saturar la GPU) */
-.poi-shockwave-ring {
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    border: 1.5px solid var(--poi-color, var(--sv-primary));
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.poi-beacon:hover .poi-shockwave-ring,
-.poi-beacon:focus-visible .poi-shockwave-ring {
-    opacity: 0.85;
-    animation: poi-echo-wave 2.4s cubic-bezier(0.1, 0.7, 0.1, 1) infinite;
-}
-
-.poi-beacon:hover .poi-shockwave-ring.ring-2,
-.poi-beacon:focus-visible .poi-shockwave-ring.ring-2 {
-    animation-delay: 1.2s;
-}
-
-@keyframes poi-echo-wave {
-    0% {
-        transform: scale(0.75);
-        opacity: 0.85;
-        border-width: 2px;
-    }
-
-    50% {
-        opacity: 0.40;
-    }
-
-    100% {
-        transform: scale(2.2);
-        opacity: 0;
-        border-width: 0.5px;
-    }
-}
-
-/* 2. Partícula orbital de luz viva */
-.poi-orbit-track {
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    pointer-events: none;
-    opacity: 0.25;
-    transition: opacity 0.3s ease;
-    animation: poi-orbit-spin 10s linear infinite;
-}
-
-.poi-beacon:hover .poi-orbit-track,
-.poi-beacon:focus-visible .poi-orbit-track {
-    opacity: 1;
-    animation-duration: 3.5s;
-}
-
-.poi-orbit-spark {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    margin-top: -3px;
-    border-radius: 50%;
-    background: var(--sv-text-inverse);
-    box-shadow: 0 0 10px 2px var(--poi-color, var(--sv-secondary));
-}
-
-@keyframes poi-orbit-spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .poi-shockwave-ring,
-    .poi-orbit-track,
-    .poi-gem-body {
-        animation: none !important;
-    }
-}
-
-/* 3. Gema central flotante con levitación física en beige/verde */
-.poi-gem-body {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    border-radius: 15px;
-    background: var(--sv-surface-solid);
-    border: 1.5px solid var(--poi-color, var(--sv-primary));
-    box-shadow:
-        var(--sv-surface-shadow),
-        0 0 16px -2px var(--poi-color, var(--sv-primary));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.2s ease;
-    animation: poi-levitate 3.6s ease-in-out infinite;
-    z-index: 2;
-}
-
-.poi-beacon:hover .poi-gem-body {
-    transform: scale(1.18) rotate(4deg);
-    box-shadow:
-        var(--sv-surface-shadow-lg),
-        0 0 24px var(--sv-primary-glow);
-    border-color: var(--sv-primary-hover);
-}
-
-@keyframes poi-levitate {
-
-    0%,
-    100% {
-        transform: translateY(0px) rotate(0deg);
-    }
-
-    50% {
-        transform: translateY(-5px) rotate(-1.5deg);
-    }
-}
-
-.poi-gem-inner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-}
-
-.poi-gem-icon {
-    font-size: 17px;
-    color: var(--poi-color, var(--sv-primary));
-    filter: drop-shadow(0 0 6px var(--poi-color, var(--sv-primary)));
-    transition: transform 0.25s ease, color 0.2s ease;
-}
-
-.poi-beacon:hover .poi-gem-icon {
-    transform: scale(1.15);
-    color: var(--sv-primary-hover);
-    filter: drop-shadow(0 0 10px var(--sv-primary-glow));
-}
-
 /* Miniaturas de los puntos: el propio modelo 3D (previewUrl en config/pois.json) en lugar
    del icono. Son WebP de 256 px con fondo transparente y aire alrededor, de modo que
    object-fit: contain los deja enteros, centrados y sin deformar a cualquier tamaño. */
-.poi-gem-miniatura,
+
 .medallon-miniatura,
 .album-card-miniatura {
     display: block;
@@ -220,15 +54,6 @@
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
-}
-
-.poi-gem-miniatura {
-    padding: 2px;
-    transition: transform 0.25s ease;
-}
-
-.poi-beacon:hover .poi-gem-miniatura {
-    transform: scale(1.1);
 }
 
 .medallon-miniatura {
@@ -284,137 +109,6 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--sv-text-muted);
-}
-
-/* 4. Etiqueta Holográfica Flotante (Specimen Preview) en Beige */
-.poi-hologram-card {
-    position: absolute;
-    left: 50%;
-    top: calc(100% + 12px);
-    transform: translateX(-50%) translateY(8px) scale(0.95);
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    z-index: 50;
-    width: 230px;
-    background: var(--sv-surface-solid);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--sv-surface-border);
-    border-radius: 18px;
-    padding: 12px 14px;
-    box-shadow: var(--sv-surface-shadow-lg);
-}
-
-.poi-hologram-card::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    left: 50%;
-    transform: translateX(-50%) rotate(45deg);
-    width: 10px;
-    height: 10px;
-    background: var(--sv-surface-solid);
-    border-left: 1px solid var(--sv-surface-border);
-    border-top: 1px solid var(--sv-surface-border);
-}
-
-.poi-beacon:hover .poi-hologram-card {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-    pointer-events: auto;
-}
-
-.poi-hologram-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    margin-bottom: 5px;
-}
-
-.poi-cat-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 9.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--poi-color, var(--sv-primary));
-}
-
-.poi-cat-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--poi-color, var(--sv-primary));
-    box-shadow: 0 0 6px var(--poi-color, var(--sv-primary));
-}
-
-.poi-3d-tag {
-    font-size: 8.5px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: var(--sv-primary-surface);
-    color: var(--sv-primary);
-    border: 1px solid var(--sv-primary-border);
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.poi-specimen-name {
-    font-family: var(--sv-font-title);
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--sv-text-primary);
-    line-height: 1.25;
-    margin-bottom: 2px;
-}
-
-.poi-scientific-name {
-    font-size: 10.5px;
-    font-style: italic;
-    color: var(--sv-primary);
-    margin-bottom: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.poi-cta-hint {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--sv-text-dim);
-    padding-top: 6px;
-    border-top: 1px solid var(--sv-surface-border-subtle);
-    transition: color 0.2s ease;
-}
-
-.poi-beacon:hover .poi-cta-hint {
-    color: var(--sv-primary);
-}
-
-/* Fallback para compatibilidad */
-.hotspot-node {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    transform: translate(-50%, -50%);
-    cursor: pointer;
-}
-
-.hotspot-aura,
-.hotspot-ring-outer,
-.hotspot-badge-core,
-.hotspot-label-tag,
-.hotspot-tag-bubble {
-    display: none;
 }
 
 /* ── Ecualizador de sonido animado (Verde y Amarillo) ── */
@@ -499,74 +193,6 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-}
-
-.telemetry-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.telemetry-alt-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.telemetry-alt-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: var(--sv-primary-surface);
-    border: 1px solid var(--sv-primary-border);
-    color: var(--sv-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-}
-
-.telemetry-alt-numbers {
-    display: flex;
-    flex-direction: column;
-}
-
-.telemetry-alt-title {
-    font-size: 9.5px;
-    font-weight: 700;
-    color: var(--sv-text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.telemetry-alt-val {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--sv-text-primary);
-    font-family: var(--sv-font-title);
-    font-style: var(--sv-font-style-acento);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-}
-
-.telemetry-metrics-pills {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.telemetry-mini-pill {
-    padding: 4px 8px;
-    border-radius: 8px;
-    background: var(--sv-surface-inset);
-    border: 1px solid var(--sv-surface-border);
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--sv-text-muted);
-    display: flex;
-    align-items: center;
-    gap: 4px;
 }
 
 .telemetry-progress-track {
@@ -667,11 +293,6 @@
 
 ::-webkit-scrollbar-thumb:hover {
     background: var(--sv-primary-hover);
-}
-
-/* Ocultar marcador antiguo de PoiManager */
-.sendero-vivo-poi-marker {
-    display: none !important;
 }
 
 /* ==========================================================================
@@ -937,192 +558,6 @@
     border-color: var(--sv-primary) !important;
     color: var(--sv-text-inverse) !important;
     box-shadow: 0 0 10px var(--sv-primary-glow);
-}
-
-/* Selector del sendero real: zona y versión (src/ui/selectorSendero.js) */
-.selector-sendero {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 6px;
-}
-
-/* En celular el selector va debajo de la píldora del título (#mobile-top-bar) */
-#mobile-top-bar.con-selector-sendero {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-}
-
-/* Compacto: una sola fila (zonas y versiones) cuando cabe, dos cuando no. */
-.selector-sendero-movil {
-    justify-content: center;
-    gap: 4px;
-}
-
-.selector-sendero-movil .render-toggle-deck {
-    padding: 2px;
-    gap: 0;
-}
-
-.selector-sendero-movil .render-btn {
-    min-height: 30px;
-    padding: 4px 7px;
-    font-size: 10.5px;
-    white-space: nowrap;
-}
-
-/* Paso a la zona siguiente del sendero (src/ui/conexionesSendero.js): aparece al llegar a un
-   extremo del trazado que conecta con otra zona. */
-.conexion-sendero {
-    position: fixed;
-    left: 50%;
-    bottom: 96px;
-    transform: translateX(-50%);
-    z-index: 35;
-    min-height: 44px;
-    padding: 10px 22px;
-    border-radius: 999px;
-    border: 1px solid var(--sv-primary);
-    background: var(--sv-primary);
-    color: var(--sv-text-inverse);
-    font-family: var(--sv-font-body);
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: var(--sv-surface-shadow), 0 0 14px var(--sv-primary-glow);
-    cursor: pointer;
-}
-
-.conexion-sendero[hidden] {
-    display: none;
-}
-
-/* En celular va por encima del joystick y del panel de detalles. */
-@media (max-width: 640px) {
-    .conexion-sendero {
-        bottom: 250px;
-        font-size: 13px;
-    }
-}
-
-/* Aviso de la parada siguiente cuando su flecha queda fuera de la vista (src/views/TrailArrowsView.js):
-   un botón en el borde de la pantalla hacia donde sigue el camino. */
-.parada-fuera {
-    position: fixed;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 35;
-    min-height: 44px;
-    padding: 10px 18px;
-    border-radius: 999px;
-    border: 1px solid var(--sv-primary);
-    background: var(--sv-primary);
-    color: var(--sv-text-inverse);
-    font-family: var(--sv-font-body);
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: var(--sv-surface-shadow), 0 0 14px var(--sv-primary-glow);
-    cursor: pointer;
-}
-
-.parada-fuera[hidden] {
-    display: none;
-}
-
-.parada-fuera[data-lado="izquierda"] {
-    left: 18px;
-}
-
-.parada-fuera[data-lado="derecha"] {
-    right: 18px;
-}
-
-@media (max-width: 640px) {
-    .parada-fuera {
-        top: 42%;
-        font-size: 13px;
-        padding: 9px 14px;
-    }
-
-    .parada-fuera[data-lado="izquierda"] {
-        left: 10px;
-    }
-
-    .parada-fuera[data-lado="derecha"] {
-        right: 10px;
-    }
-}
-
-/* Velo del paso al otro lado de un corte del trazado (src/controllers/main.js, evento tour:cut):
-   cubre la escena un instante mientras el visitante aparece después del trecho quitado. Va por
-   debajo de la interfaz, que sigue visible. */
-.corte-recorrido {
-    position: fixed;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    opacity: 0;
-    background: var(--sv-velo-corte);
-    transition: opacity 0.28s ease;
-}
-
-.corte-recorrido--activo {
-    opacity: 1;
-}
-
-/* Joystick para caminar desde el celular (src/views/JoystickView.js) */
-.sv-joystick {
-    display: none;
-    position: fixed;
-    left: 18px;
-    bottom: 84px;
-    width: 104px;
-    height: 104px;
-    border-radius: 50%;
-    z-index: 34;
-    background: var(--sv-surface-panel);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--sv-surface-border);
-    box-shadow: var(--sv-surface-shadow);
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    pointer-events: auto;
-    opacity: 0.82;
-    transition: opacity 0.2s ease;
-}
-
-.sv-joystick.activa {
-    opacity: 1;
-}
-
-.sv-joystick-perilla {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 46px;
-    height: 46px;
-    margin: -23px 0 0 -23px;
-    border-radius: 50%;
-    background: var(--sv-primary);
-    border: 2px solid var(--sv-surface-solid);
-    box-shadow: 0 0 12px var(--sv-primary-glow);
-    pointer-events: none;
-}
-
-.sv-joystick:not(.activa) .sv-joystick-perilla {
-    transition: transform 0.15s ease-out;
-}
-
-@media (max-width: 639px) {
-    .sv-joystick {
-        display: block;
-    }
 }
 
 .command-actions-cluster {
@@ -3591,10 +3026,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 }
 /* ==========================================================================
    LA MITAD DE ABAJO ES DEL CAMINO
-   Abajo solo quedan la barra de secciones (escritorio) o el joystick y la barra
-   (celular). La tarjeta de seguimiento (altitud, desnivel, progreso, puntos vistos y
-   Bitácora) va siempre abierta arriba a la izquierda, la vista previa de un punto
-   aparece arriba de la barra solo con un punto a menos de 6 m, y «Cómo moverte» va abajo
+   Abajo solo queda la barra de secciones y, encima, la barra del recorrido 360. La tarjeta
+   de seguimiento (progreso, parada, próximo punto, puntos vistos y
+   Bitácora) va siempre abierta arriba a la izquierda, y «Cómo moverte» va abajo
    a la izquierda en escritorio, plegable a un botón «?».
    ========================================================================== */
 #expedition-telemetry-hud {
@@ -3609,10 +3043,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     gap: 10px;
     padding: 14px 16px;
     border-radius: var(--sv-radius-lg);
-}
-
-.telemetry-etiqueta {
-    color: var(--sv-text-dim);
 }
 
 .telemetry-proximo-fila {
@@ -3756,29 +3186,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     min-height: 44px;
 }
 
-/* La vista previa ya no cuelga de cada medallón (asomaba en las esquinas). */
-.poi-beacon .poi-hologram-card {
-    display: none;
-}
-
-.poi-hologram-card.punto-cercano {
-    top: auto;
-    bottom: 84px;
-    left: 50%;
-    transform: translateX(-50%) translateY(8px);
-    cursor: pointer;
-}
-
-.poi-hologram-card.punto-cercano::before {
-    display: none;
-}
-
-.poi-hologram-card.punto-cercano--visible {
-    opacity: 1;
-    transform: translateX(-50%);
-    pointer-events: auto;
-}
-
 /* Crédito del canto: línea de créditos bajo el botón, en letra pequeña y tenue. */
 .ficha-credito-canto {
     margin: 0 2px;
@@ -3788,12 +3195,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 }
 
 @media (max-width: 640px) {
-    .poi-hologram-card.punto-cercano {
-        display: none;
-    }
 
-    /* Abajo solo el joystick y la barra de secciones, más bajos: juntos tapan menos del 20 %
-       de la mitad de abajo. */
+    /* Abajo solo la barra de secciones, más baja: tapa menos de la mitad de abajo. */
     #shell-nav-mobile {
         padding: 2px 10px !important;
     }
@@ -3802,12 +3205,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
         min-height: 40px !important;
     }
 
-    .sv-joystick {
-        width: 88px;
-        height: 88px;
-    }
-
-    /* En celular los datos van arriba, bajo la barra del título; abajo, el joystick y la barra. */
+    /* En celular los datos van arriba, bajo la barra del título; abajo, la barra de secciones. */
     #mobile-details-card {
         top: var(--sv-tope-datos-movil, 136px) !important;
         bottom: auto !important;
@@ -3823,7 +3221,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     z-index: 1;
     background: var(--sv-hero-veil);
 }
-
 
 /* ==========================================================================
    ESTILO «PAPEL RECORTADO» SUAVE (dirección D)
@@ -3845,11 +3242,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 #hint,
 .hero-pill-location,
 .hero-pill-tech,
-.poi-hologram-card,
 .sv-poi-card,
-.sv-joystick,
-.preparar-visita-modal-card,
-.parada-fuera {
+.preparar-visita-modal-card{
     background: var(--sv-surface-panel);
     border: var(--sv-panel-border);
     box-shadow: var(--sv-surface-shadow);
@@ -3860,7 +3254,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 
 .telemetry-card,
 #mobile-details-card,
-.poi-hologram-card,
 .sv-poi-card {
     border-radius: var(--sv-radius-lg);
 }
@@ -3886,8 +3279,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .expedition-live-pill,
 .render-toggle-deck,
 .hero-pill-location,
-.hero-pill-tech,
-.parada-fuera {
+.hero-pill-tech{
     border-radius: var(--sv-radius-full);
 }
 
@@ -3901,7 +3293,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .hero-btn-primary,
 .hero-btn-secondary,
 .sv-poi-audio-btn,
-.parada-fuera,
 #shell-nav-pc button,
 #shell-nav-mobile button,
 #bottom-sheet button.rounded-xl {
@@ -3914,15 +3305,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 }
 
 .hero-btn-primary,
-.render-btn.activa,
-.parada-fuera {
+.render-btn.activa{
     background: var(--sv-primary);
     color: var(--sv-text-inverse);
-}
-
-.parada-fuera {
-    background: var(--sv-arrow-bg);
-    color: var(--sv-arrow-ink);
 }
 
 .hero-btn-secondary,
@@ -3940,13 +3325,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 }
 
 /* Datos y títulos con letra redondeada y cifras de ancho fijo */
-.telemetry-alt-val,
+
 #hud-datos,
 .expedition-trail-name,
 .expedition-brand-sup,
 .hero-footer-stats,
 .hero-footer-slogan,
-.poi-specimen-name,
 .album-species-common {
     font-family: var(--sv-font-title);
     font-weight: var(--sv-font-weight-titulo);
@@ -3955,7 +3339,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 }
 
 body,
-.poi-scientific-name,
 .album-species-scientific {
     font-family: var(--sv-font-body);
 }
@@ -3999,25 +3382,6 @@ body,
 
 .telemetry-bar-fill {
     background: var(--sv-secondary);
-}
-
-.telemetry-mini-pill .fa-solid,
-.telemetry-mini-pill .ic {
-    color: var(--sv-primary);
-}
-
-/* Marcador del punto y su vista previa */
-.poi-gem-body {
-    border: var(--sv-marker-border);
-}
-
-.poi-hologram-card {
-    border-radius: var(--sv-radius-lg);
-}
-
-.poi-cat-badge,
-.poi-3d-tag {
-    border: 0;
 }
 
 /* Divisores y cajas internas */
@@ -4124,11 +3488,9 @@ body,
 
 /* Nada decorativo sobre la escena sin un panel detrás; ningún texto de botón en dos líneas */
 button,
-.parada-fuera,
 .render-btn {
     white-space: nowrap;
 }
-
 
 /* ==========================================================================
    HUECOS DE ILUSTRACIÓN (data-ilustracion; los llena llenarHuecosDeIlustracion en shell.js)
@@ -4339,8 +3701,6 @@ button,
     color: var(--sv-primary-hover);
     text-shadow: var(--sv-hero-texto-halo);
 }
-
-
 
 /* ==========================================================================
    ELEGIR SENDERO (src/ui/selectorSenderos.js, datos en config/senderos.json)

@@ -46,8 +46,6 @@
     /* Scrims de atenuación traslúcida para ventanas emergentes */
     --sv-scrim: var(--sv-ficha-veil);
     --sv-scrim-heavy: rgba(20, 28, 22, 0.82);
-    /* Velo opaco del paso al otro lado de un corte del trazado (styles/glass.css, .corte-recorrido) */
-    --sv-velo-corte: rgb(20, 28, 22);
 
     /* ── Acciones Principales: Verde Botánico (#386641 / #6A994E) ── */
     --sv-primary: #3B6B47;

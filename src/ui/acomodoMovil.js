@@ -6,7 +6,7 @@
  * en iPhone, con la zona segura de abajo), así que la tarjeta quedaba medio tapada.
  * Aquí se mide lo que la barra ocupa desde el borde inferior de su contenedor y se
  * publica en --sv-tope-nav-movil; glass.css pone la tarjeta 8 px encima. Avisa con
- * 'sv:acomodo-movil' para que el joystick (JoystickView) se recoloque encima de ella.
+ * 'sv:acomodo-movil' por si algo más tiene que recolocarse.
  */
 function acomodar() {
     const nav = document.getElementById('shell-nav-mobile');
