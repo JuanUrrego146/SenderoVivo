@@ -114,9 +114,38 @@ function desdeContrato(poi) {
     };
 }
 
-// Todos los puntos de config/pois.json. trailData es la lista con la que trabaja la interfaz: el catálogo
-// completo hasta que el visor 360 dice qué puntos tiene el recorrido (sv360:listo).
+// Todos los puntos de config/pois.json. trailData es la lista con la que trabaja la interfaz (Especies, Bitácora y
+// el seguimiento): el catálogo completo hasta que el visor 360 dice qué puntos tiene el recorrido (sv360:listo).
 let catalogoCompleto = [];
+
+// Qué puntos muestra el álbum de Santa Ana lo manda config/senderos.json (campo album): «todos» son los del catálogo
+// y «recorrido», solo los que tiene el recorrido 360. Sin el dato, «todos».
+let modoAlbum = 'todos';
+
+function itemsDelAlbum() {
+    return modoAlbum === 'recorrido' ? trailData : catalogoCompleto;
+}
+
+async function leerModoDelAlbum() {
+    try {
+        const datos = await cargarSenderos();
+        const sendero = (datos.senderos || []).find((s) => s.render === 'recorrido-360');
+        modoAlbum = sendero && sendero.album === 'recorrido' ? 'recorrido' : 'todos';
+    } catch (error) {
+        console.warn('No se pudo leer el modo del álbum (config/senderos.json):', error);
+    }
+}
+
+// Una ficha, un canto o una narración se piden por id a todo el catálogo, no solo a los puntos del recorrido.
+function buscarPunto(id) {
+    return catalogoCompleto.find(x => x.id === id);
+}
+
+// Los ids de los puntos que tiene el recorrido 360; vacío mientras el visor no ha dicho «listo».
+function idsDelRecorrido() {
+    const estado = window.senderoRecorrido && window.senderoRecorrido.estado().listo;
+    return new Set(estado ? estado.pois : []);
+}
 
 /**
  * El recorrido 360 manda en 'listo' los POI que tiene, en el orden en que aparecen. Esa pasa a ser la
@@ -719,7 +748,7 @@ function selectHotspot(id) {
     _lastSelectHotspotTime = now;
     _lastSelectHotspotId = id;
 
-    const item = trailData.find(x => x.id === id);
+    const item = buscarPunto(id);
 
     if (!item) return;
 
@@ -1063,7 +1092,7 @@ function filterCategory(cat) {
 
 function markAsDiscovered(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
     if (!item) return;
 
@@ -1606,7 +1635,7 @@ function reanudarAudioAlVolverAlRecorrido() {
 
 function sonarEspecie(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
     // Sin grabación del canto no suena nada.
     if (!item || !item.birdCallUrl) return;
@@ -1623,7 +1652,7 @@ function sonarEspecie(id) {
 
 function sonarNarracion(id) {
     const item =
-        trailData.find(x => x.id === id);
+        buscarPunto(id);
 
     if (
         !item ||
@@ -1728,10 +1757,11 @@ function openBiodiversityAlbum() {
     const cFlora = document.getElementById('album-tab-count-flora');
     const cPatrimonio = document.getElementById('album-tab-count-patrimonio');
 
-    if (cAll) cAll.innerText = trailData.length;
-    if (cFauna) cFauna.innerText = trailData.filter(x => x.category === 'fauna').length;
-    if (cFlora) cFlora.innerText = trailData.filter(x => x.category === 'flora').length;
-    if (cPatrimonio) cPatrimonio.innerText = trailData.filter(x => x.category === 'patrimonio').length;
+    const delAlbum = itemsDelAlbum();
+    if (cAll) cAll.innerText = delAlbum.length;
+    if (cFauna) cFauna.innerText = delAlbum.filter(x => x.category === 'fauna').length;
+    if (cFlora) cFlora.innerText = delAlbum.filter(x => x.category === 'flora').length;
+    if (cPatrimonio) cPatrimonio.innerText = delAlbum.filter(x => x.category === 'patrimonio').length;
 
     renderBiodiversityAlbum(currentAlbumCategory);
 }
@@ -1772,7 +1802,7 @@ function view3DFromAlbum(id) {
     }, 450);
 }
 
-function createAlbumCardHTML(item, idx) {
+function createAlbumCardHTML(item, idx, enElRecorrido = new Set()) {
     const iconClass = item.icon || (item.category === 'fauna' ? 'fa-dove' : (item.category === 'flora' ? 'fa-seedling' : 'fa-landmark'));
     const has3D = !!item.modelUrl;
     const hasAudio = !!(item.birdCallUrl);
@@ -1848,10 +1878,10 @@ function createAlbumCardHTML(item, idx) {
                     <i class="fa-solid fa-compass text-xs mr-1"></i>
                     <span>Explorar</span>
                 </button>
-                <button data-accion="verEnElSendero" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Ir a la parada de este punto en el recorrido">
+                ${enElRecorrido.has(item.id) ? `<button data-accion="verEnElSendero" data-arg="${escaparHtml(item.id)}" data-detener="1" class="album-btn-explore" title="Ir a la parada de este punto en el recorrido">
                     <i class="fa-solid fa-location-dot text-xs mr-1"></i>
                     <span>Ver en el sendero</span>
-                </button>
+                </button>` : ''}
             </div>
         </div>
     `;
@@ -1862,7 +1892,7 @@ function renderBiodiversityAlbum(category = 'all') {
     const badge = document.getElementById('album-count-badge');
     if (!grid) return;
 
-    let items = trailData;
+    let items = itemsDelAlbum();
 
     // Filtro de búsqueda en tiempo real
     if (currentAlbumSearchQuery) {
@@ -1894,7 +1924,8 @@ function renderBiodiversityAlbum(category = 'all') {
     }
 
     // innerHTML: plantilla fija, datos escapados (createAlbumCardHTML escapa cada dato)
-    grid.innerHTML = items.map((item, idx) => createAlbumCardHTML(item, idx)).join('');
+    const enElRecorrido = idsDelRecorrido();
+    grid.innerHTML = items.map((item, idx) => createAlbumCardHTML(item, idx, enElRecorrido)).join('');
     llenarHuecosDeIlustracion(grid);
 }
 
@@ -2455,7 +2486,7 @@ window.addEventListener('sv360:listo', (evento) => aplicarPoisDelRecorrido(event
 window.addEventListener('sv360:parada', (evento) => pintarSeguimiento(evento.detail));
 // Tocar un ave, su nombre o un marcador en el visor abre la ficha de la carcasa y deja el punto como visto.
 window.addEventListener('sv360:abrir-ficha', (evento) => {
-    const item = trailData.find(x => x.id === evento.detail.poiId);
+    const item = buscarPunto(evento.detail.poiId);
     if (!item) return;
     if (!item.discovered) {
         item.discovered = true;
@@ -2548,6 +2579,7 @@ cargarCatalogo()
     })
     .finally(() => {
         updateDiscoveredProgress();
+        leerModoDelAlbum();
         initRenderModelMobile();
         initLobby();
         llenarHuecosDeIlustracion();
