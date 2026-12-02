@@ -322,7 +322,7 @@ const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.18, verde: 0.12, a
 // con la fuerza de los bordes un 6 a 8 % menor. ?nitidez=0 lo apaga; ?limpieza, ?umbral0, ?umbral1 y ?enfoque
 // lo ajustan para comparar. En el nivel bajo no va.
 const NUM = (k, def) => (PARAM.has(k) && Number.isFinite(Number(PARAM.get(k))) ? Number(PARAM.get(k)) : def);
-const FILTRO = { limpieza: NUM('limpieza', 0.6), umbral0: NUM('umbral0', 0.04), umbral1: NUM('umbral1', 0.1), nitidez: NUM('enfoque', 0.5) };
+const FILTRO = { limpieza: NUM('limpieza', 0.3), umbral0: NUM('umbral0', 0.04), umbral1: NUM('umbral1', 0.1), nitidez: NUM('enfoque', 0.5) };
 const NITIDEZ = PARAM.get('nitidez') === '0' || BAJO ? 0 : 1;
 function conGrado(mat) {
     if (!GRADO && !NITIDEZ) return mat;
@@ -369,16 +369,13 @@ function conGrado(mat) {
     return mat;
 }
 
-// ?ia=1: prueba de la superresolución (01/12, Juan: «la construcción con IA»). Los mosaicos de detalle se piden de
-// panoramas-ia/pNNN/ (scripts/v2-panoramas/superres.py): en el computador el nivel de 20480 (n2, 2560 px por
-// mosaico, el doble de píxeles por grado) y en el celular el de 10240 reconstruido (n1, la misma memoria de hoy).
-// Si la parada no tiene esos mosaicos, se usan los de siempre. Sin ?ia=1 nada cambia.
-const IA = PARAM.get('ia') === '1';
+// Formato de las fotos (01/12): WebP de calidad 90. Frente al JPEG 85 de antes da unos 3 dB más de fidelidad con
+// un peso parecido (medido en p006 y p094, scripts/v2-panoramas/prueba_limpieza.py). Safari lo lee desde iOS 14.
+function foto(ruta, preparar = null, señal = null) {
+    return textura(`${ruta}.webp`, preparar, señal);
+}
 function texturaN1(p, m) {
-    const normal = `${p.dir}n1_${m.c}_${m.r}.jpg`;
-    if (!IA) return textura(normal, null, p.señal);
-    return textura(`panoramas-ia/${p.id}/${MOVIL ? 'n1' : 'n2'}_${m.c}_${m.r}.jpg`, null, p.señal)
-        .catch((e) => (e?.name === 'AbortError' ? Promise.reject(e) : textura(normal, null, p.señal)));
+    return foto(`${p.dir}n1_${m.c}_${m.r}`, null, p.señal);
 }
 
 function recorte(t, cols, rows, c, r) {
@@ -490,7 +487,7 @@ class Parada {
             const dir = this.dir;
             let recortes = [];
             // en el nivel bajo la base es de 1024 (unos 120 KB en vez de 485): llega en una red lenta antes de avanzar
-            const [prof, base] = await Promise.all([leerProfundidad(dir + 'prof.png'), textura(dir + (BAJO ? 'base1k.jpg' : 'base.jpg'), (t) => {
+            const [prof, base] = await Promise.all([leerProfundidad(dir + 'prof.png'), foto(dir + (BAJO ? 'base1k' : 'base'), (t) => {
                 for (let c = 0; c < COLS; c++) for (let r = 0; r < FILAS; r++) recortes.push(recorte(t, COLS, FILAS, c, r));
             })]);
             this.prof = prof;
@@ -553,7 +550,7 @@ class Parada {
     subirN0(c0, r0, gen) {
         if (this.mosaico(c0 * 2, r0 * 2).t0n) return Promise.resolve();   // ya está
         const cortes = [];
-        return textura(`${this.dir}n0_${c0}_${r0}.jpg`, (t) => {
+        return foto(`${this.dir}n0_${c0}_${r0}`, (t) => {
             for (let sc = 0; sc < 2; sc++) for (let sr = 0; sr < 2; sr++) cortes.push([sc, sr, recorte(t, 2, 2, sc, sr)]);
         }, this.señal).then((tt) => {
             if (gen !== this.gen || !this.conN0 || !this.listo) { tt.dispose(); cortes.forEach(([, , k]) => k.dispose()); return; }
@@ -1304,7 +1301,7 @@ async function iniciar() {
             n0 += q.n0.length;
             n1 += q.mosaicos.filter((m) => m.t1).length;
         }
-        gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + n0 * mb(1280, 1280) + n1 * (IA && !MOVIL ? mb(2560, 2560) : mb(1280, 1280));
+        gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + (n0 + n1) * mb(1280, 1280);
         return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
     };
     window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, THREE, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
@@ -1316,7 +1313,7 @@ async function iniciar() {
         const diag = document.createElement('pre');
         diag.className = 'v2-diag';
         document.body.appendChild(diag);
-        const NIVEL_PX = { n1: IA && !MOVIL ? 20480 : 10240, n0: 5120, base: BAJO ? 1024 : 2048 };
+        const NIVEL_PX = { n1: 10240, n0: 5120, base: BAJO ? 1024 : 2048 };
         const centro = new THREE.Vector3();
         const pintar = () => {
             if (!actual?.mosaicos.length) return;
@@ -1338,7 +1335,7 @@ async function iniciar() {
                 `centro: mosaico ${c},${r} en ${nivel} (${NIVEL_PX[nivel]})`,
                 `px por grado: foto ${(NIVEL_PX[nivel] / 360).toFixed(1)} · pantalla ${(lienzoGL.width / hfov).toFixed(1)} (campo ${hfov.toFixed(0)}°)`,
                 `deviceMemory ${navigator.deviceMemory ?? 'no lo da'} · núcleos ${navigator.hardwareConcurrency ?? 'no lo da'}`,
-                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}${IA ? ' · mosaicos de IA' : ''}`,
+                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}`,
                 `parada ${actual.id}`,
             ].join('\n');
         };
