@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Sendero Santa Ana · recorrido en fotos 360</title>
+    <meta name="description" content="Recorrido de foto en foto por el Sendero Santa Ana, en los Cerros Orientales de Bogotá.">
+    <!-- Estilos de la ficha compartida con la versión 1 -->
+    <link rel="stylesheet" href="../styles/tokens.css">
+    <link rel="stylesheet" href="../styles/glass.css">
+    <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
+    <!-- Fredoka y Nunito servidas desde el repositorio, como en la carcasa (SIL OFL 1.1, assets/fonts/) -->
+    <link rel="stylesheet" href="../styles/fuentes.css">
+    <link rel="stylesheet" href="estilo.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./vendor/three/three.module.js",
+            "three/addons/": "./vendor/three/addons/"
+        }
+    }
+    </script>
+</head>
+<body class="v2">
+    <main id="escena" aria-label="Foto 360 del sendero con profundidad. Arrastra para mirar alrededor."></main>
+
+    <!-- Cabecera con las mismas piezas de la versión 1 (styles/glass.css): el nombre del sendero en una píldora de papel y los botones redondos -->
+    <header class="v2-cabecera">
+        <div class="mobile-top-main v2-top">
+            <a class="mobile-brand-pill" href="../" title="Volver a Sendero Vivo">
+                <div class="mobile-brand-icon"><svg class="ic" aria-hidden="true"><use href="../assets/ilustraciones/iconos.svg#monte"/></svg></div>
+                <div class="mobile-brand-titles">
+                    <h1 class="mobile-brand-title">Sendero Santa Ana</h1>
+                    <span class="mobile-brand-sub">Recorrido en 360 · Cerros Orientales</span>
+                </div>
+            </a>
+            <div class="mobile-top-controls">
+                <button id="giro" class="mobile-action-icon" type="button" aria-pressed="false" aria-label="Mirar moviendo el teléfono"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i></button>
+                <button id="sonido" class="mobile-action-icon" type="button" aria-pressed="true" aria-label="Silenciar"></button>
+            </div>
+        </div>
+    </header>
+
+    <p id="aviso" class="v2-aviso" role="status" aria-live="polite"></p>
+
+    <!-- Indicador de carga: aparece si la parada siguiente tarda más de 300 ms (la ilustración de carga de la versión 1) -->
+    <div id="cargando" class="v2-cargando" role="status" aria-live="polite" hidden>
+        <img src="../assets/ilustraciones/carga.webp" alt="" width="72" height="72" decoding="async">
+        <span>Cargando la parada…</span>
+    </div>
+
+    <nav id="hitos" class="v2-hitos" aria-label="Puntos del sendero">
+        <div class="v2-hitos-pista" title="Ir a este punto del sendero"><div class="v2-hitos-avance"></div><div class="v2-hitos-yo"></div></div>
+    </nav>
+
+    <nav class="v2-barra" aria-label="Recorrido">
+        <button id="volver" class="v2-boton" type="button"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Volver</span></button>
+        <span id="cuenta" class="v2-cuenta">Cargando…</span>
+        <button id="avanzar" class="v2-boton" type="button"><span>Avanzar</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+    </nav>
+    <div id="fps"></div>
+
+    <script type="module" src="recorrido3d.js"></script>
+</body>
+</html>

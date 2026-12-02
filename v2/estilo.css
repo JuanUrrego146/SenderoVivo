@@ -1,0 +1,142 @@
+/* Controles de la versión 2: mínimos y neutros a propósito, para que reciban el estilo que Juan
+   elija para la versión 1 (estilo D) cambiando solo estas variables. */
+:root {
+    /* Desde el 28/11 salen de los tokens del estilo D de la versión 1 (styles/tokens.css), para que las dos
+       versiones se vean como la misma app; el valor después de la coma es el de antes, por si faltan. */
+    --v2-panel: var(--sv-surface-panel, rgba(255, 255, 255, 0.88));
+    --v2-tinta: var(--sv-text-primary, #1f2421);
+    --v2-tinta-suave: var(--sv-text-muted, #4a514d);
+    --v2-borde: var(--sv-btn-border, 1px solid rgba(0, 0, 0, 0.14));
+    --v2-sombra: var(--sv-btn-shadow, 0 2px 10px rgba(0, 0, 0, 0.18));
+    --v2-radio: var(--sv-radius-full, 999px);
+    --v2-letra: var(--sv-font-body, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+    --v2-titulo: var(--sv-font-title, var(--v2-letra));
+    --v2-ave-borde: var(--sv-marker-border, 2px solid #fff);
+    --v2-acento: var(--sv-primary, #3b6b47);
+}
+
+html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; font-family: var(--v2-letra); }
+#visor { position: fixed; inset: 0; }
+
+.v2-cabecera {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 20;
+    display: flex; justify-content: center; pointer-events: none;
+}
+.v2-top { pointer-events: auto; max-width: 620px; }
+.v2-top .mobile-brand-pill { text-decoration: none; }
+.v2-top .mobile-brand-title { margin: 0; }
+@media (min-width: 640px) {
+    .v2-top .mobile-brand-icon { width: 34px; height: 34px; }
+    .v2-top .mobile-brand-title { font-size: 15px; }
+    .v2-top .mobile-brand-sub { font-size: 11px; }
+    .v2-top .mobile-action-icon { width: 38px; height: 38px; font-size: 14px; }
+}
+
+.v2-boton {
+    pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 16px; font: 600 15px/1 var(--v2-letra); color: var(--v2-tinta);
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: var(--v2-radio); box-shadow: var(--v2-sombra);
+    cursor: pointer;
+}
+.v2-boton:hover:not(:disabled) { background: #fff; }
+.v2-boton:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+.v2-boton:disabled { opacity: 0.45; cursor: default; }
+.v2-redondo { width: 44px; padding: 0; }
+
+.v2-barra {
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; z-index: 20;
+}
+.v2-cuenta {
+    min-width: 132px; text-align: center; padding: 10px 14px; font: 600 14px/1 var(--v2-titulo); color: var(--v2-tinta);
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: var(--v2-radio); box-shadow: var(--v2-sombra);
+}
+
+.v2-aviso {
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
+    margin: 0; max-width: min(92vw, 520px); padding: 8px 14px; font: 500 14px/1.35 var(--v2-letra); color: var(--v2-tinta);
+    text-align: center; background: var(--v2-panel); border: var(--v2-borde); border-radius: 14px; box-shadow: var(--v2-sombra);
+    z-index: 20;
+}
+.v2-aviso:empty { display: none; }
+
+/* Barra de puntos del sendero: el avance, dónde se está y los puntos de control para saltar. */
+.v2-hitos {
+    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
+    width: min(92vw, 620px); height: 36px; z-index: 20;
+}
+.v2-hitos-pista {
+    position: absolute; left: 14px; right: 14px; top: 50%; height: 8px; margin-top: -4px; cursor: pointer;
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: 4px; box-shadow: var(--v2-sombra);
+}
+.v2-hitos-avance { height: 100%; width: 0; background: var(--v2-acento); border-radius: 4px; transition: width .4s ease; }
+.v2-hitos-yo {
+    position: absolute; top: 50%; left: 0; width: 14px; height: 14px; transform: translate(-50%, -50%); pointer-events: none;
+    background: #fff; border: 3px solid var(--v2-acento); border-radius: 50%; box-shadow: var(--v2-sombra); transition: left .4s ease;
+}
+.v2-hito {
+    position: absolute; top: 50%; width: 30px; height: 30px; padding: 0; transform: translate(-50%, -50%); cursor: pointer;
+    display: grid; place-items: center; font-size: 13px; color: var(--v2-tinta);
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: 50%; box-shadow: var(--v2-sombra);
+}
+.v2-hito.pasado { background: var(--v2-acento); color: #fff; }
+.v2-hito:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+.v2-hito-nombre {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: none; white-space: nowrap;
+    padding: 5px 10px; font: 600 12px/1 var(--v2-letra); color: var(--v2-tinta);
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: 999px; box-shadow: var(--v2-sombra); pointer-events: none;
+}
+.v2-hito:hover .v2-hito-nombre, .v2-hito:focus-visible .v2-hito-nombre { display: block; }
+
+/* Indicador de carga entre paradas: el medallón del frailejón de la pantalla de carga de la versión 1, girando
+   despacio. Solo aparece si la espera pasa de 300 ms. */
+.v2-cargando {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.v2-cargando[hidden] { display: none; }
+.v2-cargando img { width: 72px; height: 72px; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .35)); animation: v2-gira 2.4s linear infinite; }
+.v2-cargando span {
+    padding: 5px 12px; font: 600 13px/1 var(--v2-letra); color: var(--v2-tinta);
+    background: var(--v2-panel); border: var(--v2-borde); border-radius: 999px; box-shadow: var(--v2-sombra);
+}
+@keyframes v2-gira { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .v2-cargando img { animation: v2-late 1.6s ease-in-out infinite; } }
+@keyframes v2-late { 50% { opacity: .55; } }
+
+/* Marcador de ave: medallón con la miniatura de la ficha. */
+.v2-ave {
+    width: 64px; height: 64px; padding: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+    background: #f4f1ea; border: var(--v2-ave-borde); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    display: grid; place-items: center; color: #3b6b47; font-size: 28px;
+    animation: v2-flota 3.4s ease-in-out infinite;
+}
+.v2-ave img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+@keyframes v2-flota { 50% { translate: 0 -5px; } }
+@media (prefers-reduced-motion: reduce) { .v2-ave { animation: none; } }
+
+@media (max-width: 480px) {
+    .v2-boton span { display: none; }
+    .v2-boton { width: 48px; padding: 0; }
+    .v2-cuenta { min-width: 120px; }
+    .v2-hito { width: 24px; height: 24px; font-size: 11px; }
+}
+
+/* Escena, marcadores y etiquetas del visor (antes en un <style> dentro de index.html; la CSP no deja estilos en línea). */
+#escena { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+#escena:active { cursor: grabbing; }
+#escena canvas { display: block; width: 100%; height: 100%; }
+.p3-marca { position: fixed; left: 0; top: 0; pointer-events: auto; transform: translate(-50%, -50%); z-index: 5; }
+.p3-etiqueta { position: fixed; left: 0; top: 0; transform: translate(-50%, -140%); z-index: 5; pointer-events: auto; cursor: pointer;
+    font: 600 13px/1 var(--v2-letra); color: var(--v2-tinta); background: var(--v2-panel); border: var(--v2-borde);
+    border-radius: 999px; padding: 5px 10px; box-shadow: var(--v2-sombra); white-space: nowrap; }
+/* .v2-ave tiene display: grid, que le gana al atributo hidden: los marcadores escondidos salían en la esquina */
+.p3-marca[hidden], .p3-etiqueta[hidden] { display: none !important; }
+#giro { display: none; }
+body.tactil #giro { display: inline-flex; }
+#fps { position: fixed; right: 10px; bottom: 80px; z-index: 30; font: 12px monospace; color: #fff; background: rgba(0,0,0,.5); padding: 4px 6px; border-radius: 6px; display: none; }
+
+/* Dentro de la carcasa de la app (?embebido=1): la cabecera, la ficha y el silencio son de ella. La barra de
+   Avanzar y Volver, la de hitos y el aviso suben lo que diga margenAbajo (--v2-margen-abajo) para no quedar
+   debajo de la navegación de la carcasa. */
+body.embebido .v2-cabecera { display: none; }

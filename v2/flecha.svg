@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="256" height="256">
+  <!-- Flecha del piso: dos chevrones blancos con borde oscuro suave, sin disco, para que se lea sobre tierra, hojas o tablas. -->
+  <g fill="rgba(15,20,17,0.5)" stroke="rgba(15,20,17,0.5)" stroke-width="20" stroke-linejoin="round">
+    <path d="M100 22 L160 92 L132 92 L100 56 L68 92 L40 92 Z"/>
+    <path d="M100 104 L160 174 L132 174 L100 138 L68 174 L40 174 Z" opacity="0.75"/>
+  </g>
+  <g fill="#ffffff" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">
+    <path d="M100 22 L160 92 L132 92 L100 56 L68 92 L40 92 Z"/>
+    <path d="M100 104 L160 174 L132 174 L100 138 L68 174 L40 174 Z" opacity="0.75"/>
+  </g>
+</svg>
