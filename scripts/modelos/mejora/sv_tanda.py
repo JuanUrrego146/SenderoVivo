@@ -50,6 +50,8 @@ def hacer_v4(nombre, carpeta_salida=None, ao=True, cambios=None, exportar=True):
     sv_lib.limpiar()
     esp = sv_especies.ESPECIES[nombre]()
     esp["patas"] = dict(sv_patas.PATAS[nombre], **esp.get("patas", {}))
+    import sv_cabeza
+    esp.setdefault("cabeza", dict(sv_cabeza.CABEZAS.get(nombre, sv_cabeza.CABEZA_COMUN)))
     # plumaje del cuerpo mas fino y parejo: plumas un 24 % mas cortas (casi el doble de plumas), menos sombra
     # en la base y menos ruido de color por pluma; menos relieve en el mapa de normales. A la distancia de la
     # ficha cada pluma de contorno se leia como una escama.

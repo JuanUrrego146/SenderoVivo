@@ -163,7 +163,7 @@ def _pinta_aguililla(ave, c):
     p.zona(cab, color="#4d3927", celda="cont_liso2")                                              # cabeza parda
     p.zona(z.garganta(desde=118, lam_max=125), color="#f4f0e8")                                  # garganta blanca
     p.zona(z.ven * banda(z.dc, 0.7, 1.5, 0.12), color="#f4f0e8")
-    p.zona(cab * (1 - suave(24, 40, z.lam)) * (1 - suave(100, 130, z.phi)), color="#e6dccb")     # frente y lores claros
+    p.zona(cab * (1 - suave(14, 26, z.lam)) * banda(z.phi, 30, 95, 10), color="#e6dccb")         # frente clara sobre el pico
     p.zona(z.franja(-5, 7, lam0=z.lo + 12), color="#32261b")                                     # linea ocular
     return p
 
