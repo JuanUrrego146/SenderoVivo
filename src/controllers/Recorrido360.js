@@ -7,6 +7,7 @@
  *
  *   visor -> carcasa   listo, parada, abrir-ficha, error        { fuente: 'sv-360', tipo, ... }
  *   carcasa -> visor   ficha, silencio, oculta, ir-a-poi, margen { fuente: 'sv-carcasa', tipo, ... }
+ *                      (margen lleva { abajo, arriba } en px y va también en la URL: margenAbajo y margenArriba)
  *
  * La carcasa solo acepta mensajes del mismo origen, de la ventana de su iframe y con fuente 'sv-360';
  * lo demás se ignora en silencio. El visor no abre su ficha ni muestra su cabecera ni su botón de
@@ -28,6 +29,8 @@ const FUENTE_VISOR = 'sv-360';
 const FUENTE_CARCASA = 'sv-carcasa';
 const CLAVE_SILENCIO = 'sendero.audioMuted';
 const AIRE_SOBRE_LA_BARRA_PX = 12;
+const AIRE_BAJO_LA_LINEA_PX = 8;
+const PANTALLA_DE_CELULAR = '(max-width: 639px)';
 
 function leerSilencio() {
     try {
@@ -64,36 +67,48 @@ export class Recorrido360 {
         window.addEventListener('orientationchange', this._medirMargen);
         if ('ResizeObserver' in window) {
             const observador = new ResizeObserver(this._medirMargen);
-            for (const id of ['shell-nav-pc', 'shell-nav-mobile']) {
-                const nav = document.getElementById(id);
-                if (nav) observador.observe(nav);
-            }
+            const medidos = ['shell-nav-pc', 'shell-nav-mobile', 'mobile-top-bar'].map((id) => document.getElementById(id));
+            medidos.push(document.querySelector('.expedition-badge-trigger'));
+            for (const medido of medidos) if (medido) observador.observe(medido);
         }
     }
 
     /* ------------------------------------------------------------------ margen */
 
     /**
-     * Distancia desde el borde de abajo de la ventana hasta 12 px por encima de la navegación de la
-     * carcasa (la de escritorio o la del celular, la que esté a la vista): el visor sube sus barras
-     * de Avanzar, Volver y de hitos hasta ahí.
+     * Los dos márgenes que la carcasa le pide al visor, en px:
+     *   abajo   en escritorio, la distancia desde el borde de abajo de la ventana hasta 12 px por encima de la
+     *           navegación; en celular es 0, porque ahí no hay navegación abajo y la parte de abajo del visor
+     *           ya trae su propia zona segura. El visor sube sus barras de Avanzar, Volver y de hitos hasta ahí.
+     *   arriba  el borde de abajo de lo que la carcasa dibuja arriba más 8 px: en celular, la línea de arriba;
+     *           en escritorio, la tarjeta del sendero. Nada del visor va en esa franja.
      */
-    _calcularMargen() {
-        for (const id of ['shell-nav-pc', 'shell-nav-mobile']) {
-            const nav = document.getElementById(id);
+    _calcularMargenes() {
+        const celular = window.matchMedia(PANTALLA_DE_CELULAR).matches;
+        let abajo = celular ? 0 : AIRE_SOBRE_LA_BARRA_PX;
+        if (!celular) {
+            const nav = document.getElementById('shell-nav-pc');
             if (nav && nav.offsetParent !== null) {
                 const caja = nav.getBoundingClientRect();
-                if (caja.height > 0) return Math.max(0, Math.round(window.innerHeight - caja.top + AIRE_SOBRE_LA_BARRA_PX));
+                if (caja.height > 0) abajo = Math.max(0, Math.round(window.innerHeight - caja.top + AIRE_SOBRE_LA_BARRA_PX));
             }
         }
-        return AIRE_SOBRE_LA_BARRA_PX;
+        const arriba = document.getElementById(celular ? 'mobile-top-bar' : 'expedition-top-bar');
+        const tarjeta = celular ? arriba : document.querySelector('.expedition-badge-trigger');
+        let margenArriba = 0;
+        if (tarjeta && tarjeta.offsetParent !== null) {
+            const caja = tarjeta.getBoundingClientRect();
+            if (caja.height > 0) margenArriba = Math.max(0, Math.round(caja.bottom + AIRE_BAJO_LA_LINEA_PX));
+        }
+        return { abajo, arriba: margenArriba };
     }
 
     _medirMargen() {
-        const abajo = this._calcularMargen();
-        if (abajo === this._margenEnviado) return;
-        this._margenEnviado = abajo;
-        this._enviar('margen', { abajo });
+        const { abajo, arriba } = this._calcularMargenes();
+        const clave = `${abajo}|${arriba}`;
+        if (clave === this._margenEnviado) return;
+        this._margenEnviado = clave;
+        this._enviar('margen', { abajo, arriba });
     }
 
     /* ------------------------------------------------------------------ envío */
@@ -108,8 +123,9 @@ export class Recorrido360 {
     /** Todo lo que el visor tiene que saber apenas está listo. */
     _enviarEstado() {
         this._enviar('silencio', { activo: this.silencioActivo });
-        this._enviar('margen', { abajo: this._calcularMargen() });
-        this._margenEnviado = this._calcularMargen();
+        const { abajo, arriba } = this._calcularMargenes();
+        this._enviar('margen', { abajo, arriba });
+        this._margenEnviado = `${abajo}|${arriba}`;
         if (this.fichaEstaAbierta) this._enviar('ficha', { abierta: true });
         if (this.oculta) this._enviar('oculta', { oculta: true });
     }
@@ -241,7 +257,9 @@ export class Recorrido360 {
         this.cargadoAlgunaVez = true;
         const direccion = new URL(RUTA_VISOR, window.location.href);
         direccion.searchParams.set('embebido', '1');
-        direccion.searchParams.set('margenAbajo', String(this._calcularMargen()));
+        const { abajo, arriba } = this._calcularMargenes();
+        direccion.searchParams.set('margenAbajo', String(abajo));
+        direccion.searchParams.set('margenArriba', String(arriba));
         if (paradaId) direccion.searchParams.set('parada', paradaId);
         this._avisarCarga(true);
         this.iframe.src = direccion.href;

@@ -804,13 +804,13 @@ function updateDiscoveredProgress() {
     actualizarFilaMovil();
 }
 
-/** Fila plegada de «Detalles del sendero» en celular: «N % · V de M puntos». */
+/** El chip de avance de la línea de arriba en celular: «N % · V/M». */
 function actualizarFilaMovil() {
-    const fila = document.getElementById('hud-datos-mobile');
-    if (!fila) return;
-    const vistos = trailData.filter(x => x.discovered).length;
+    const chip = document.getElementById('chip-avance-movil');
+    if (!chip) return;
+    const { vistos, total } = resumenPuntosVistos();
     const pct = Number.isFinite(window.sendero_progreso_pct) ? window.sendero_progreso_pct : 0;
-    fila.innerText = `${pct} % · ${vistos} de ${trailData.length} puntos`;
+    chip.textContent = `${pct} % · ${vistos}/${total}`;
 }
 window.actualizarFilaMovil = actualizarFilaMovil;
 
@@ -1083,31 +1083,7 @@ function closeTabPanel() {
     });
 }
 
-/* ==========================================================================
-   FUNCIONES EXCLUSIVAS MÓVIL — sin interferencia con la vista de PC
-   ========================================================================== */
-
-
-let _lastDetailsToggleTime = 0;
-/** Abre / cierra la tarjeta de Detalles móvil con animación de flecha */
-function toggleDetailsCard(e) {
-    if (e && e.type === 'touchstart' && e.cancelable) e.preventDefault();
-    const now = Date.now();
-    if (now - _lastDetailsToggleTime < 250) return;
-    _lastDetailsToggleTime = now;
-
-    const content = document.getElementById('details-content');
-    const arrow = document.getElementById('details-arrow-icon');
-    if (!content) return;
-    const isHidden = content.classList.toggle('hidden');
-    if (arrow) {
-        if (isHidden) {
-            arrow.classList.remove('rotate-180');
-        } else {
-            arrow.classList.add('rotate-180');
-        }
-    }
-}
+/* El avance y las secciones del celular salen de la línea de arriba: src/ui/hojasMovil.js. */
 
 
 
@@ -1949,7 +1925,8 @@ function sincronizarVisor() {
         const hayAlgoAbierto = Boolean(
             (hoja && !hoja.classList.contains('translate-y-full')) ||
             (panel && !panel.classList.contains('hidden')) ||
-            (album && !album.classList.contains('hidden'))
+            (album && !album.classList.contains('hidden')) ||
+            document.querySelector('.hoja-movil--abierta')
         );
         window.senderoRecorrido.fichaAbierta(hayAlgoAbierto);
     });
@@ -2046,8 +2023,6 @@ window.sonarEspecie = sonarEspecie;
 window.sonarNarracion = sonarNarracion;
 
 window.verModelo3D = verModelo3D;
-// Funciones exclusivas móvil
-window.toggleDetailsCard = toggleDetailsCard;
 
 // Preparar Visita (Ficha Técnica & Requisitos)
 window.openPrepararVisita = openPrepararVisita;

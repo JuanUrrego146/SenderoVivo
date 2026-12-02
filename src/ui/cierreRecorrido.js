@@ -41,6 +41,7 @@ export function montarCierreRecorrido() {
         if (estaAbierto() || !window.senderoRecorrido) return;
         // Sin ficha abierta y sin sonido: el visor se oculta (deja de dibujar) y se corta el canto o la narración.
         if (typeof window.closeBottomSheet === 'function') window.closeBottomSheet();
+        if (typeof window.cerrarHojasMovilSinFoco === 'function') window.cerrarHojasMovilSinFoco();
         if (typeof window.pausarAudioAlSalirDelRecorrido === 'function') window.pausarAudioAlSalirDelRecorrido();
         else window.senderoRecorrido.ocultar();
         rellenar();
