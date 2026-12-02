@@ -52,8 +52,12 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
     background: var(--v2-panel); border: var(--v2-borde); border-radius: var(--v2-radio); box-shadow: var(--v2-sombra);
 }
 
+/* El aviso va arriba, bajo la cabecera o bajo la franja que pida la carcasa (margenArriba), y nunca en la zona
+   de las flechas, encima de la parte de abajo (01/12). --v2-alto-cabecera es el alto de la cabecera propia. */
+:root { --v2-alto-cabecera: 72px; }
+body.embebido { --v2-alto-cabecera: 0px; }
 .v2-aviso {
-    position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px + var(--v2-margen-abajo, 0px)); transform: translateX(-50%);
+    position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + var(--v2-alto-cabecera) + var(--v2-margen-arriba, 0px)); transform: translateX(-50%);
     margin: 0; max-width: min(92vw, 520px); padding: 8px 14px; font: 500 14px/1.35 var(--v2-letra); color: var(--v2-tinta);
     text-align: center; background: var(--v2-panel); border: var(--v2-borde); border-radius: 14px; box-shadow: var(--v2-sombra);
     z-index: 20;
@@ -91,7 +95,7 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 /* Indicador de carga entre paradas: el medallón del frailejón de la pantalla de carga de la versión 1, girando
    despacio. Solo aparece si la espera pasa de 300 ms. */
 .v2-cargando {
-    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25; pointer-events: none;
+    position: fixed; left: 50%; top: max(50%, calc(var(--v2-margen-arriba, 0px) + 90px)); transform: translate(-50%, -50%); z-index: 25; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
 .v2-cargando[hidden] { display: none; }
@@ -115,11 +119,45 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 @keyframes v2-flota { 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) { .v2-ave { animation: none; } }
 
-@media (max-width: 480px) {
+/* Indicador del borde: aparece cuando la flecha de avanzar queda fuera de la pantalla y señala hacia dónde
+   sigue el camino; tocarlo gira la vista hacia allá. */
+.v2-rumbo {
+    position: fixed; left: 8px; top: 60%; z-index: 21; transform: translateY(-50%);
+    display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px 0 8px; cursor: pointer;
+    font: 700 13px/1 var(--v2-letra); color: #fff; background: var(--v2-acento);
+    border: 2px solid #fbf5e4; border-radius: var(--v2-radio); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    animation: v2-llama 1.6s ease-in-out infinite;
+}
+.v2-rumbo.derecha { left: auto; right: 8px; flex-direction: row-reverse; padding: 0 8px 0 12px; }
+.v2-rumbo i { font-size: 16px; }
+.v2-rumbo[hidden] { display: none; }
+.v2-rumbo:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+@keyframes v2-llama { 50% { translate: -4px 0; } }
+.v2-rumbo.derecha { animation-name: v2-llama-der; }
+@keyframes v2-llama-der { 50% { translate: 4px 0; } }
+@media (prefers-reduced-motion: reduce) { .v2-rumbo { animation: none; } }
+
+/* Celular en vertical (Juan, 01/12: «veo como mucho UI en celular»): toda la parte de abajo en unos 82 px.
+   Un renglón bajo con ← · 5/257 · → y el giroscopio chico, y encima la barra de puntos como una línea fina
+   con puntos chicos, que al tocarla se abre con los puntos del tamaño de un dedo. */
+@media (max-width: 600px) {
+    .v2-barra { gap: 8px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--v2-margen-abajo, 0px)); }
+    .v2-boton { min-height: 40px; height: 40px; width: 40px; padding: 0; font-size: 15px; }
     .v2-boton span { display: none; }
-    .v2-boton { width: 48px; padding: 0; }
-    .v2-cuenta { min-width: 120px; }
-    .v2-hito { width: 24px; height: 24px; font-size: 11px; }
+    #giro.v2-boton { width: 34px; height: 34px; min-height: 34px; font-size: 13px; }
+    .v2-cuenta { min-width: 0; padding: 8px 12px; font-size: 13px; }
+    .v2-hitos {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px + var(--v2-margen-abajo, 0px));
+        width: min(88vw, 520px); height: 24px; transition: height .2s ease;
+    }
+    .v2-hitos-pista { height: 4px; margin-top: -2px; left: 10px; right: 10px; }
+    .v2-hitos-yo { width: 10px; height: 10px; border-width: 2px; }
+    .v2-hito { width: 18px; height: 18px; font-size: 8px; transition: width .2s ease, height .2s ease, font-size .2s ease; }
+    .v2-hitos.abierta { height: 44px; }
+    .v2-hitos.abierta .v2-hitos-pista { height: 6px; margin-top: -3px; }
+    .v2-hitos.abierta { width: 94vw; }
+    .v2-hitos.abierta .v2-hito { width: 26px; height: 26px; font-size: 11px; }
+    .v2-aviso { padding: 6px 12px; font-size: 13px; }
 }
 
 /* Escena, marcadores y etiquetas del visor (antes en un <style> dentro de index.html; la CSP no deja estilos en línea). */
@@ -140,3 +178,10 @@ body.tactil #giro { display: inline-flex; }
    Avanzar y Volver, la de hitos y el aviso suben lo que diga margenAbajo (--v2-margen-abajo) para no quedar
    debajo de la navegación de la carcasa. */
 body.embebido .v2-cabecera { display: none; }
+
+/* ?diag=1: recuadro de diagnóstico (densidad, lienzo, nivel de mosaico en el centro, px por grado). */
+.v2-diag {
+    position: fixed; left: 8px; top: calc(max(8px, env(safe-area-inset-top)) + var(--v2-alto-cabecera) + var(--v2-margen-arriba, 0px)); z-index: 40;
+    margin: 0; padding: 6px 8px; max-width: calc(100vw - 16px); pointer-events: none; white-space: pre-wrap;
+    font: 11px/1.35 ui-monospace, Consolas, monospace; color: #fff; background: rgba(0, 0, 0, 0.72); border-radius: 8px;
+}
