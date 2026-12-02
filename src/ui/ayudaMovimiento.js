@@ -9,8 +9,13 @@
  * Celular: sin panel ni botón «?» sobre la vista. La primera vez que el visitante entra al recorrido en la
  * pestaña, la ayuda sale como hoja desde abajo (src/ui/hojasMovil.js) con «Entendido»; se cierra con ese
  * botón, tocando fuera o al dar el primer paso (el primer sv360:parada después del inicial). Después solo
- * se abre desde el menú «⋯» (menuMovilComoMoverte llama a window.abrirAyudaMovil). Mientras está abierta,
- * el visor no dibuja.
+ * se abre desde el menú «⋯» (menuMovilComoMoverte llama a window.abrirAyudaMovil).
+ *
+ * La hoja de la primera vez sale solo cuando la panorámica ya se ve: después de sv360:listo y de dos
+ * requestAnimationFrame seguidos de la carcasa, para dar margen a que el visor presente su primer cuadro. Y no
+ * pausa el visor: la panorámica sigue viva y quieta detrás (si se pausara antes de su primer cuadro, quedaría
+ * negra hasta «Entendido»). Su fondo sigue recibiendo los toques, así que no se camina sin querer. Abierta
+ * desde el menú, en cambio, la ayuda pausa el visor como las demás hojas.
  *
  * Que ya se mostró se guarda en sessionStorage, en la misma clave de siempre, y se respeta al volver a
  * entrar en la misma pestaña.
@@ -97,7 +102,10 @@ export function montarAyudaMovimiento() {
         if (typeof window.cerrarHojasMovil === 'function') window.cerrarHojasMovil();
     };
 
-    window.abrirAyudaMovil = (quien) => {
+    // sinPausa: la hoja de la primera vez no pausa el visor (sincronizarVisor no cuenta lo que lleva data-sin-pausa).
+    window.abrirAyudaMovil = (quien, sinPausa = false) => {
+        if (sinPausa) panel.dataset.sinPausa = '1';
+        else delete panel.dataset.sinPausa;
         if (typeof window.abrirHojaMovil === 'function') window.abrirHojaMovil(panel, quien || null);
     };
 
@@ -105,8 +113,16 @@ export function montarAyudaMovimiento() {
     window.addEventListener('sv:hoja-movil-cerrada', (evento) => {
         if (evento.detail && evento.detail.hoja === panel) {
             primeraEntrada = false;
+            delete panel.dataset.sinPausa;
             guardarQueSeMostro(true);
         }
+    });
+
+    // Cuando la panorámica ya se ve: el visor dijo 'listo' y pasaron dos cuadros seguidos de la carcasa.
+    const cuandoSeVeLaPanoramica = () => new Promise((resolver) => {
+        const dosCuadros = () => requestAnimationFrame(() => requestAnimationFrame(resolver));
+        if (window.senderoRecorrido && window.senderoRecorrido.estado().listo) dosCuadros();
+        else window.addEventListener('sv360:listo', dosCuadros, { once: true });
     });
 
     // Al dar el primer paso (el primer 'parada' después del inicial) la hoja que salió sola se cierra.
@@ -146,9 +162,14 @@ export function montarAyudaMovimiento() {
             // La primera vez en la pestaña sale como hoja; después, solo desde el menú.
             if (!yaSeMostro()) {
                 primeraEntrada = true;
-                // Si el visor ya había informado su parada inicial antes de que saliera la hoja, esa es la primera.
-                paradas = window.senderoRecorrido && window.senderoRecorrido.estado().parada ? 1 : 0;
-                window.abrirAyudaMovil(null);
+                cuandoSeVeLaPanoramica().then(() => {
+                    const estado = window.senderoRecorrido && window.senderoRecorrido.estado();
+                    // Si el visitante ya salió del recorrido, o ya hay otra hoja abierta, no sale sola.
+                    if (!primeraEntrada || !estado || estado.oculta || document.querySelector('.hoja-movil--abierta')) return;
+                    // Si el visor ya había informado su parada inicial antes de que saliera la hoja, esa es la primera.
+                    paradas = estado.parada ? 1 : 0;
+                    window.abrirAyudaMovil(null, true);
+                });
             }
             return;
         }
