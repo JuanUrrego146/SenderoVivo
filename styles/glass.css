@@ -2781,13 +2781,6 @@
     transition: all 0.22s ease;
 }
 
-.eaab-platform-link:hover {
-    background: var(--sv-surface-panel-warm);
-    border-color: var(--sv-primary);
-    transform: translateY(-2px);
-    box-shadow: var(--sv-surface-shadow);
-}
-
 .trail-select-pill {
     background: transparent;
     color: var(--sv-text-muted);

@@ -36,10 +36,23 @@ function colorDeToken(nombreToken) {
  */
 const PENDIENTE_POI = /\[|\bpor (completar|verificar|confirmar|identificar|definir)\b/i;
 
-// Texto largo: se quitan las anotaciones y queda el resto de la frase.
+/*
+ * La app no tiene enlaces externos: ningún texto que se pinta lleva una URL. Quita cada https://… y www.… y
+ * el separador que queda colgando o duplicado (« · », «; » o «, »). El dato de config/*.json no se toca: las
+ * URL siguen ahí como documentación de la fuente, y en docs/terceros.md quedan completas.
+ */
+function quitarEnlaces(texto) {
+    const sinUrl = texto.replace(/\s*(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]]/gi, '');
+    if (sinUrl === texto) return texto;
+    return sinUrl
+        .replace(/\(\s*\)/g, '')
+        .replace(/([·;,])(?:\s*[·;,])+/g, '$1');
+}
+
+// Texto largo: se quitan las URL y las anotaciones, y queda el resto de la frase.
 function textoVisible(texto) {
     if (typeof texto !== 'string') return '';
-    return texto
+    return quitarEnlaces(texto)
         .replace(/\s*[·:]?\s*\[[^\]]*\]/g, '')
         .replace(/\s+([.,;:])/g, '$1')
         .replace(/\s{2,}/g, ' ')
