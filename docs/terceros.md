@@ -59,9 +59,9 @@ Los dos CC BY-SA obligan a compartir las versiones derivadas con la misma licenc
 | Archivo | Uso | Autoría y licencia | Estado |
 |---|---|---|---|
 | `assets/audio/AudioPrueba.mp3` | ambiente del recorrido (`ambienceUrl` en `config/soundscape.json`) | autoría propia del equipo, según una nota de David en `assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md` | 🔴 **Sin crédito formal.** Ningún archivo de créditos lo registra con autor y fecha: la única constancia es esa nota. Hay que confirmarlo con quien lo grabó antes de entregarlo. |
-| `v2/sonidos/pasos-tierra-1.mp3` y `pasos-tierra-2.mp3` | pasos del recorrido 360 | Mixkit, «Footsteps in woods loop» (efecto 533), Mixkit Sound Effects Free License (uso comercial permitido, sin atribución obligatoria) | con crédito (`v2/sonidos/CREDITOS.md`) |
-| `v2/sonidos/viento-cumbre.mp3` | viento de la cumbre | Mixkit, «Wind in the top of the mountain» (efecto 1267), Mixkit Sound Effects Free License | con crédito |
-| `v2/sonidos/pasos-tablas.mp3` | pasos sobre los puentes de madera | Pixabay, «FOOTSTEPS ON WOOD BRIDGE» de freesound_community, Pixabay Content License (uso comercial permitido, sin atribución obligatoria) | con crédito |
+| `v2/sonidos/pasos-tierra-1.mp3` y `pasos-tierra-2.mp3` | pasos del recorrido 360 | Mixkit, «Footsteps in woods loop» (efecto 533), https://mixkit.co/free-sound-effects/footsteps/, Mixkit Sound Effects Free License (uso comercial permitido, sin atribución obligatoria), https://mixkit.co/license/#sfxFree | con crédito (`v2/sonidos/CREDITOS.md`) |
+| `v2/sonidos/viento-cumbre.mp3` | viento de la cumbre | Mixkit, «Wind in the top of the mountain» (efecto 1267), https://mixkit.co/free-sound-effects/wind/, Mixkit Sound Effects Free License, https://mixkit.co/license/#sfxFree | con crédito |
+| `v2/sonidos/pasos-tablas.mp3` | pasos sobre los puentes de madera | Pixabay, «FOOTSTEPS ON WOOD BRIDGE» (sonido 99382) de freesound_community, https://pixabay.com/sound-effects/household-footsteps-on-wood-bridge-99382/, Pixabay Content License (uso comercial permitido, sin atribución obligatoria), https://pixabay.com/service/license-summary/ | con crédito |
 
 ### 2.3 Audios que están en el repositorio y la app no usa
 
