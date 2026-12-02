@@ -115,11 +115,48 @@ html, body.v2 { margin: 0; height: 100%; overflow: hidden; background: #1b1f1c; 
 @keyframes v2-flota { 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) { .v2-ave { animation: none; } }
 
-@media (max-width: 480px) {
+/* Indicador del borde: aparece cuando la flecha de avanzar queda fuera de la pantalla y señala hacia dónde
+   sigue el camino; tocarlo gira la vista hacia allá. */
+.v2-rumbo {
+    position: fixed; left: 8px; top: 60%; z-index: 21; transform: translateY(-50%);
+    display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px 0 8px; cursor: pointer;
+    font: 700 13px/1 var(--v2-letra); color: #fff; background: var(--v2-acento);
+    border: 2px solid #fbf5e4; border-radius: var(--v2-radio); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    animation: v2-llama 1.6s ease-in-out infinite;
+}
+.v2-rumbo.derecha { left: auto; right: 8px; flex-direction: row-reverse; padding: 0 8px 0 12px; }
+.v2-rumbo i { font-size: 16px; }
+.v2-rumbo[hidden] { display: none; }
+.v2-rumbo:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+@keyframes v2-llama { 50% { translate: -4px 0; } }
+.v2-rumbo.derecha { animation-name: v2-llama-der; }
+@keyframes v2-llama-der { 50% { translate: 4px 0; } }
+@media (prefers-reduced-motion: reduce) { .v2-rumbo { animation: none; } }
+
+/* Celular en vertical (Juan, 01/12: «veo como mucho UI en celular»): toda la parte de abajo en unos 82 px.
+   Un renglón bajo con ← · 5/257 · → y el giroscopio chico, y encima la barra de puntos como una línea fina
+   con puntos chicos, que al tocarla se abre con los puntos del tamaño de un dedo. */
+@media (max-width: 600px) {
+    .v2-barra { gap: 8px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--v2-margen-abajo, 0px)); }
+    .v2-boton { min-height: 40px; height: 40px; width: 40px; padding: 0; font-size: 15px; }
     .v2-boton span { display: none; }
-    .v2-boton { width: 48px; padding: 0; }
-    .v2-cuenta { min-width: 120px; }
-    .v2-hito { width: 24px; height: 24px; font-size: 11px; }
+    #giro.v2-boton { width: 34px; height: 34px; min-height: 34px; font-size: 13px; }
+    .v2-cuenta { min-width: 0; padding: 8px 12px; font-size: 13px; }
+    .v2-hitos {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px + var(--v2-margen-abajo, 0px));
+        width: min(88vw, 520px); height: 24px; transition: height .2s ease;
+    }
+    .v2-hitos-pista { height: 4px; margin-top: -2px; left: 10px; right: 10px; }
+    .v2-hitos-yo { width: 10px; height: 10px; border-width: 2px; }
+    .v2-hito { width: 18px; height: 18px; font-size: 8px; transition: width .2s ease, height .2s ease, font-size .2s ease; }
+    .v2-hitos.abierta { height: 44px; }
+    .v2-hitos.abierta .v2-hitos-pista { height: 6px; margin-top: -3px; }
+    .v2-hitos.abierta { width: 94vw; }
+    .v2-hitos.abierta .v2-hito { width: 26px; height: 26px; font-size: 11px; }
+    .v2-aviso {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 80px + var(--v2-margen-abajo, 0px));
+        padding: 6px 12px; font-size: 13px;
+    }
 }
 
 /* Escena, marcadores y etiquetas del visor (antes en un <style> dentro de index.html; la CSP no deja estilos en línea). */

@@ -26,6 +26,7 @@ const CUMBRE = 298;          // de p298 en adelante se está en el claro de la C
 const RAD = Math.PI / 180;
 const MOVIL = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const TACTIL = matchMedia('(pointer: coarse)').matches;
+const ESTRECHO = matchMedia('(max-width: 600px)');   // celular en vertical: la parte de abajo va compacta
 const PARAM = new URLSearchParams(location.search);
 // Dentro de la carcasa de la app (v2/index.html?embebido=1 en un iframe): sin cabecera, sin ficha ni silencio propios;
 // todo eso lo pide o lo recibe por postMessage, con el contrato de SenderoVivo-briefs/INTEGRACION-360-28-11.md §2.
@@ -123,6 +124,102 @@ const polen = new THREE.Points(polenGeo, new THREE.PointsMaterial({
     size: 0.035, map: new THREE.CanvasTexture(lienzo), transparent: true, opacity: 0.55, depthWrite: false, depthTest: false,
 }));
 aire.add(polen);
+
+// ---------------------------------------------------------------- flechas del camino
+// Juan, 01/12, en su iPhone: las flechas no se veían (caían debajo de la barra y se escondían) y pidió que
+// fueran más vistosas, «como que floten en 3D». Cada flecha son dos chevrones con volumen: cara de papel,
+// cantos más oscuros y un contorno verde oscuro que se lee sobre cielo, tierra u hojas. Flotan a 20 cm del
+// camino con su sombra en el piso, inclinadas hacia quien mira para no verse aplastadas desde 1,9 m de
+// altura, suben y bajan despacio y un pulso corre del chevrón de atrás al de adelante, en el sentido de la
+// marcha. Geometrías y materiales se comparten entre paradas (solo se ve la flecha de la parada actual).
+const FLECHA_ALTO = 0.2;               // m sobre el piso
+const FLECHA_INCLINA = 30 * RAD;       // la punta se levanta hacia adelante
+const MENOS_MOVIMIENTO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Un chevrón de brazos de `largo` m desde el vértice y medio grosor `s`, con la punta hacia +Y.
+function formaChevron(s, largo) {
+    const fi = Math.atan2(0.2, 0.3), c = Math.cos(fi), sn = Math.sin(fi);
+    const ex = largo * c, ey = -largo * sn, nx = sn * s, ny = c * s;
+    const f = new THREE.Shape();
+    f.moveTo(0, s / c);
+    f.lineTo(ex + nx, ey + ny);
+    f.lineTo(ex - nx, ey - ny);
+    f.lineTo(0, -s / c);
+    f.lineTo(-ex + nx, ey - ny);
+    f.lineTo(-ex - nx, ey + ny);
+    f.closePath();
+    return f;
+}
+// La forma va acostada: +Y de la forma queda hacia adelante (-Z) y el grosor hacia arriba (+Y).
+function volumen(forma, grosor) {
+    const g = new THREE.ExtrudeGeometry(forma, { depth: grosor, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    return g;
+}
+const FLECHA = (() => {
+    const cuerpo = volumen(formaChevron(0.06, 0.36), 0.06);
+    const contorno = volumen(formaChevron(0.095, 0.395), 0.05);
+    contorno.translate(0, -0.014, 0);
+    const opciones = { transparent: true, depthTest: true, depthWrite: true };
+    // un juego de materiales por chevrón (0 el de atrás, 1 el de adelante) para el pulso
+    const mats = [0, 1].map(() => ({
+        cara: new THREE.MeshBasicMaterial({ color: 0xfbf5e4, ...opciones }),
+        canto: new THREE.MeshBasicMaterial({ color: 0xbfa877, ...opciones }),
+        borde: new THREE.MeshBasicMaterial({ color: 0x173322, ...opciones }),
+    }));
+    // sombra: mancha suave en el piso
+    const lienzoS = document.createElement('canvas');
+    lienzoS.width = lienzoS.height = 64;
+    const cs = lienzoS.getContext('2d');
+    const gs = cs.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gs.addColorStop(0, 'rgba(10,16,12,0.85)');
+    gs.addColorStop(0.55, 'rgba(10,16,12,0.45)');
+    gs.addColorStop(1, 'rgba(10,16,12,0)');
+    cs.fillStyle = gs;
+    cs.fillRect(0, 0, 64, 64);
+    const sombraGeo = new THREE.PlaneGeometry(1.0, 1.15).rotateX(-Math.PI / 2);
+    const sombraMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lienzoS), transparent: true, depthTest: false, depthWrite: false, opacity: 0.55 });
+    // zona de toque: una caja invisible algo más grande que la flecha, para no tener que atinarle
+    const toqueGeo = new THREE.BoxGeometry(0.95, 0.3, 0.95);
+    const toqueMat = new THREE.MeshBasicMaterial({ visible: false });
+    return { cuerpo, contorno, mats, sombraGeo, sombraMat, toqueGeo, toqueMat };
+})();
+// La flecha se dibuja encima de la foto pero con volumen propio: la sombra, que va primero (renderOrder 10),
+// borra la profundidad de la foto y después el contorno y el cuerpo se tapan bien entre ellos.
+const borrarProfundidad = (r) => r.clearDepth();
+function crearFlecha(dir, yaw, piso) {
+    const raiz = new THREE.Group();
+    raiz.position.copy(piso);
+    raiz.rotation.y = -yaw;
+    raiz.userData.ir = dir;
+    const sombra = new THREE.Mesh(FLECHA.sombraGeo, FLECHA.sombraMat);
+    sombra.position.y = 0.02;
+    sombra.renderOrder = 10;
+    sombra.frustumCulled = false;   // si se descarta, no borra la profundidad y la foto tapa la flecha
+    sombra.onBeforeRender = borrarProfundidad;
+    sombra.raycast = () => {};
+    raiz.add(sombra);
+    const flota = new THREE.Group();
+    flota.rotation.x = FLECHA_INCLINA;
+    if (dir < 0) flota.scale.setScalar(0.8);   // la de volver, un poco más chica
+    raiz.add(flota);
+    // la de avanzar lleva dos chevrones; la de volver, uno solo y más chica, para que no se confundan
+    const chevrones = [];
+    for (const k of (dir > 0 ? [0, 1] : [1])) {
+        const ch = new THREE.Group();
+        ch.position.z = dir > 0 ? (k ? -0.17 : 0.17) : 0;
+        const borde = new THREE.Mesh(FLECHA.contorno, FLECHA.mats[k].borde);
+        borde.renderOrder = 11;
+        const cuerpo = new THREE.Mesh(FLECHA.cuerpo, [FLECHA.mats[k].cara, FLECHA.mats[k].canto]);
+        cuerpo.renderOrder = 12;
+        ch.add(borde, cuerpo);
+        flota.add(ch);
+        chevrones[k] = ch;
+    }
+    flota.add(new THREE.Mesh(FLECHA.toqueGeo, FLECHA.toqueMat));
+    raiz.userData.flota = flota;
+    raiz.userData.chevrones = chevrones;
+    return raiz;
+}
 
 // ---------------------------------------------------------------- texturas y profundidad
 const cargadorTex = new THREE.TextureLoader();
@@ -448,36 +545,24 @@ class Parada {
         t.dispose();
     }
 
-    // Flechas sobre el camino (Juan, 28/11: «que las flechas se ubiquen mejor»). Antes iban a 2,4 m, a −38°:
-    // quedaban al borde de abajo de la pantalla, medio tapadas por los botones, y flotaban o se hundían
-    // porque el piso se suponía plano a 1,9 m. Ahora van a 3,6 m (unos −28°, a la vista sobre los botones),
-    // apoyadas en el piso que da la profundidad de la foto en esa dirección, y se dibujan encima de todo.
+    // Flechas sobre el camino, a 3,6 m por delante (en el rumbo del camino anotado para esta foto, el de
+    // datos/ajustes_rumbo.csv) y por detrás, en el piso que da la profundidad de la foto en esa dirección.
+    // Si ahí no hay piso confiable (una mata tapa, o la profundidad no da), van sobre el piso supuesto plano a
+    // 1,9 m: antes no se dibujaban, y la flecha tiene que estar siempre.
     flechas() {
-        const tex = cargadorTex.load('flecha.svg');
-        tex.colorSpace = THREE.SRGBColorSpace;
-        this.flechaTex = tex;
         this.dianas = [];
         for (const dir of [1, -1]) {
             if ((dir > 0 && !this.siguiente) || (dir < 0 && !this.anterior)) continue;
             const yaw = (this.rumbo + (dir > 0 ? 0 : 180)) * RAD;
             const elev = -Math.atan2(ALTURA, FLECHA_DIST);
-            const punto = dirLocal(yaw, elev).multiplyScalar(this.prof(yaw, elev));
-            // sin piso confiable en esa dirección (una mata tapa, o la profundidad no da) no se dibuja: los
-            // botones de abajo siguen sirviendo para avanzar
-            if (!Number.isFinite(punto.y) || punto.y > -ALTURA + 0.6 || punto.y < -ALTURA - 0.8) continue;
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
-                new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, opacity: 0.9 }));
-            m.position.copy(punto);
-            m.position.y += 0.04;
-            m.rotation.set(-Math.PI / 2, 0, -yaw, 'YXZ');
-            m.rotation.order = 'YXZ';
-            m.rotation.y = -yaw;
-            m.rotation.x = -Math.PI / 2;
-            m.userData.ir = dir;
-            m.userData.propio = true;
-            m.renderOrder = 3;
-            this.grupo.add(m);
-            this.dianas.push(m);
+            let punto = dirLocal(yaw, elev).multiplyScalar(this.prof(yaw, elev));
+            if (!Number.isFinite(punto.y) || punto.y > -ALTURA + 0.6 || punto.y < -ALTURA - 0.8) {
+                punto = dirLocal(yaw, elev).multiplyScalar(Math.hypot(ALTURA, FLECHA_DIST));
+            }
+            const flecha = crearFlecha(dir, yaw, punto);
+            flecha.visible = false;   // se muestra en reposo, desde ubicarFlechas
+            this.grupo.add(flecha);
+            this.dianas.push(flecha);
         }
     }
 
@@ -568,7 +653,6 @@ class Parada {
         for (const t of this.n0) t.dispose();
         this.n0 = [];
         this.conN0 = false;
-        this.flechaTex?.dispose();
         this.gen++;
         this.cancelarPendientes();
         this.listo = null;
@@ -628,7 +712,8 @@ function actualizarDetalle(p, ahora) {
 // ---------------------------------------------------------------- estado de la vista
 const vista = { yaw: 0, pitch: -0.05, fov: FOV };
 let giroActivo = false, giroQ = null, giroOff = 0;
-const tmp = new THREE.Vector3();
+let giroVista = null;   // { ini, fin, pIni, pFin, t0 }: giro animado de la vista hacia el camino
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 
 function orientarCamara(centro, tiempo, extra = 0) {
     let yaw = vista.yaw, pitch = vista.pitch;
@@ -714,6 +799,7 @@ async function iniciar() {
     function fichaSeAbre() {
         sonido.fichaAbierta(true);
         fichaAbierta = true;
+        ocultarRumbo();
         if (MOVIL && actual) {
             for (const q of paradas.values()) if (q !== actual && q.listo) q.liberar();
             for (const m of actual.mosaicos) actual.soltarN1(m);
@@ -824,6 +910,14 @@ async function iniciar() {
             : '<svg class="ic" aria-hidden="true"><use href="../assets/ilustraciones/iconos.svg#sonido"/></svg>';
     };
     pintarSonido(sonido.mudo);
+    // Avisos: los de lo que hay para ver se van solos; los de error se quedan hasta el siguiente aviso.
+    const elAvisoTexto = document.getElementById('aviso');
+    let plazoAviso = 0;
+    function avisar(texto, ms = 0) {
+        clearTimeout(plazoAviso);
+        elAvisoTexto.textContent = texto;
+        if (texto && ms) plazoAviso = setTimeout(() => { elAvisoTexto.textContent = ''; }, ms);
+    }
     bSonido.addEventListener('click', () => { sonido.despertar(); pintarSonido(sonido.alternarMudo()); });
     window.addEventListener('pointerdown', () => sonido.despertar());
 
@@ -872,6 +966,20 @@ async function iniciar() {
         const i = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (lista.length - 1));
         saltar(lista[i].id);
     });
+    // En el celular la barra es una línea fina con puntos chicos (Juan, 01/12: «veo como mucho UI en celular»).
+    // El primer toque la abre, con los puntos del tamaño de un dedo; el siguiente salta. Se cierra sola a los 5 s.
+    const navHitos = document.getElementById('hitos');
+    let cierreHitos = 0;
+    const cerrarHitos = () => { clearTimeout(cierreHitos); navHitos.classList.remove('abierta'); };
+    navHitos.addEventListener('click', (e) => {
+        if (!ESTRECHO.matches) return;
+        clearTimeout(cierreHitos);
+        cierreHitos = setTimeout(cerrarHitos, 5000);
+        if (navHitos.classList.contains('abierta')) { setTimeout(cerrarHitos, 300); return; }
+        e.stopPropagation();
+        e.preventDefault();
+        navHitos.classList.add('abierta');
+    }, true);
     function pintarAvance(p) {
         const f = fraccion(p.i) * 100;
         pista.querySelector('.v2-hitos-avance').style.width = `${f}%`;
@@ -896,7 +1004,9 @@ async function iniciar() {
         actual = p;
         paradaActual = p;
         ultimaLlegada = performance.now();
-        cuenta.textContent = `Parada ${p.i + 1} de ${paradas.size}`;
+        // en el celular, «5/257» en un renglón bajo; el lector de pantalla oye la frase completa
+        cuenta.textContent = ESTRECHO.matches ? `${p.i + 1}/${paradas.size}` : `Parada ${p.i + 1} de ${paradas.size}`;
+        cuenta.setAttribute('aria-label', `Parada ${p.i + 1} de ${paradas.size}`);
         pintarAvance(p);
         const sig = hitos.find((h) => h.i > p.i);
         enviar('parada', {
@@ -907,7 +1017,8 @@ async function iniciar() {
         bVolver.disabled = !p.anterior;
         bAvanzar.disabled = !p.siguiente;
         const aqui = puntos.filter((u) => u.nodo === p.id);
-        document.getElementById('aviso').textContent = aqui.length ? `Para ver aquí: ${aqui.map((u) => pois.get(u.poiId).commonName).join(', ')}.` : '';
+        // el aviso de lo que hay para ver se va solo a los 5 s: quieto tapaba la vista y las flechas
+        avisar(aqui.length ? `Para ver aquí: ${aqui.map((u) => pois.get(u.poiId).commonName).join(', ')}.` : '', 5000);
         cercanas();
         sonido.viento(p.orden >= CUMBRE);
         precargar(p);
@@ -957,7 +1068,7 @@ async function iniciar() {
             // la parada no se pudo bajar (sin conexión, o todavía no está publicada): se queda aquí
             B.liberar();
             sostenido = 0;
-            document.getElementById('aviso').textContent = 'No se pudo cargar la parada siguiente. Intenta de nuevo en un momento.';
+            avisar('No se pudo cargar la parada siguiente. Intenta de nuevo en un momento.');
             enviar('error', { mensaje: `No se pudo cargar la parada ${destino}.`, paradaId: A.id });
             return;
         }
@@ -970,6 +1081,7 @@ async function iniciar() {
         paso = { A, B, dir, t0: performance.now(), yawIni: vista.yaw, yawFin: giro ? yawIda : vista.yaw };
         A.ocultarHtml();
         for (const m of [...(A.dianas || []), ...(B.dianas || [])]) m.visible = false;
+        ocultarRumbo();
         sonido.efecto(TABLAS.has(B.id) || TABLAS.has(A.id) ? 'sonidos/pasos-tablas.mp3'
             : (B.i % 2 ? 'sonidos/pasos-tierra-1.mp3' : 'sonidos/pasos-tierra-2.mp3'), 0.9);
     }
@@ -992,12 +1104,11 @@ async function iniciar() {
         const B = paradas.get(id);
         if (!B) return;
         actual.cancelarPendientes();
-        const aviso = document.getElementById('aviso');
         try {
             await conIndicador(B.cargar(puntos, pois));
         } catch {
             B.liberar();
-            aviso.textContent = 'No se pudo cargar ese punto. Intenta de nuevo en un momento.';
+            avisar('No se pudo cargar ese punto. Intenta de nuevo en un momento.');
             return;
         }
         if (paso) return;
@@ -1008,6 +1119,7 @@ async function iniciar() {
         paso = { A: actual, B, dir: 0, salto: true, t0: performance.now(), yawIni: vista.yaw, yawFin: vista.yaw };
         actual.ocultarHtml();
         for (const m of [...(actual.dianas || []), ...(B.dianas || [])]) m.visible = false;
+        ocultarRumbo();
     }
 
     // ----- entrada: arrastrar, rueda, pellizco, teclado y toques -----
@@ -1017,6 +1129,7 @@ async function iniciar() {
     lienzo3d.addEventListener('pointerdown', (e) => {
         punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
         lienzo3d.setPointerCapture(e.pointerId);
+        giroVista = null;   // arrastrar corta el giro hacia el camino
         if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, yaw: vista.yaw, pitch: vista.pitch, mov: 0 };
         if (punteros.size === 2) {
             const [a, b] = [...punteros.values()];
@@ -1030,11 +1143,10 @@ async function iniciar() {
         if (e.pointerType !== 'mouse' || punteros.size || !actual || paso) return;
         const r = lienzo3d.getBoundingClientRect();
         rayoMouse.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camara);
-        const hit = rayoMouse.intersectObjects((actual.dianas || []).filter((m) => m.visible), false)[0]?.object || null;
+        let hit = rayoMouse.intersectObjects((actual.dianas || []).filter((m) => m.visible), true)[0]?.object || null;
+        while (hit && hit.userData.ir === undefined) hit = hit.parent;
         if (hit === resaltada) return;
-        if (resaltada) { resaltada.scale.setScalar(1); resaltada.material.opacity = 0.9; }
         resaltada = hit;
-        if (hit) { hit.scale.setScalar(1.15); hit.material.opacity = 1; }
         lienzo3d.style.cursor = hit ? 'pointer' : '';
     });
     lienzo3d.addEventListener('pointermove', (e) => {
@@ -1134,19 +1246,103 @@ async function iniciar() {
     window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, THREE, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
         abrir: (id) => abrirFicha(pois.get(id)), cerrar: () => app.fire('poi:request-close') };
 
-    // Las flechas se dibujan encima de todo; si caen sobre la barra o los botones de abajo, o fuera de la
-    // pantalla, se esconden (en el iPhone salían sobre el botón de avanzar).
-    const zonaBotones = () => document.getElementById('hitos').getBoundingClientRect().top - 8;
-    const ubicarFlechas = (p) => {
-        const limite = zonaBotones();
-        for (const m of p.dianas || []) {
-            tmp.setFromMatrixPosition(m.matrixWorld).project(camara);
-            const y = (1 - tmp.y) / 2 * innerHeight;
-            m.visible = tmp.z < 1 && Math.abs(tmp.x) < 0.92 && tmp.y < 0.95 && y < limite;
-        }
+    // Las flechas nunca quedan debajo de la interfaz (Juan, 01/12: en el iPhone caían bajo la barra y se
+    // escondían, y no se veía ninguna). Si al mirar la flecha cae sobre la franja de abajo (barras de este visor
+    // y lo que pida margenAbajo) o sobre la de arriba, sube o baja en la pantalla hasta quedar justo fuera de
+    // ella, a la misma distancia de la cámara: queda flotando más alto y su sombra sigue en el piso.
+    const elHitos = document.getElementById('hitos'), elBarra = document.querySelector('.v2-barra');
+    const elAviso = document.getElementById('aviso'), elCabecera = document.querySelector('.v2-cabecera');
+    const franjaAbajo = () => {
+        let y = Math.min(elHitos.getBoundingClientRect().top, elBarra.getBoundingClientRect().top);
+        if (!elAviso.hidden && elAviso.textContent) y = Math.min(y, elAviso.getBoundingClientRect().top);
+        return y - 10;
     };
+    // arriba: la cabecera propia; dentro de la carcasa, su cabecera y su panel ocupan cerca del 30 % de arriba
+    const franjaArriba = () => (EMBEBIDO ? innerHeight * 0.3 : Math.max(innerHeight * 0.22, elCabecera.getBoundingClientRect().bottom + 10));
+    // Indicador en el borde: si la flecha de avanzar queda fuera de la pantalla (se mira a un lado o atrás),
+    // señala hacia dónde sigue el camino; tocarlo gira la vista hacia allá.
+    const indicadorRumbo = document.createElement('button');
+    indicadorRumbo.type = 'button';
+    indicadorRumbo.className = 'v2-rumbo';
+    indicadorRumbo.hidden = true;
+    indicadorRumbo.setAttribute('aria-label', 'Girar hacia donde sigue el camino');
+    const iconoRumbo = document.createElement('i');
+    iconoRumbo.setAttribute('aria-hidden', 'true');
+    const textoRumbo = document.createElement('span');
+    textoRumbo.textContent = 'Camino';
+    indicadorRumbo.append(iconoRumbo, textoRumbo);
+    document.body.appendChild(indicadorRumbo);
+    indicadorRumbo.addEventListener('click', () => {
+        if (!actual) return;
+        sonido.despertar();
+        const fin = (actual.off + actual.rumbo) * RAD;
+        if (giroActivo) { giroOff += difAng(fin, vista.yaw); return; }
+        giroVista = { ini: vista.yaw, fin: vista.yaw + difAng(fin, vista.yaw), pIni: vista.pitch,
+            pFin: Math.min(0.1, Math.max(-0.3, vista.pitch)), t0: performance.now() };
+    });
+    let ladoRumbo = 0;
+    const ubicarFlechas = (p, ahora) => {
+        const dianas = p.dianas || [];
+        camara.updateMatrixWorld();
+        const H = innerHeight;
+        const abajo = franjaAbajo(), arriba = Math.min(franjaArriba(), abajo - 40);
+        const aparece = suave(entre(0, 380, ahora - ultimaLlegada));
+        const s = ahora / 1000;
+        const vaiven = MENOS_MOVIMIENTO ? 0 : 0.035 * Math.sin(s * 2.1);
+        FLECHA.sombraMat.opacity = 0.55 * aparece;
+        for (const k of [0, 1]) {
+            const pulso = MENOS_MOVIMIENTO ? 1 : 0.5 + 0.5 * Math.sin(s * 3.4 - k * 1.2);
+            const m = FLECHA.mats[k];
+            m.cara.opacity = m.canto.opacity = m.borde.opacity = aparece * (0.8 + 0.2 * pulso);
+            for (const d of dianas) d.userData.chevrones[k]?.scale.setScalar(1 + 0.07 * pulso);
+        }
+        let avance = null;
+        for (const d of dianas) {
+            d.visible = true;
+            const f = d.userData.flota;
+            f.position.set(0, FLECHA_ALTO + vaiven, 0);
+            const escala = (d.userData.ir < 0 ? 0.8 : 1) * (d === resaltada ? 1.12 : 1);
+            f.scale.setScalar(escala);
+            d.updateMatrixWorld(true);
+            tmp.setFromMatrixPosition(f.matrixWorld);
+            tmp2.copy(tmp).applyMatrix4(camara.matrixWorldInverse);
+            const delante = tmp2.z < -0.3, camX = tmp2.x;
+            let enPantalla = false, y = H * 0.6;
+            if (delante) {
+                tmp.project(camara);
+                enPantalla = Math.abs(tmp.x) < 0.9;
+                y = (1 - tmp.y) / 2 * H;
+                // cuánto sube y baja la flecha en pantalla desde su centro: la punta del chevrón de adelante y
+                // la cola del de atrás, con el contorno
+                const pantallaY = (v) => (1 - v.applyMatrix4(f.matrixWorld).project(camara).y) / 2 * H;
+                const ya = pantallaY(tmp2.set(0, 0.07, -0.29)), yb = pantallaY(tmp2.set(0, 0, d.userData.ir > 0 ? 0.47 : 0.1));
+                const sube = Math.max(0, y - Math.min(ya, yb)) + 4, baja = Math.max(0, Math.max(ya, yb) - y) + 4;
+                const lo = arriba + sube, hi = Math.max(lo, abajo - baja);
+                const yObj = Math.min(hi, Math.max(lo, y));
+                if (Math.abs(yObj - y) > 0.5) {
+                    tmp.y = 1 - 2 * yObj / H;
+                    tmp.unproject(camara);
+                    f.position.copy(d.worldToLocal(tmp));
+                    y = yObj;
+                }
+            }
+            if (d.userData.ir > 0) avance = { enPantalla, delante, x: camX, y: Math.min(abajo - 30, Math.max(arriba + 30, y)) };
+        }
+        // indicador del borde
+        const mostrar = Boolean(avance && !avance.enPantalla && aparece >= 1);
+        if (mostrar) {
+            const lado = avance.x >= 0 ? 1 : -1;
+            if (lado !== ladoRumbo) {
+                ladoRumbo = lado;
+                indicadorRumbo.classList.toggle('derecha', lado > 0);
+                iconoRumbo.className = `fa-solid ${lado > 0 ? 'fa-chevron-right' : 'fa-chevron-left'}`;
+            }
+            indicadorRumbo.style.top = `${Math.round(avance.y)}px`;
+        }
+        if (indicadorRumbo.hidden === mostrar) indicadorRumbo.hidden = !mostrar;
+    };
+    const ocultarRumbo = () => { indicadorRumbo.hidden = true; };
     const proyectar = (p) => {
-        ubicarFlechas(p);
         for (const m of p.marcas) {
             tmp.copy(m.punto).applyMatrix4(p.grupo.matrixWorld).project(camara);
             const visible = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
@@ -1234,8 +1430,15 @@ async function iniciar() {
             renderer.render(escenaMezcla, camOrto);
             if (t >= 1) terminarPaso();
         } else if (actual) {
+            if (giroVista) {
+                const t = suave(entre(0, 650, ahora - giroVista.t0));
+                vista.yaw = giroVista.ini + (giroVista.fin - giroVista.ini) * t;
+                vista.pitch = giroVista.pIni + (giroVista.pFin - giroVista.pIni) * t;
+                if (t >= 1) giroVista = null;
+            }
             orientarCamara(actual.pos, ahora);
             polen.position.copy(camara.position);
+            ubicarFlechas(actual, ahora);
             renderer.setRenderTarget(null);
             renderer.render(actual.escena, camara);
             proyectar(actual);
