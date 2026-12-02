@@ -70,7 +70,11 @@ const dirLocal = (lon, lat) => new THREE.Vector3(Math.cos(lat) * Math.sin(lon), 
 // ---------------------------------------------------------------- render
 const contenedor = document.getElementById('escena');
 const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL, powerPreference: 'high-performance' });
-renderer.setPixelRatio(BAJO ? 1 : Math.min(devicePixelRatio, 2));   // antes 1,5 en el computador: en pantallas de alta densidad se perdía detalle
+// Densidad del lienzo. Juan, 01/12, en su iPhone de densidad 3: «se ve como en resolución 720p». Con el tope
+// de 2 el lienzo medía 780 x 1688 en una pantalla de 1170 x 2532, estirado 1,5 veces. En el celular el tope
+// sube a 3 (la densidad real); el computador sigue en 2 y el nivel bajo en 1. ?densidad=N lo fuerza para medir.
+const DENSIDAD = Number(PARAM.get('densidad')) || (BAJO ? 1 : Math.min(devicePixelRatio, MOVIL ? 3 : 2));
+renderer.setPixelRatio(DENSIDAD);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 contenedor.appendChild(renderer.domElement);
 const camara = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
@@ -301,12 +305,38 @@ async function leerProfundidad(url) {
 // iPhone, subía la saturación media de las panorámicas p045, p142 y p006 de 58, 53 y 49 a 91, 79 y 76 y
 // oscurecía las sombras con contraste; esta la deja en 73, 64 y 59, a mitad de camino, y la luminancia
 // media sube de 61,8, 61,0 y 54,6 a 63,6, 62,8 y 56,3 (L de 0 a 100). ?color=0 lo apaga para comparar.
-const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.28, verde: 0.16, azul: 0.14, contraste: 1.0, pivote: 0.42, gama: 0.92 };
+// 01/12, Juan en una pantalla 4K: «se ve como lavada». Medido en p094 contra los mosaicos publicados: sin el
+// ajuste el visor los reproduce (L media 27,7 frente a 27,6, desviación 19,6 frente a 20,4), así que el espacio
+// de color y el tone mapping están bien; lo que lavaba era la gama 0,92, que aclaraba los medios tonos y
+// levantaba los negros (L media 30,5, percentil 2 de 3,1 a 3,9). Ahora la gama queda en 1 y un contraste leve
+// (1,06 alrededor de 0,25, el tono medio de estas fotos de bosque) devuelve profundidad sin oscurecer: la L media
+// queda igual que la foto (27,7), la desviación sube de 19,9 a 20,9 y el croma de 9,0 a 12,8, como el del 28/11.
+const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.18, verde: 0.12, azul: 0.14, contraste: 1.06, pivote: 0.25, gama: 1.0 };
+// Enfoque al ampliar: en una pantalla que pide más píxeles por grado de los que tiene la foto (4K: unos 40
+// frente a 28), cada texel se estira y el filtro bilineal lo ablanda. Un enfoque suave, solo cuando la foto
+// se amplía y en proporción a cuánto, recupera el borde de las hojas sin tocar la imagen cuando se reduce.
+// ?nitidez=0 lo apaga; en el nivel bajo no va.
+const NITIDEZ = PARAM.get('nitidez') === '0' || BAJO ? 0 : 0.6;
 function conGrado(mat) {
-    if (!GRADO) return mat;
+    if (!GRADO && !NITIDEZ) return mat;
     const f = (x) => x.toFixed(3);
     mat.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+        if (NITIDEZ) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+            vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+            {
+                vec2 tam = vec2( textureSize( map, 0 ) );
+                vec2 px = 1.0 / tam;
+                // texels por píxel de pantalla: menos de 1 es que la foto se está ampliando
+                float tpp = max( length( dFdx( vMapUv * tam ) ), length( dFdy( vMapUv * tam ) ) );
+                float k = ${f(NITIDEZ)} * smoothstep( 1.0, 0.5, tpp );
+                vec3 vecinos = ( texture2D( map, vMapUv + vec2( px.x, 0.0 ) ).rgb + texture2D( map, vMapUv - vec2( px.x, 0.0 ) ).rgb
+                    + texture2D( map, vMapUv + vec2( 0.0, px.y ) ).rgb + texture2D( map, vMapUv - vec2( 0.0, px.y ) ).rgb ) * 0.25;
+                sampledDiffuseColor.rgb = max( sampledDiffuseColor.rgb + k * ( sampledDiffuseColor.rgb - vecinos ), 0.0 );
+            }
+            diffuseColor *= sampledDiffuseColor;
+        #endif`);
+        if (GRADO) sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
         {
             vec3 c = gl_FragColor.rgb;
             float verde = clamp((c.g - max(c.r, c.b)) * 8.0, 0.0, 1.0);
@@ -762,8 +792,14 @@ async function iniciar() {
     ajustar();
     if (TACTIL) document.body.classList.add('tactil');
     if (EMBEBIDO) document.body.classList.add('embebido');
-    const margen = (px) => document.documentElement.style.setProperty('--v2-margen-abajo', `${Math.max(0, Number(px) || 0)}px`);
-    margen(PARAM.get('margenAbajo'));
+    // Márgenes que pide la carcasa: abajo, su navegación; arriba (margenArriba, desde el 01/12), su línea de
+    // arriba. Nada de este visor va en esas franjas.
+    const px = (v) => `${Math.max(0, Number(v) || 0)}px`;
+    const margen = (abajo, arriba) => {
+        if (abajo !== undefined && abajo !== null) document.documentElement.style.setProperty('--v2-margen-abajo', px(abajo));
+        if (arriba !== undefined && arriba !== null) document.documentElement.style.setProperty('--v2-margen-arriba', px(arriba));
+    };
+    margen(PARAM.get('margenAbajo'), PARAM.get('margenArriba'));
     const [recorrido, catalogo, paisaje, datosHitos] = await Promise.all([
         json('datos/recorrido.json'), json('../config/pois.json'), json('../config/soundscape.json'), json('datos/hitos.json'),
     ]);
@@ -839,7 +875,7 @@ async function iniciar() {
                 break;
             }
             case 'margen':
-                margen(d.abajo);
+                margen(d.abajo, d.arriba);
                 break;
             default:
         }
@@ -1246,19 +1282,55 @@ async function iniciar() {
     window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, THREE, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
         abrir: (id) => abrirFicha(pois.get(id)), cerrar: () => app.fire('poi:request-close') };
 
+    // ?diag=1: recuadro de diagnóstico para que Juan mande una captura desde su teléfono o su pantalla (01/12,
+    // «se ve como en resolución 720p», «en una pantalla 4k se ve como lavada»). Sin diag no existe.
+    if (PARAM.get('diag') === '1') {
+        const diag = document.createElement('pre');
+        diag.className = 'v2-diag';
+        document.body.appendChild(diag);
+        const NIVEL_PX = { n1: 10240, n0: 5120, base: BAJO ? 1024 : 2048 };
+        const centro = new THREE.Vector3();
+        const pintar = () => {
+            if (!actual?.mosaicos.length) return;
+            // mosaico del centro de la vista, en coordenadas de la foto
+            camara.getWorldDirection(centro);
+            centro.applyQuaternion(actual.grupo.quaternion.clone().invert());
+            const lon = Math.atan2(centro.x, -centro.z), lat = Math.asin(Math.max(-1, Math.min(1, centro.y)));
+            const c = Math.min(COLS - 1, Math.floor((lon + Math.PI) / (2 * Math.PI) * COLS));
+            const r = Math.min(FILAS - 1, Math.floor((Math.PI / 2 - lat) / Math.PI * FILAS));
+            const m = actual.mosaico(c, r);
+            const nivel = m.t1 ? 'n1' : m.t0n ? 'n0' : 'base';
+            const lienzoGL = renderer.domElement;
+            const hfov = 2 * Math.atan(Math.tan(camara.fov * RAD / 2) * camara.aspect) / RAD;
+            const mem = memoria();
+            diag.textContent = [
+                `perfil ${BAJO ? 'bajo' : MOVIL ? 'celular' : 'computador'}${NIVEL_PEDIDO ? ` (forzado ${NIVEL_PEDIDO})` : ''}${EMBEBIDO ? ' · en la carcasa' : ''}`,
+                `densidad pantalla ${devicePixelRatio} · lienzo ${renderer.getPixelRatio()}`,
+                `lienzo ${lienzoGL.width} x ${lienzoGL.height} · css ${innerWidth} x ${innerHeight}`,
+                `centro: mosaico ${c},${r} en ${nivel} (${NIVEL_PX[nivel]})`,
+                `px por grado: foto ${(NIVEL_PX[nivel] / 360).toFixed(1)} · pantalla ${(lienzoGL.width / hfov).toFixed(1)} (campo ${hfov.toFixed(0)}°)`,
+                `deviceMemory ${navigator.deviceMemory ?? 'no lo da'} · núcleos ${navigator.hardwareConcurrency ?? 'no lo da'}`,
+                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}`,
+                `parada ${actual.id}`,
+            ].join('\n');
+        };
+        setInterval(pintar, 500);
+    }
+
     // Las flechas nunca quedan debajo de la interfaz (Juan, 01/12: en el iPhone caían bajo la barra y se
     // escondían, y no se veía ninguna). Si al mirar la flecha cae sobre la franja de abajo (barras de este visor
     // y lo que pida margenAbajo) o sobre la de arriba, sube o baja en la pantalla hasta quedar justo fuera de
     // ella, a la misma distancia de la cámara: queda flotando más alto y su sombra sigue en el piso.
     const elHitos = document.getElementById('hitos'), elBarra = document.querySelector('.v2-barra');
     const elAviso = document.getElementById('aviso'), elCabecera = document.querySelector('.v2-cabecera');
-    const franjaAbajo = () => {
-        let y = Math.min(elHitos.getBoundingClientRect().top, elBarra.getBoundingClientRect().top);
-        if (!elAviso.hidden && elAviso.textContent) y = Math.min(y, elAviso.getBoundingClientRect().top);
-        return y - 10;
+    const franjaAbajo = () => Math.min(elHitos.getBoundingClientRect().top, elBarra.getBoundingClientRect().top) - 10;
+    // arriba: la cabecera propia, o dentro de la carcasa el 30 % de arriba (su línea de arriba), y el aviso, que
+    // desde el 01/12 va arriba y no en la zona de las flechas
+    const franjaArriba = () => {
+        let y = EMBEBIDO ? innerHeight * 0.3 : Math.max(innerHeight * 0.22, elCabecera.getBoundingClientRect().bottom + 10);
+        if (elAviso.textContent) y = Math.max(y, elAviso.getBoundingClientRect().bottom + 10);
+        return y;
     };
-    // arriba: la cabecera propia; dentro de la carcasa, su cabecera y su panel ocupan cerca del 30 % de arriba
-    const franjaArriba = () => (EMBEBIDO ? innerHeight * 0.3 : Math.max(innerHeight * 0.22, elCabecera.getBoundingClientRect().bottom + 10));
     // Indicador en el borde: si la flecha de avanzar queda fuera de la pantalla (se mira a un lado o atrás),
     // señala hacia dónde sigue el camino; tocarlo gira la vista hacia allá.
     const indicadorRumbo = document.createElement('button');
