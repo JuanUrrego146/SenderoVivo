@@ -10,7 +10,7 @@ grado en el centro de la lente, asi que 10240 x 5120 es su resolucion nativa.
 
 Por parada:
 1. Cosido a 10240 x 5120 con Lanczos (coser.py), guardado en E:/SenderoV2/base10k.
-2. Reduccion de ruido que conserva bordes (fastNlMeansDenoisingColored, LIMPIEZA_H, desde el 01/12), color natural
+2. Reduccion de ruido que conserva bordes (limpiar: nlmeans en el brillo, color en coma flotante y tramado; LIMPIEZA_H), color natural
    (color.corregir_suave), enfoque leve de salida (enfoque_salida) y disco del suelo (parche_suelo: mismo casquete ajustado a la
    silueta de quien lleva la camara).
 3. Mosaicos WebP de calidad 90 (JPEG 85 hasta el 01/12) para el visor v2/recorrido3d.js, en <salida>/pNNN/ (v2/panoramas/pNNN):
@@ -54,6 +54,29 @@ def enfoque_salida(im, sigma=0.8, cantidad=0.45, umbral=2):
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
+def limpiar(im, h, sigma_color=2.0, tramado=0.35, busqueda=15):
+    """Reduccion de ruido (02/12). nlmeans solo en el brillo (Y de YCrCb, un canal de 8 bits), el color con un
+    desenfoque gaussiano en coma flotante, y el redondeo final con un tramado de +-0,7 niveles.
+    La version del 01/12 usaba fastNlMeansDenoisingColored, que trabaja en Lab de 8 bits: en los cielos lisos el color
+    quedaba redondeado a escalones gruesos y se veia en manchas de tono distinto (p303 y p306, a 1080p). Medido en
+    p306 (mosaico n1_5_0, cielo) y p094 (n1_3_1, follaje), en WebP 90: en el cielo desaparecen las mesetas; en el
+    follaje el ruido queda en 8,1 contra 8,47 de la version anterior y 9,99 de la foto, y los bordes en 191 contra
+    186 y 193. Ventana de busqueda de 15 px (OpenCV trae 21): en p006 casi no cambia y tarda menos de la mitad."""
+    import numpy as np
+    ycc = cv2.cvtColor(im.astype(np.float32) / 255.0, cv2.COLOR_BGR2YCrCb)
+    Y = ycc[..., 0] * 255.0
+    Yu = np.clip(Y + 0.5, 0, 255).astype(np.uint8)
+    Yd = cv2.fastNlMeansDenoising(Yu, None, h, 7, busqueda).astype(np.float32)
+    ycc[..., 0] = (Y + (Yd - Yu.astype(np.float32))) / 255.0
+    ycc[..., 1] = cv2.GaussianBlur(ycc[..., 1], (0, 0), sigma_color)
+    ycc[..., 2] = cv2.GaussianBlur(ycc[..., 2], (0, 0), sigma_color)
+    out = cv2.cvtColor(ycc, cv2.COLOR_YCrCb2BGR) * 255.0
+    if tramado:   # dos uniformes: tramado triangular, sin patron y fijo entre corridas
+        rng = np.random.default_rng(1)
+        out += (rng.uniform(-tramado, tramado, out.shape[:2]) + rng.uniform(-tramado, tramado, out.shape[:2])).astype(np.float32)[..., None]
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
 def una(repo, salida, n, archivo, extra):
     os.makedirs(BASE10K, exist_ok=True)
     bp = os.path.join(BASE10K, n + ".jpg")
@@ -65,9 +88,7 @@ def una(repo, salida, n, archivo, extra):
     # 01/12: reduccion de ruido que conserva bordes antes del color y del enfoque (Juan: «como con muchos puntos»).
     # Medido en p006 y p094 (prueba_limpieza.py): el ruido de las zonas planas baja 53 y 41 %, los bordes 9 y 5 %.
     if LIMPIEZA_H:
-        # ventana de busqueda de 15 px (OpenCV trae 21): en p006 el ruido queda en 0,60 contra 0,56 y los bordes en 158
-        # contra 156, y tarda 23 s en lugar de 55. Las primeras 41 paradas del 01/12 se hicieron con 21.
-        im = cv2.fastNlMeansDenoisingColored(im, None, LIMPIEZA_H, LIMPIEZA_H, 7, 15)
+        im = limpiar(im, LIMPIEZA_H)
     im = enfoque_salida(color.corregir_suave(im))
     sil = cv2.imread(os.path.join(parche_suelo.SILUETA, n + ".png"), cv2.IMREAD_GRAYSCALE)
     rho, el, az = parche_suelo.casquete(sil, extra)
@@ -83,12 +104,17 @@ def una(repo, salida, n, archivo, extra):
     # base de 1024 para el nivel bajo del visor (celulares modestos): unos 138 KB contra 485
     cv2.imwrite(os.path.join(d, "base1k.webp"), cv2.resize(im, (1024, 512), interpolation=cv2.INTER_AREA),
                 [cv2.IMWRITE_WEBP_QUALITY, CALIDAD_WEBP_1K])
+    # los mosaicos se codifican en paralelo (cv2 suelta el GIL): de 7 s a cerca de 1 por parada
+    from concurrent.futures import ThreadPoolExecutor
+    trabajos = []
     for k, (w, cols, rows) in enumerate(NIVELES):
         nivel = im if w == ANCHO else cv2.resize(im, (w, w // 2), interpolation=cv2.INTER_AREA)
         tw, th = w // cols, (w // 2) // rows
         for c in range(cols):
             for r in range(rows):
-                cv2.imwrite(os.path.join(d, "n%d_%d_%d.webp" % (k, c, r)), nivel[r * th:(r + 1) * th, c * tw:(c + 1) * tw], q)
+                trabajos.append((os.path.join(d, "n%d_%d_%d.webp" % (k, c, r)), nivel[r * th:(r + 1) * th, c * tw:(c + 1) * tw]))
+    with ThreadPoolExecutor(8) as hilos:
+        list(hilos.map(lambda t: cv2.imwrite(t[0], t[1], q), trabajos))
     peso = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))
     return peso
 
