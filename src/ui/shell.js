@@ -1926,7 +1926,8 @@ function sincronizarVisor() {
             (hoja && !hoja.classList.contains('translate-y-full')) ||
             (panel && !panel.classList.contains('hidden')) ||
             (album && !album.classList.contains('hidden')) ||
-            document.querySelector('.hoja-movil--abierta')
+            // la ayuda de la primera vez no pausa el visor (data-sin-pausa): ver src/ui/ayudaMovimiento.js
+            document.querySelector('.hoja-movil--abierta:not([data-sin-pausa])')
         );
         window.senderoRecorrido.fichaAbierta(hayAlgoAbierto);
     });
