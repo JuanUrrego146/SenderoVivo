@@ -92,6 +92,21 @@ Los `.glb` de `assets/models/` salen del trabajo del equipo y de su carpeta comp
 | Helecho arborescente, aliso, cusumbo y pino | Hechos por código por el equipo el 27/11/2026 (`scripts/modelos/mejora/sv_flora.py` y `sv_cusumbo.py`); no hay original de nadie |
 | Carpintero candela | Armado por el equipo el 27/11/2026 (`scripts/modelos/mejora/sv_nuevos.py`) sobre el cuerpo posado del pibí ahumado de Alberto Alemán, pintado como *Colaptes rivolii* y con el pico alargado |
 
+## 5 bis. Altitudes de las fichas
+
+El rango de altitud que muestran seis fichas (`altitudeRange` en `config/pois.json`) es el mínimo y el máximo de los registros de GBIF que traen altitud dentro del borde oriental de Bogotá (latitud 4,55 a 4,85 y longitud -74,06 a -73,98), redondeados a decenas hacia afuera. La ficha cita la fuente solo como texto (`altitudeSource`), porque la app no lleva enlaces externos; las consultas completas son estas.
+
+| Punto | Rango | Registros | Taxón en GBIF | Consulta |
+|---|---|---|---|---|
+| Colibrí chillón | 2.550 – 3.350 msnm | 286 | Colibri coruscans, https://www.gbif.org/species/5228474 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=5228474 (01/12/2026) |
+| Golondrina plomiza | 2.560 – 2.950 msnm | 106 | Orochelidon murina (en el backbone de GBIF figura como Notiochelidon murina), https://www.gbif.org/species/2489177 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=2489177 (01/12/2026) |
+| Helecho arborescente | 2.560 – 3.310 msnm | 20 | género Cyathea, https://www.gbif.org/species/2650273 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=2650273 (28/11/2026) |
+| Aliso | 2.500 – 3.160 msnm | 55 | Alnus acuminata, https://www.gbif.org/species/2876131 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=2876131 (28/11/2026) |
+| Cusumbo | 2.560 – 3.100 msnm | 10 | Nasuella olivacea (en el backbone de GBIF figura como Nasua olivacea), https://www.gbif.org/species/8618720 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=8618720 (28/11/2026) |
+| Pino | 2.540 – 3.220 msnm | 47 | género Pinus, https://www.gbif.org/species/2684241 | https://api.gbif.org/v1/occurrence/search?country=CO&decimalLatitude=4.55,4.85&decimalLongitude=-74.06,-73.98&elevation=1000,5000&taxonKey=2684241 (28/11/2026) |
+
+Las demás aves no muestran altitud porque su ficha la tiene vacía, y el puente queda por completar: no hay una altitud medida para él.
+
 ## 6. Fotos, escenas y luz
 
 | Pieza | Autoría y licencia |
