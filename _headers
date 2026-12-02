@@ -1,7 +1,7 @@
 # Cabeceras de seguridad de todo el sitio (Cloudflare Pages), con una sola política de contenido para la
 # carcasa y para el recorrido 360 (/v2/).
-# La política va en modo informe (Report-Only): el navegador avisa en la consola lo que bloquearía, pero no
-# bloquea nada. Pasa a obligatoria cuando un recorrido completo da cero avisos.
+# La política es obligatoria: el navegador bloquea todo script, letra, imagen o pedido que no salga del propio
+# sitio, así que un recurso nuevo se sirve desde el repositorio y no desde un dominio externo.
 # El único código en línea del sitio es el import map de v2/index.html; su huella va en script-src, dos veces:
 # la del texto con finales de línea LF, que es como lo sirve Cloudflare desde Git, y la del mismo texto con
 # CRLF, por si el sitio se copia a un servidor desde una carpeta de Windows. Si se cambia una letra de ese
@@ -12,7 +12,7 @@
 # Cuando se sepa el dominio del Acueducto, se agrega a frame-ancestors y se quita X-Frame-Options, que no
 # admite listas de dominios.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-TCQjodja3ktH01cTB7LwVQgTmMjeLTzCsuSoGtZ5I3U=' 'sha256-SiF3+wXewkfEds3Q+hM2d2pGfvCW7xJCBlJ3YZUUEPk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TCQjodja3ktH01cTB7LwVQgTmMjeLTzCsuSoGtZ5I3U=' 'sha256-SiF3+wXewkfEds3Q+hM2d2pGfvCW7xJCBlJ3YZUUEPk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
