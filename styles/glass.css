@@ -3500,6 +3500,12 @@ body,
     color: inherit;
 }
 
+/* El ícono del sonido ambiental (#btn-ambient-audio-toggle) trae su color en línea desde updateAmbientAudioButtons
+   (shell.js): verde sobre el fondo verde del botón activo, no se veía. Activo, toma el color claro del botón. */
+.render-btn.activa > i {
+    color: inherit !important;
+}
+
 /* Barra de progreso: ocre sobre la barra vacía */
 .telemetry-bar-bg {
     background: var(--sv-surface-bar);
