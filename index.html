@@ -207,9 +207,32 @@
         <!-- ============ ELEGIR SENDERO: los senderos de la EAAB por sector (config/senderos.json) ============ -->
         <section id="senderos-lista" class="senderos" role="dialog" aria-modal="true" aria-labelledby="senderos-titulo" hidden></section>
 
-        <!-- Cierre del recorrido: pantalla propia, todavía sin contenido; espera su ilustración -->
-        <section id="cierre-recorrido" hidden>
-            <div class="hueco-ilustracion" data-ilustracion="cierre"></div>
+        <!-- Cierre del recorrido: pantalla propia que sale al llegar a la última parada (src/ui/cierreRecorrido.js arma el nombre y las cifras) -->
+        <section id="cierre-recorrido" role="dialog" aria-modal="true" aria-labelledby="cierre-titulo" hidden>
+            <div class="cierre-contenido">
+                <div class="cierre-marco">
+                    <div class="hueco-ilustracion" data-ilustracion="cierre"></div>
+                </div>
+                <div class="cierre-texto">
+                    <span class="sendero-etiqueta">Recorrido completo</span>
+                    <h2 id="cierre-titulo" class="cierre-titulo" tabindex="-1"></h2>
+                    <ul class="cierre-cifras">
+                        <li id="cierre-paradas"></li>
+                        <li id="cierre-puntos"></li>
+                    </ul>
+                    <div class="cierre-frase">
+                        <p class="cierre-mirador">Llegaste al mirador de la Cumbre.</p>
+                        <p>Lo que viste sigue vivo en los Cerros Orientales: para visitarlo, reserva en la app Caminos de los Cerros Orientales y deja el camino como lo encontraste.</p>
+                    </div>
+                    <div class="cierre-botones">
+                        <button type="button" class="hero-btn-primary" data-accion="cierreVerAlbum">Ver mi álbum</button>
+                        <button type="button" class="hero-btn-primary" data-accion="cierreVerBitacora">Bitácora</button>
+                        <button type="button" class="hero-btn-secondary" data-accion="cierreElegirSendero">Elegir otro sendero</button>
+                        <button type="button" class="hero-btn-secondary" data-accion="cierreVolverAlInicio">Volver al inicio</button>
+                    </div>
+                    <button type="button" class="cierre-seguir" data-accion="cierreSeguirMirando">Seguir mirando el mirador</button>
+                </div>
+            </div>
         </section>
 
         <div id="preparar-visita-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="preparar-trail-title" data-accion-fondo="closePrepararVisita">
@@ -376,24 +399,16 @@
 
                             <!-- Plataforma de reservas y horario -->
                             <div class="mt-5 pt-4 border-t space-y-3" style="border-color: var(--sv-surface-border-subtle);">
-                                <a href="https://caminos.eaab.gov.co/" target="_blank" rel="noopener noreferrer" class="eaab-platform-link">
+                                <div class="eaab-platform-link">
                                     <div class="flex items-center gap-3">
                                         <div class="w-9 h-9 rounded-xl flex items-center justify-center text-base flex-shrink-0" style="background: var(--sv-secondary-surface); color: var(--sv-secondary); border: 1px solid var(--sv-secondary-border);">
                                             <i class="fa-regular fa-file-lines"></i>
                                         </div>
-                                        <div>
-                                            <span class="text-xs sm:text-[13.5px] font-bold font-syne block" style="color: var(--sv-text-primary);">
-                                                Plataforma EAAB Caminos de los Cerros
-                                            </span>
-                                            <span class="text-[11px] sm:text-xs" style="color: var(--sv-text-muted);">
-                                                Gestiona tu código de ingreso y reserva tu cupo gratuito
-                                            </span>
-                                        </div>
+                                        <p class="text-xs sm:text-[13.5px] font-bold font-syne m-0" style="color: var(--sv-text-primary);">
+                                            Reserva tu cupo en la app Caminos de los Cerros Orientales o en la página del Acueducto
+                                        </p>
                                     </div>
-                                    <div class="flex items-center gap-1.5 text-xs font-bold flex-shrink-0" style="color: var(--sv-primary);">
-                                        <i class="fa-solid fa-arrow-up-right-from-square text-[12px]"></i>
-                                    </div>
-                                </a>
+                                </div>
 
                                 <div class="flex items-center gap-2 text-[11.5px] sm:text-xs px-1" style="color: var(--sv-text-muted);">
                                     <i class="fa-regular fa-calendar-check" style="color: var(--sv-fauna-hover);"></i>

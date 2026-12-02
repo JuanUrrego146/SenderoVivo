@@ -140,8 +140,11 @@
     --sv-hueco-carga-alto: 240px;
     --sv-hueco-cabecera-proporcion: 4.2 / 1;
     --sv-hueco-cabecera-alto-min: 0px;
-    --sv-hueco-cierre-ancho: 320px;
-    --sv-hueco-cierre-alto: 240px;
+    /* Cierre del recorrido: la ilustración ocupa a lo sumo el 45 % del ancho y el 70 % del alto (en celular, 240 px de alto) */
+    --sv-cierre-ilu-ancho-max: 45vw;
+    --sv-cierre-ilu-alto-max: 70dvh;
+    --sv-cierre-ilu-proporcion: 640 / 510;
+    --sv-cierre-ancho-max: 1360px;
     --sv-hueco-especie-ancho: 96px;
     --sv-hueco-especie-alto: 96px;
     --sv-hueco-especie-fila: 64px;
@@ -291,8 +294,8 @@
         --sv-hueco-carga-ancho: 160px;
         --sv-hueco-carga-alto: 160px;
         --sv-hueco-cabecera-alto-min: 120px;
-        --sv-hueco-cierre-ancho: 240px;
-        --sv-hueco-cierre-alto: 180px;
+        --sv-cierre-ilu-ancho-max: 100%;
+        --sv-cierre-ilu-alto-max: 240px;
         --sv-hueco-especie-ancho: 72px;
         --sv-hueco-especie-alto: 72px;
         --sv-hueco-especie-fila: 56px;

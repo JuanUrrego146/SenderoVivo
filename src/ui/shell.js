@@ -36,10 +36,23 @@ function colorDeToken(nombreToken) {
  */
 const PENDIENTE_POI = /\[|\bpor (completar|verificar|confirmar|identificar|definir)\b/i;
 
-// Texto largo: se quitan las anotaciones y queda el resto de la frase.
+/*
+ * La app no tiene enlaces externos: ningún texto que se pinta lleva una URL. Quita cada https://… y www.… y
+ * el separador que queda colgando o duplicado (« · », «; » o «, »). El dato de config/*.json no se toca: las
+ * URL siguen ahí como documentación de la fuente, y en docs/terceros.md quedan completas.
+ */
+function quitarEnlaces(texto) {
+    const sinUrl = texto.replace(/\s*(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]]/gi, '');
+    if (sinUrl === texto) return texto;
+    return sinUrl
+        .replace(/\(\s*\)/g, '')
+        .replace(/([·;,])(?:\s*[·;,])+/g, '$1');
+}
+
+// Texto largo: se quitan las URL y las anotaciones, y queda el resto de la frase.
 function textoVisible(texto) {
     if (typeof texto !== 'string') return '';
-    return texto
+    return quitarEnlaces(texto)
         .replace(/\s*[·:]?\s*\[[^\]]*\]/g, '')
         .replace(/\s+([.,;:])/g, '$1')
         .replace(/\s{2,}/g, ' ')
@@ -73,6 +86,9 @@ function desdeContrato(poi) {
     else if (cat === 'flora') catColor = 'var(--sv-flora-color)';
     else catColor = 'var(--sv-patrimonio-color)';
 
+    // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
+    const altitudeRange = cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange);
+
     return {
         id: poi.id,
         name: campoVisible(poi.commonName) || 'Punto de interés',
@@ -88,8 +104,9 @@ function desdeContrato(poi) {
         // Una conservación pendiente no se muestra: nada de un «✓ Por verificar».
         conservation: campoVisible(poi.conservation),
         curiosity: campoVisible(poi.curiosity),
-        // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
-        altitudeRange: cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange),
+        altitudeRange,
+        // De dónde sale la altitud, como texto (campoVisible le quita la URL). Sin altitud a la vista, no hay fuente.
+        altitudeSource: altitudeRange ? campoVisible(poi.altitudeSource) : '',
         sightingTips: campoVisible(poi.sightingTips),
         fieldIdTips: campoVisible(poi.fieldIdTips),
 
@@ -529,6 +546,8 @@ function selectHotspot(id) {
                     ` : ''}
                 </div>
 
+                ${item.altitudeSource ? `<p class="fuente-altitud">Fuente: ${escaparHtml(item.altitudeSource)}</p>` : ''}
+
                 <h3 class="text-base sm:text-xl font-bold leading-snug tracking-tight font-syne mb-1" style="color: var(--sv-text-primary);">
                     ${escaparHtml(item.name)}
                 </h3>
@@ -766,8 +785,14 @@ function markAsDiscovered(id) {
 }
 
 
+/** Cuántos puntos del recorrido se han visto y cuántos hay: lo usan la tarjeta de seguimiento y la pantalla de cierre. */
+function resumenPuntosVistos() {
+    return { vistos: trailData.filter(x => x.discovered).length, total: trailData.length };
+}
+window.resumenPuntosVistos = resumenPuntosVistos;
+
 function updateDiscoveredProgress() {
-    const count = trailData.filter(x => x.discovered).length;
+    const count = resumenPuntosVistos().vistos;
     const elem = document.getElementById('discovered-counter');
     if (elem) {
         elem.innerText = `${count} de ${trailData.length} puntos vistos`;
@@ -1354,6 +1379,7 @@ function createAlbumCardHTML(item, idx, enElRecorrido = new Set()) {
                         </span>
                     ` : ''}
                 </div>
+                ${item.altitudeSource ? `<p class="fuente-altitud">Fuente: ${escaparHtml(item.altitudeSource)}</p>` : ''}
             </div>
 
             <!-- Descripción y curiosidad botánica/faunística -->
@@ -2080,7 +2106,9 @@ cargarCatalogo()
                 closeOnboarding();
                 const lobby = document.getElementById('trail-lobby');
                 if (lobby && lobby.classList.contains('reopened')) {
+                    // La portada se reabrió desde el cierre del recorrido: al cerrarla vuelve el visor, que seguía oculto.
                     closeTrailLobby();
+                    reanudarAudioAlVolverAlRecorrido();
                 }
                 if (window.app && typeof window.app.fire === 'function') {
                     window.app.fire('poi:request-close');

@@ -136,19 +136,19 @@ Ahora cada rebanada de la cabeza, perpendicular al eje de la nuca al pico, se ac
 
 | Archivo en `v5/` | Bytes | sha256 |
 |---|---|---|
-| `aguililla-de-swainson.glb` | 2319756 | `41a987a3b33eaeff4ce1446dd8d63f674b28800a96a3a2fea4a5907b28080784` |
-| `atlapetes-nuquipalido.glb` | 2713008 | `9dc5963dbf0ab5ccf9ba65d62cf621f88cb139562ee6d2e81d51b84ddc5cc45b` |
-| `carpintero-candela.glb` | 3589772 | `c8f30e4c92b0dcf91112580fffcd8949e7abfa3e9e7a33b7997d6d25d501f260` |
+| `aguililla-de-swainson.glb` | 2283180 | `5fc19160ab99c037b7c8bfbbabeeb0fdcea950024d7bfa5e29f144dc50ebd32e` |
+| `atlapetes-nuquipalido.glb` | 2652240 | `01d78884c8a0885a57f776e87cfd19e1ec0e275df70cc3817c5cc76a6f0871ab` |
+| `carpintero-candela.glb` | 3500204 | `b2a21b74fe4c9a32e23e40e086f41d4f651985d216e35ee0c2c3011319c5c0be` |
 | `colibri-chillon.glb` | 3025224 | `5ff28ec0b2367712c139d2b472efd58bf8d5aaf974e11d7f2c70e6f01fea353e` |
-| `copeton.glb` | 2576032 | `0f6e53eb43fc984baf2912e3824a06e093b268a408bc7d317593b37118d0a666` |
-| `cucarachero-rufo.glb` | 2609272 | `8aa82465e900bb4f3363c2285ddc9f1435a1b36ad0acb91397044fd004c7ff93` |
-| `golondrina-plomiza.glb` | 3367236 | `9da86460799c4af2247d8803e9825e1e338f1e5709078841bbeb859dc3f53722` |
-| `pibi-ahumado.glb` | 3662852 | `d6663d0a5a13b6a9021bb509acb0b68df56040f2bd9a3efb8518378e5dc0e813` |
+| `copeton.glb` | 2523324 | `fca7c0bf8dd3c189f11995efed162e331f804bed86d7aa05e1bcb53a9e589828` |
+| `cucarachero-rufo.glb` | 2552536 | `221321905ea0376db5808b2ef0b7a5f0560758471a9bc4f8f662e4ff1f37ec98` |
+| `golondrina-plomiza.glb` | 3283432 | `347033f9e80e06e005e1752ae25de5c51b1e9358da75e93bdc08f29d4ac44cc8` |
+| `pibi-ahumado.glb` | 3568676 | `8136b48ea6a52b9029f13ffe8105896253b034d43eb9e4556ac1844c12b1869d` |
 | `saltapared-comun.glb` | 3119132 | `e160d0628ad813da1e46957ce01258499a07880338a83865afeaefe8c6498940` |
 | `tucan-andino.glb` | 2784676 | `2cd85d1a594370a8871cfb0131d30e63dbf2b9423861b97a2b330b14cc30ace9` |
-| `vireo-ojirrojo.glb` | 2677028 | `2cc797667d334fbe23af2e54da63662208f01efb87c53704d5ce493cb08bb6b8` |
+| `vireo-ojirrojo.glb` | 2615680 | `5d1a043919ad068acde9f9a8d28cf2d6fa108981504bb96114b7437884eb7667` |
 
-Las once suman 32.443.988 bytes y cada una pesa entre 2,32 y 3,66 MB. Las once miniaturas suman 81.648 bytes.
+Las once suman 31.908.304 bytes y cada una pesa entre 2,28 y 3,57 MB, igual o menos que su versión de `v4/`: una cabeza redondeada lleva unas pocas plumas de contorno más, así que en ocho aves las plumas del cuerpo se separaron un 3 % más para no pasar el peso de `v4/`. Las once miniaturas suman 81.658 bytes.
 
 ## Las texturas vienen completas, salvo Height
 
