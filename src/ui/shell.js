@@ -86,6 +86,9 @@ function desdeContrato(poi) {
     else if (cat === 'flora') catColor = 'var(--sv-flora-color)';
     else catColor = 'var(--sv-patrimonio-color)';
 
+    // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
+    const altitudeRange = cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange);
+
     return {
         id: poi.id,
         name: campoVisible(poi.commonName) || 'Punto de interés',
@@ -101,8 +104,9 @@ function desdeContrato(poi) {
         // Una conservación pendiente no se muestra: nada de un «✓ Por verificar».
         conservation: campoVisible(poi.conservation),
         curiosity: campoVisible(poi.curiosity),
-        // La ficha patrimonial omite la distribución altitudinal (RF-030): nada de inventar una altitud.
-        altitudeRange: cat === 'patrimonio' ? '' : campoVisible(poi.altitudeRange),
+        altitudeRange,
+        // De dónde sale la altitud, como texto (campoVisible le quita la URL). Sin altitud a la vista, no hay fuente.
+        altitudeSource: altitudeRange ? campoVisible(poi.altitudeSource) : '',
         sightingTips: campoVisible(poi.sightingTips),
         fieldIdTips: campoVisible(poi.fieldIdTips),
 
@@ -541,6 +545,8 @@ function selectHotspot(id) {
                         </span>
                     ` : ''}
                 </div>
+
+                ${item.altitudeSource ? `<p class="fuente-altitud">Fuente: ${escaparHtml(item.altitudeSource)}</p>` : ''}
 
                 <h3 class="text-base sm:text-xl font-bold leading-snug tracking-tight font-syne mb-1" style="color: var(--sv-text-primary);">
                     ${escaparHtml(item.name)}
@@ -1373,6 +1379,7 @@ function createAlbumCardHTML(item, idx, enElRecorrido = new Set()) {
                         </span>
                     ` : ''}
                 </div>
+                ${item.altitudeSource ? `<p class="fuente-altitud">Fuente: ${escaparHtml(item.altitudeSource)}</p>` : ''}
             </div>
 
             <!-- Descripción y curiosidad botánica/faunística -->

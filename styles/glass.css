@@ -2117,6 +2117,18 @@
     margin-top: 2px;
 }
 
+/* Fuente de la altitud, en texto y bajo la altitud: en la ficha y en el álbum */
+.fuente-altitud {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sv-text-muted);
+}
+
+.album-species-names .fuente-altitud {
+    margin: 4px 0 0;
+}
+
 .album-meta-pill {
     font-size: 10px;
     font-family: monospace;
