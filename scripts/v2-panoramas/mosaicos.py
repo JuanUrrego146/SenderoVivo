@@ -10,11 +10,12 @@ grado en el centro de la lente, asi que 10240 x 5120 es su resolucion nativa.
 
 Por parada:
 1. Cosido a 10240 x 5120 con Lanczos (coser.py), guardado en E:/SenderoV2/base10k.
-2. Color natural (color.corregir_suave), enfoque leve de salida (enfoque_salida) y disco del suelo (parche_suelo: mismo casquete ajustado a la
+2. Reduccion de ruido que conserva bordes (fastNlMeansDenoisingColored, LIMPIEZA_H, desde el 01/12), color natural
+   (color.corregir_suave), enfoque leve de salida (enfoque_salida) y disco del suelo (parche_suelo: mismo casquete ajustado a la
    silueta de quien lleva la camara).
-3. Mosaicos JPEG para el visor v2/recorrido3d.js, en <salida>/pNNN/ (v2/panoramas/pNNN):
-   base.jpg (2048 x 1024, se carga primero), base1k.jpg (1024 x 512, la del nivel bajo), nivel 0 de 5120 en 4 x 2 mosaicos y nivel 1 de 10240 en
-   8 x 4, todos de 1280 x 1280 (n{nivel}_{col}_{fila}.jpg). 41 archivos por parada: Cloudflare Pages
+3. Mosaicos WebP de calidad 90 (JPEG 85 hasta el 01/12) para el visor v2/recorrido3d.js, en <salida>/pNNN/ (v2/panoramas/pNNN):
+   base.webp (2048 x 1024, se carga primero), base1k.webp (1024 x 512, la del nivel bajo), nivel 0 de 5120 en 4 x 2 mosaicos y nivel 1 de 10240 en
+   8 x 4, todos de 1280 x 1280 (n{nivel}_{col}_{fila}.webp). 41 archivos por parada: Cloudflare Pages
    admite 20.000 por sitio.
 
 uso: python mosaicos.py <repo> <salida> pNNN [pNNN ...]
@@ -33,7 +34,10 @@ ORIGEN = "E:/Escaneo con Insta360"
 BASE10K = "E:/SenderoV2/base10k"
 ANCHO = 10240
 NIVELES = ((5120, 4, 2), (10240, 8, 4))
-CALIDAD = 85
+CALIDAD = 85          # JPEG de antes del 01/12, para comparar
+CALIDAD_WEBP = 90     # mosaicos, base de 2048 y nivel de 5120 desde el 01/12
+CALIDAD_WEBP_1K = 82  # base de 1024 del nivel bajo
+LIMPIEZA_H = 6        # fuerza de la reduccion de ruido (fastNlMeansDenoisingColored), 0 la apaga
 
 
 def enfoque_salida(im, sigma=0.8, cantidad=0.45, umbral=2):
@@ -58,6 +62,10 @@ def una(repo, salida, n, archivo, extra):
     else:
         im = coser.coser(os.path.join(ORIGEN, archivo), ANCHO, interp=cv2.INTER_LANCZOS4)
         cv2.imwrite(bp, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    # 01/12: reduccion de ruido que conserva bordes antes del color y del enfoque (Juan: «como con muchos puntos»).
+    # Medido en p006 y p094 (prueba_limpieza.py): el ruido de las zonas planas baja 53 y 41 %, los bordes 9 y 5 %.
+    if LIMPIEZA_H:
+        im = cv2.fastNlMeansDenoisingColored(im, None, LIMPIEZA_H, LIMPIEZA_H, 7, 21)
     im = enfoque_salida(color.corregir_suave(im))
     sil = cv2.imread(os.path.join(parche_suelo.SILUETA, n + ".png"), cv2.IMREAD_GRAYSCALE)
     rho, el, az = parche_suelo.casquete(sil, extra)
@@ -65,17 +73,20 @@ def una(repo, salida, n, archivo, extra):
     im, _, _ = parche_suelo.pintar(im, parche, rho, el, az)
     d = os.path.join(salida, n)
     os.makedirs(d, exist_ok=True)
-    q = [cv2.IMWRITE_JPEG_QUALITY, CALIDAD, cv2.IMWRITE_JPEG_PROGRESSIVE, 1]
-    cv2.imwrite(os.path.join(d, "base.jpg"), cv2.resize(im, (2048, 1024), interpolation=cv2.INTER_AREA), q)
+    q = [cv2.IMWRITE_WEBP_QUALITY, CALIDAD_WEBP]
+    for f in os.listdir(d):   # las fotos en JPEG de antes del 01/12 salen
+        if f.endswith('.jpg'):
+            os.remove(os.path.join(d, f))
+    cv2.imwrite(os.path.join(d, "base.webp"), cv2.resize(im, (2048, 1024), interpolation=cv2.INTER_AREA), q)
     # base de 1024 para el nivel bajo del visor (celulares modestos): unos 138 KB contra 485
-    cv2.imwrite(os.path.join(d, "base1k.jpg"), cv2.resize(im, (1024, 512), interpolation=cv2.INTER_AREA),
-                [cv2.IMWRITE_JPEG_QUALITY, 82, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
+    cv2.imwrite(os.path.join(d, "base1k.webp"), cv2.resize(im, (1024, 512), interpolation=cv2.INTER_AREA),
+                [cv2.IMWRITE_WEBP_QUALITY, CALIDAD_WEBP_1K])
     for k, (w, cols, rows) in enumerate(NIVELES):
         nivel = im if w == ANCHO else cv2.resize(im, (w, w // 2), interpolation=cv2.INTER_AREA)
         tw, th = w // cols, (w // 2) // rows
         for c in range(cols):
             for r in range(rows):
-                cv2.imwrite(os.path.join(d, "n%d_%d_%d.jpg" % (k, c, r)), nivel[r * th:(r + 1) * th, c * tw:(c + 1) * tw], q)
+                cv2.imwrite(os.path.join(d, "n%d_%d_%d.webp" % (k, c, r)), nivel[r * th:(r + 1) * th, c * tw:(c + 1) * tw], q)
     peso = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))
     return peso
 
