@@ -9,8 +9,18 @@ function mostrarBoton(button, visible) {
     else button.style.setProperty('display', 'none', 'important');
 }
 
+// Contenido de un botón de audio o de transcripción: un icono y su rótulo, armados como nodos.
+function ponerRotulo(boton, icono, rotulo) {
+    const iconoEl = document.createElement('i');
+    iconoEl.className = `fa-solid ${icono}`;
+    const rotuloEl = document.createElement('span');
+    rotuloEl.textContent = rotulo;
+    boton.replaceChildren(iconoEl, ' ', rotuloEl);
+}
+
 // Los campos pendientes del catálogo ([por completar], [por verificar: …]) no se le muestran al visitante:
 // el único filtro es campoVisible de src/ui/shell.js, que se pide a globalThis cuando se abre la ficha.
+const escaparHtml = (valor) => globalThis.escaparHtml(valor);
 const campoVisible = (valor) => (typeof globalThis.campoVisible === 'function' ? globalThis.campoVisible(valor) : '');
 
 export class PoiCardView {
@@ -67,6 +77,7 @@ export class PoiCardView {
         // Procedencia y licencia del canto: línea de créditos bajo el botón, no en la descripción.
         const credito = campoVisible(poi?.audioCredit);
 
+        // innerHTML: plantilla fija, datos escapados
         card.innerHTML = `
             <button
                 id="poi-close-button"
@@ -141,7 +152,7 @@ export class PoiCardView {
                         letter-spacing: -0.01em;
                     "
                 >
-                    ${commonName}
+                    ${escaparHtml(commonName)}
                 </h2>
                 ${scientificName ? `<p
                     style="
@@ -152,7 +163,7 @@ export class PoiCardView {
                         font-size: 12.5px;
                     "
                 >
-                    ${scientificName}
+                    ${escaparHtml(scientificName)}
                 </p>` : ''}
             </div>
 
@@ -172,7 +183,7 @@ export class PoiCardView {
                 ${showAltitude ? `
                 <div>
                     <span style="display: block; font-size: 11px; color: var(--sv-text-dim); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 2px;">Altitud</span>
-                    <strong style="color: var(--sv-text-primary); font-size: 13.5px;">${altitude}</strong>
+                    <strong style="color: var(--sv-text-primary); font-size: 13.5px;">${escaparHtml(altitude)}</strong>
                 </div>
                 ` : ''}
                 <div>
@@ -190,7 +201,7 @@ export class PoiCardView {
                     margin: 0 0 18px 0;
                 "
             >
-                ${description}
+                ${escaparHtml(description)}
             </p>` : ''}
 
             <!-- CONTROLES DE AUDIO BIOFÓNICO -->
@@ -208,7 +219,7 @@ export class PoiCardView {
                     <span>Ver transcripción</span>
                 </button>
             </div>
-            ${poi?.birdCallUrl && credito ? `<p class="ficha-credito-canto">${credito}</p>` : ''}
+            ${poi?.birdCallUrl && credito ? `<p class="ficha-credito-canto">${escaparHtml(credito)}</p>` : ''}
 
             <!-- TRANSCRIPCIÓN ACCESIBLE (#97): la ruta sale de transcriptUrl en el catálogo -->
             <div
@@ -308,7 +319,7 @@ export class PoiCardView {
             return;
         }
 
-        const audio = this.audioController || window.senderoAmbience;
+        const audio = this.audioController || window.senderoReproductor;
         const owner = `poi:${poi?.id || 'ficha'}`;
         this.audioOwner = owner;
         const cantoKey = `${owner}:canto`;
@@ -327,13 +338,13 @@ export class PoiCardView {
                 if (audio.isClipPlaying(narracionKey)) {
                     audio.stopClip(narracionKey);
                     if (narracionButton) {
-                        narracionButton.innerHTML = '<i class="fa-solid fa-headphones"></i> <span>Escuchar narración</span>';
+                        ponerRotulo(narracionButton, 'fa-headphones', 'Escuchar narración');
                     }
                 }
 
                 if (audio.isClipPlaying(cantoKey)) {
                     audio.stopClip(cantoKey);
-                    cantoButton.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Escuchar canto</span>';
+                    ponerRotulo(cantoButton, 'fa-volume-high', 'Escuchar canto');
                     return;
                 }
 
@@ -342,10 +353,10 @@ export class PoiCardView {
                         owner,
                         priority: 2,
                         onEnded: () => {
-                            cantoButton.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Escuchar canto</span>';
+                            ponerRotulo(cantoButton, 'fa-volume-high', 'Escuchar canto');
                         }
                     });
-                    if (started) cantoButton.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pausar canto</span>';
+                    if (started) ponerRotulo(cantoButton, 'fa-pause', 'Pausar canto');
                 } catch (error) {
                     console.error('No se pudo reproducir canto:', error);
                 }
@@ -360,13 +371,13 @@ export class PoiCardView {
                 if (audio.isClipPlaying(cantoKey)) {
                     audio.stopClip(cantoKey);
                     if (cantoButton) {
-                        cantoButton.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span>Escuchar canto</span>';
+                        ponerRotulo(cantoButton, 'fa-volume-high', 'Escuchar canto');
                     }
                 }
 
                 if (audio.isClipPlaying(narracionKey)) {
                     audio.stopClip(narracionKey);
-                    narracionButton.innerHTML = '<i class="fa-solid fa-headphones"></i> <span>Escuchar narración</span>';
+                    ponerRotulo(narracionButton, 'fa-headphones', 'Escuchar narración');
                     return;
                 }
 
@@ -375,10 +386,10 @@ export class PoiCardView {
                         owner,
                         priority: 3,
                         onEnded: () => {
-                            narracionButton.innerHTML = '<i class="fa-solid fa-headphones"></i> <span>Escuchar narración</span>';
+                            ponerRotulo(narracionButton, 'fa-headphones', 'Escuchar narración');
                         }
                     });
-                    if (started) narracionButton.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pausar narración</span>';
+                    if (started) ponerRotulo(narracionButton, 'fa-pause', 'Pausar narración');
                 } catch (error) {
                     console.error('No se pudo reproducir narración:', error);
                 }
@@ -449,8 +460,7 @@ export class PoiCardView {
                     transcriptContent.style.display =
                         'none';
 
-                    transcriptButton.innerHTML =
-                        '<i class="fa-solid fa-file-lines"></i> <span>Ver transcripción</span>';
+                    ponerRotulo(transcriptButton, 'fa-file-lines', 'Ver transcripción');
 
                     return;
                 }
@@ -471,8 +481,7 @@ export class PoiCardView {
                     transcriptContent.style.display =
                         'block';
 
-                    transcriptButton.innerHTML =
-                        '<i class="fa-solid fa-file-lines"></i> <span>Ocultar transcripción</span>';
+                    ponerRotulo(transcriptButton, 'fa-file-lines', 'Ocultar transcripción');
 
                     return;
                 }
@@ -489,8 +498,7 @@ export class PoiCardView {
                 transcriptContent.style.display =
                     'block';
 
-                transcriptButton.innerHTML =
-                    '<i class="fa-solid fa-file-lines"></i> <span>Ocultar transcripción</span>';
+                ponerRotulo(transcriptButton, 'fa-file-lines', 'Ocultar transcripción');
 
 
                 try {

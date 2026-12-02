@@ -698,7 +698,9 @@ async function iniciar() {
     sonido.vientoUrl = 'sonidos/viento-cumbre.mp3';
     window.senderoV2Sonido = sonido;
     if (!EMBEBIDO) {
-        await import('./campo-visible.js');   // la ficha lo pide a globalThis: tiene que ir antes que ella
+        // La ficha pide campoVisible y escaparHtml a globalThis: los dos tienen que ir antes que ella
+        await import('./campo-visible.js');
+        await import('../src/ui/escapar.js');
         const { PoiCardView } = await import('../src/views/PoiCardView.js');
         new PoiCardView(app, sonido);
     }
