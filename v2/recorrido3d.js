@@ -371,10 +371,8 @@ function conGrado(mat) {
 
 // Formato de las fotos (01/12): WebP de calidad 90. Frente al JPEG 85 de antes da unos 3 dB más de fidelidad con
 // un peso parecido (medido en p006 y p094, scripts/v2-panoramas/prueba_limpieza.py). Safari lo lee desde iOS 14.
-// Mientras se publican por tandas, una parada que todavía no tenga WebP se lee en JPEG.
 function foto(ruta, preparar = null, señal = null) {
-    return textura(`${ruta}.webp`, preparar, señal)
-        .catch((e) => (e?.name === 'AbortError' ? Promise.reject(e) : textura(`${ruta}.jpg`, preparar, señal)));
+    return textura(`${ruta}.webp`, preparar, señal);
 }
 function texturaN1(p, m) {
     return foto(`${p.dir}n1_${m.c}_${m.r}`, null, p.señal);
