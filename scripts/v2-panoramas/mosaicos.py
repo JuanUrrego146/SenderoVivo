@@ -65,7 +65,9 @@ def una(repo, salida, n, archivo, extra):
     # 01/12: reduccion de ruido que conserva bordes antes del color y del enfoque (Juan: «como con muchos puntos»).
     # Medido en p006 y p094 (prueba_limpieza.py): el ruido de las zonas planas baja 53 y 41 %, los bordes 9 y 5 %.
     if LIMPIEZA_H:
-        im = cv2.fastNlMeansDenoisingColored(im, None, LIMPIEZA_H, LIMPIEZA_H, 7, 21)
+        # ventana de busqueda de 15 px (OpenCV trae 21): en p006 el ruido queda en 0,60 contra 0,56 y los bordes en 158
+        # contra 156, y tarda 23 s en lugar de 55. Las primeras 41 paradas del 01/12 se hicieron con 21.
+        im = cv2.fastNlMeansDenoisingColored(im, None, LIMPIEZA_H, LIMPIEZA_H, 7, 15)
     im = enfoque_salida(color.corregir_suave(im))
     sil = cv2.imread(os.path.join(parche_suelo.SILUETA, n + ".png"), cv2.IMREAD_GRAYSCALE)
     rho, el, az = parche_suelo.casquete(sil, extra)
