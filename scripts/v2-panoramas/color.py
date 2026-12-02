@@ -107,6 +107,15 @@ def corregir_suave(im):
     out = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
     hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV).astype(np.float32)
     h, sat, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    sat = np.where((h > 118) & (h < 165) & (v > 140), sat * 0.25, sat * 1.06)
-    hsv[..., 1] = np.clip(sat, 0, 255)
-    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+    # el lila de las luces baja a un cuarto de saturacion y el resto sube un 6 %. Hasta el 02/12 era un corte seco
+    # (tono 118 a 165 y brillo sobre 140): el cielo nublado de la Cumbre cae justo en el tono 118 y quedaba en parches
+    # azules y blancos de borde duro (p303, p306). Ahora el paso es una rampa de 12 tonos y 30 de brillo con el mismo
+    # centro: en p094 y p150 la saturacion media cambia menos de 0,5 sobre 255.
+    w = _rampa(h, 112, 124) * (1 - _rampa(h, 159, 171)) * _rampa(v, 125, 155)
+    hsv[..., 1] = np.clip(sat * (1.06 - 0.81 * w), 0, 255)
+    return cv2.cvtColor(np.clip(hsv + 0.5, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+
+def _rampa(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
