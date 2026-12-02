@@ -128,6 +128,7 @@ const polen = new THREE.Points(polenGeo, new THREE.PointsMaterial({
     size: 0.035, map: new THREE.CanvasTexture(lienzo), transparent: true, opacity: 0.55, depthWrite: false, depthTest: false,
 }));
 aire.add(polen);
+if (PARAM.get('polen') === '0') polen.visible = false;   // ?polen=0, para comparar
 
 // ---------------------------------------------------------------- flechas del camino
 // Juan, 01/12, en su iPhone: las flechas no se veían (caían debajo de la barra y se escondían) y pidió que
@@ -312,11 +313,17 @@ async function leerProfundidad(url) {
 // (1,06 alrededor de 0,25, el tono medio de estas fotos de bosque) devuelve profundidad sin oscurecer: la L media
 // queda igual que la foto (27,7), la desviación sube de 19,9 a 20,9 y el croma de 9,0 a 12,8, como el del 28/11.
 const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.18, verde: 0.12, azul: 0.14, contraste: 1.06, pivote: 0.25, gama: 1.0 };
-// Enfoque al ampliar: en una pantalla que pide más píxeles por grado de los que tiene la foto (4K: unos 40
-// frente a 28), cada texel se estira y el filtro bilineal lo ablanda. Un enfoque suave, solo cuando la foto
-// se amplía y en proporción a cuánto, recupera el borde de las hojas sin tocar la imagen cuando se reduce.
-// ?nitidez=0 lo apaga; en el nivel bajo no va.
-const NITIDEZ = PARAM.get('nitidez') === '0' || BAJO ? 0 : 0.6;
+// Filtro de grano y bordes (01/12). Juan vio la foto «como con muchos puntos» en su PC (ventana de 2000 px): el
+// grano viene de los mosaicos (ruido de la cámara reforzado por el enfoque de mosaicos.py), y el enfoque al
+// ampliar que se probó primero lo subía en 4K (ruido en zonas planas de 1,62 a 1,85). Ahora cada punto se
+// compara con sus cuatro vecinos a un píxel de pantalla: si se aparta poco (grano) se acerca a ellos, y solo si
+// es un borde real y la foto se está ampliando se enfoca. Medido en p006, en el 10 % de bloques más planos de
+// la parte de arriba del cuadro: a 2000 x 1008 el ruido baja de 1,71 a 1,25 y en 3840 x 2160 de 1,62 a 1,10,
+// con la fuerza de los bordes un 6 a 8 % menor. ?nitidez=0 lo apaga; ?limpieza, ?umbral0, ?umbral1 y ?enfoque
+// lo ajustan para comparar. En el nivel bajo no va.
+const NUM = (k, def) => (PARAM.has(k) && Number.isFinite(Number(PARAM.get(k))) ? Number(PARAM.get(k)) : def);
+const FILTRO = { limpieza: NUM('limpieza', 0.6), umbral0: NUM('umbral0', 0.04), umbral1: NUM('umbral1', 0.1), nitidez: NUM('enfoque', 0.5) };
+const NITIDEZ = PARAM.get('nitidez') === '0' || BAJO ? 0 : 1;
 function conGrado(mat) {
     if (!GRADO && !NITIDEZ) return mat;
     const f = (x) => x.toFixed(3);
@@ -326,13 +333,22 @@ function conGrado(mat) {
             vec4 sampledDiffuseColor = texture2D( map, vMapUv );
             {
                 vec2 tam = vec2( textureSize( map, 0 ) );
-                vec2 px = 1.0 / tam;
                 // texels por píxel de pantalla: menos de 1 es que la foto se está ampliando
                 float tpp = max( length( dFdx( vMapUv * tam ) ), length( dFdy( vMapUv * tam ) ) );
-                float k = ${f(NITIDEZ)} * smoothstep( 1.0, 0.5, tpp );
+                // los vecinos, a un píxel de pantalla (al reducir, a más de un texel)
+                vec2 px = max( 1.0, tpp ) / tam;
                 vec3 vecinos = ( texture2D( map, vMapUv + vec2( px.x, 0.0 ) ).rgb + texture2D( map, vMapUv - vec2( px.x, 0.0 ) ).rgb
                     + texture2D( map, vMapUv + vec2( 0.0, px.y ) ).rgb + texture2D( map, vMapUv - vec2( 0.0, px.y ) ).rgb ) * 0.25;
-                sampledDiffuseColor.rgb = max( sampledDiffuseColor.rgb + k * ( sampledDiffuseColor.rgb - vecinos ), 0.0 );
+                vec3 c = sampledDiffuseColor.rgb;
+                // cuánto se aparta del entorno, en una escala cercana a la que se percibe (raíz de la luminancia lineal)
+                vec3 W = vec3( 0.2126, 0.7152, 0.0722 );
+                float dl = sqrt( max( dot( c, W ), 0.0 ) ) - sqrt( max( dot( vecinos, W ), 0.0 ) );
+                float borde = smoothstep( ${f(FILTRO.umbral0)}, ${f(FILTRO.umbral1)}, abs( dl ) );
+                // grano: lo que se aparta poco de sus vecinos se acerca a ellos
+                c = mix( c, vecinos, ${f(FILTRO.limpieza)} * ( 1.0 - borde ) );
+                // bordes reales, solo al ampliar: se enfocan
+                c += ${f(FILTRO.nitidez)} * smoothstep( 1.0, 0.5, tpp ) * borde * ( sampledDiffuseColor.rgb - vecinos );
+                sampledDiffuseColor.rgb = max( c, 0.0 );
             }
             diffuseColor *= sampledDiffuseColor;
         #endif`);
@@ -351,6 +367,18 @@ function conGrado(mat) {
     };
     mat.customProgramCacheKey = () => 'sendero-grado';
     return mat;
+}
+
+// ?ia=1: prueba de la superresolución (01/12, Juan: «la construcción con IA»). Los mosaicos de detalle se piden de
+// panoramas-ia/pNNN/ (scripts/v2-panoramas/superres.py): en el computador el nivel de 20480 (n2, 2560 px por
+// mosaico, el doble de píxeles por grado) y en el celular el de 10240 reconstruido (n1, la misma memoria de hoy).
+// Si la parada no tiene esos mosaicos, se usan los de siempre. Sin ?ia=1 nada cambia.
+const IA = PARAM.get('ia') === '1';
+function texturaN1(p, m) {
+    const normal = `${p.dir}n1_${m.c}_${m.r}.jpg`;
+    if (!IA) return textura(normal, null, p.señal);
+    return textura(`panoramas-ia/${p.id}/${MOVIL ? 'n1' : 'n2'}_${m.c}_${m.r}.jpg`, null, p.señal)
+        .catch((e) => (e?.name === 'AbortError' ? Promise.reject(e) : textura(normal, null, p.señal)));
 }
 
 function recorte(t, cols, rows, c, r) {
@@ -439,7 +467,7 @@ class Parada {
         for (const m of this.mosaicos) {
             if (m.t1 || m.pedidoN1) continue;
             m.pedidoN1 = true;
-            textura(`${this.dir}n1_${m.c}_${m.r}.jpg`, null, this.señal).then((tt) => {
+            texturaN1(this, m).then((tt) => {
                 m.pedidoN1 = false;
                 if (gen !== this.gen || !this.listo || m.t1) { tt.dispose(); return; }
                 m.t1 = tt;
@@ -555,7 +583,7 @@ class Parada {
         const gen = this.gen;
         m.pedido = true;
         n1Cargando++;
-        textura(`${this.dir}n1_${m.c}_${m.r}.jpg`, null, this.señal).then((tt) => {
+        texturaN1(this, m).then((tt) => {
             n1Cargando--;
             m.pedido = false;
             // si mientras llegaba se salió de la parada, no se queda en memoria
@@ -1276,7 +1304,7 @@ async function iniciar() {
             n0 += q.n0.length;
             n1 += q.mosaicos.filter((m) => m.t1).length;
         }
-        gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + (n0 + n1) * mb(1280, 1280);
+        gpu = base * (BAJO ? mb(1024, 512) : mb(2048, 1024)) + n0 * mb(1280, 1280) + n1 * (IA && !MOVIL ? mb(2560, 2560) : mb(1280, 1280));
         return { actual: actual?.id, cargadas, base, n0, n1, gpuMB: Math.round(gpu) };
     };
     window.senderoV2 = { paradas, get actual() { return actual; }, mover, saltar, vista, renderer, camara, THREE, bajo: BAJO, medidas: [], n1: () => actual?.n1Cuenta, memoria, registroGL,
@@ -1288,7 +1316,7 @@ async function iniciar() {
         const diag = document.createElement('pre');
         diag.className = 'v2-diag';
         document.body.appendChild(diag);
-        const NIVEL_PX = { n1: 10240, n0: 5120, base: BAJO ? 1024 : 2048 };
+        const NIVEL_PX = { n1: IA && !MOVIL ? 20480 : 10240, n0: 5120, base: BAJO ? 1024 : 2048 };
         const centro = new THREE.Vector3();
         const pintar = () => {
             if (!actual?.mosaicos.length) return;
@@ -1310,7 +1338,7 @@ async function iniciar() {
                 `centro: mosaico ${c},${r} en ${nivel} (${NIVEL_PX[nivel]})`,
                 `px por grado: foto ${(NIVEL_PX[nivel] / 360).toFixed(1)} · pantalla ${(lienzoGL.width / hfov).toFixed(1)} (campo ${hfov.toFixed(0)}°)`,
                 `deviceMemory ${navigator.deviceMemory ?? 'no lo da'} · núcleos ${navigator.hardwareConcurrency ?? 'no lo da'}`,
-                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}`,
+                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}${IA ? ' · mosaicos de IA' : ''}`,
                 `parada ${actual.id}`,
             ].join('\n');
         };
