@@ -34,6 +34,7 @@ export function montarHojasMovil() {
         hoja.classList.remove(CLASE_ABIERTA);
         if (hoja !== avance) hoja.hidden = true;
         fondo.hidden = true;
+        window.dispatchEvent(new CustomEvent('sv:hoja-movil-cerrada', { detail: { hoja } }));
         avisarAlVisor();
         if (devolverFoco && disparador && disparador.isConnected) disparador.focus({ preventScroll: true });
         disparador = null;

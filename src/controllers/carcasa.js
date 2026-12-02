@@ -21,8 +21,8 @@ if (capaDeCarga) capaDeCarga.hidden = true;
 window.senderoReproductor = new ReproductorFicha();
 
 window.senderoRecorrido = new Recorrido360();
+montarHojasMovil();
 montarAyudaMovimiento();
 montarCierreRecorrido();
-montarHojasMovil();
 
 window.dispatchEvent(new Event('sendero:carcasa-lista'));

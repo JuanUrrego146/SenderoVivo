@@ -3118,17 +3118,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     display: none;
 }
 
-@media (max-width: 640px) {
-    .ayuda-movimiento {
-        left: 16px;
-        right: 16px;
-        bottom: auto;
+/* En celular la ayuda es una hoja de abajo (src/ui/hojasMovil.js): sin botón «?» ni panel encima de la vista */
+@media (max-width: 639px) {
+    .ayuda-movimiento.hoja-movil {
         width: auto;
-        top: max(var(--sv-ayuda-tope-movil, 188px), calc(42% + 30px));
+        padding: 6px 14px 14px;
     }
 
-    .ayuda-movimiento--plegada {
-        right: auto;
+    .ayuda-movimiento.hoja-movil .ayuda-movimiento-cuerpo {
+        padding: 0;
+        background: none;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .ayuda-movimiento .ayuda-movimiento-abrir {
+        display: none !important;
     }
 }
 
