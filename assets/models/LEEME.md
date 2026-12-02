@@ -17,7 +17,7 @@ Se ven en el visor 3D de la ficha, no en la escena. Cada uno es un punto de inte
 | `silla-rota.glb` | Silla Rota.glb | 4055464 | `d3375da2e27116f7dc8d7e3df7fecfebf5019c881d006bed1b8f3ab9abbd1a4c` |
 | `letrero-flecha.glb` | Letrero flecha.glb | 1991796 | `63d1016b9586a58011ae6909bd45de972d7f778a0badd025c6d71e69c71a6b09` |
 
-Los diez suman 25.146.564 bytes. Esos archivos de la raíz y sus copias con texturas a 512 de la carpeta `512/` se conservan tal como llegaron. La ficha de la app carga hoy las aves y siete letreros de la carpeta `v4/`, el letrero de prohibido el paso de la carpeta `v3/`, y el puente, la banca y la silla de la carpeta `v2/`.
+Los diez suman 25.146.564 bytes. Esos archivos de la raíz y sus copias con texturas a 512 de la carpeta `512/` se conservan tal como llegaron. La ficha de la app carga hoy las once aves de la carpeta `v5/`, siete letreros y las plantas y el cusumbo de la carpeta `v4/`, el letrero de prohibido el paso de la carpeta `v3/`, y el puente, la banca y la silla de la carpeta `v2/`.
 
 ## La carpeta `v2/`: los objetos y la primera versión de las aves
 
@@ -128,6 +128,28 @@ La ficha ilumina ahora los modelos con una luz de exterior (`assets/entorno/luz-
 
 Los diecisiete suman 35.429.808 bytes. Las diecisiete miniaturas suman 148.572 bytes.
 
+## La carpeta `v5/`: aves con la cabeza redondeada
+
+`v5/` tiene las once aves rehechas con el proceso de `v4/` y un paso más: la cabeza se redondea antes de ponerle plumas. Juan señaló el 01/12/2026 que algunas aves tenían «la cabeza muy cuadrada o muy poligonal». Las cabezas de los modelos originales no tienen pocos polígonos (entre 940 y 1.700 caras), pero varias son, vistas de frente, una caja angosta de costados paralelos y coronilla plana, y las plumas siguen esa forma. Medida en la malla original, la sección de la cabeza (ancho entre alto) es de 0,85 en la aguililla y el saltapared, 0,79 en la golondrina, 0,77 en el atlapetes y 0,80 en el vireo.
+
+Ahora cada rebanada de la cabeza, perpendicular al eje de la nuca al pico, se acerca a una elipse con su mismo ancho y alto, lo que quita las esquinas; esas cinco aves se ensanchan además entre un 12 y un 25 %, y a la aguililla se le abomba un 6 % la coronilla. El pico no se mueve y los ojos se trasladan con la piel que los rodea, así que no quedan hundidos. El tucán no se ensancha, porque su cabeza alta acompaña el pico. Lo hace `scripts/modelos/mejora/sv_cabeza.py`. En la aguililla se corrigió también la frente clara, que rodeaba todo el pico como un antifaz: ahora es solo una mancha sobre el pico, como en la especie. El resto (patas, plumaje, oclusión, colores) es el de `v4/`, y las miniaturas de `v5/miniaturas/` se sacaron de estos modelos con la luz de la ficha.
+
+| Archivo en `v5/` | Bytes | sha256 |
+|---|---|---|
+| `aguililla-de-swainson.glb` | 2319756 | `41a987a3b33eaeff4ce1446dd8d63f674b28800a96a3a2fea4a5907b28080784` |
+| `atlapetes-nuquipalido.glb` | 2713008 | `9dc5963dbf0ab5ccf9ba65d62cf621f88cb139562ee6d2e81d51b84ddc5cc45b` |
+| `carpintero-candela.glb` | 3589772 | `c8f30e4c92b0dcf91112580fffcd8949e7abfa3e9e7a33b7997d6d25d501f260` |
+| `colibri-chillon.glb` | 3025224 | `5ff28ec0b2367712c139d2b472efd58bf8d5aaf974e11d7f2c70e6f01fea353e` |
+| `copeton.glb` | 2576032 | `0f6e53eb43fc984baf2912e3824a06e093b268a408bc7d317593b37118d0a666` |
+| `cucarachero-rufo.glb` | 2609272 | `8aa82465e900bb4f3363c2285ddc9f1435a1b36ad0acb91397044fd004c7ff93` |
+| `golondrina-plomiza.glb` | 3367236 | `9da86460799c4af2247d8803e9825e1e338f1e5709078841bbeb859dc3f53722` |
+| `pibi-ahumado.glb` | 3662852 | `d6663d0a5a13b6a9021bb509acb0b68df56040f2bd9a3efb8518378e5dc0e813` |
+| `saltapared-comun.glb` | 3119132 | `e160d0628ad813da1e46957ce01258499a07880338a83865afeaefe8c6498940` |
+| `tucan-andino.glb` | 2784676 | `2cd85d1a594370a8871cfb0131d30e63dbf2b9423861b97a2b330b14cc30ace9` |
+| `vireo-ojirrojo.glb` | 2677028 | `2cc797667d334fbe23af2e54da63662208f01efb87c53704d5ce493cb08bb6b8` |
+
+Las once suman 32.443.988 bytes y cada una pesa entre 2,32 y 3,66 MB. Las once miniaturas suman 81.648 bytes.
+
 ## Las texturas vienen completas, salvo Height
 
 Los diez archivos son glTF 2.0 binario exportado con «Maya Ultimate GLB Exporter v2.0», sin Draco, sin KTX2, sin meshopt y sin ninguna extensión, así que el visor no necesita decodificadores. Todas las texturas están embebidas, sin ninguna URI externa: son PNG de 1024 por 1024, tres por material. El primero es el color base, el segundo la normal y el tercero un mapa combinado que lleva la oclusión en el canal R (vale 1 en todos los píxeles), la rugosidad en el G y el metal en el B. El metal vale 0 en toda la madera; solo son metálicos el material de tuercas (`Tuercas1`) y la placa de «Prohibido pasar», con 0,6. Ningún material usa transparencia.
@@ -146,6 +168,6 @@ Revisado el 21/10/2026 en las pasadas centrales de los tres tramos grabados con 
 
 ## Reglas para tocar estos archivos
 
-Si un `.glb` cambia, va con nombre nuevo y nunca se sobrescribe, porque `_headers` cachea `/assets/models/*` durante una semana. Por eso las versiones trabajadas están en `v2/`, `v3/` y `v4/`, y una versión posterior irá en `v5/`. Un modelo nuevo de la misma familia se declara en `config/pois.json` sin tocar código: se copia aquí y se añade su POI de tipo `patrimonio` con `modelUrl`, dejando la historia en `[por verificar]` mientras no haya fuente citable.
+Si un `.glb` cambia, va con nombre nuevo y nunca se sobrescribe, porque `_headers` cachea `/assets/models/*` durante una semana. Por eso las versiones trabajadas están en `v2/`, `v3/`, `v4/` y `v5/`, y una versión posterior irá en `v6/`. Un modelo nuevo de la misma familia se declara en `config/pois.json` sin tocar código: se copia aquí y se añade su POI de tipo `patrimonio` con `modelUrl`, dejando la historia en `[por verificar]` mientras no haya fuente citable.
 
 Cada modelo de `v2/` tiene su miniatura en `v2/miniaturas/<nombre del .glb>.webp` (256 por 256 px, fondo transparente), que el medallón del punto muestra en lugar del icono. Se genera con `scripts/modelos/miniaturas/generar.sh` y se declara en `previewUrl` de `config/pois.json`. Si un modelo cambia y va a una carpeta nueva por la caché de una semana, su miniatura se vuelve a generar y va en esa misma carpeta nueva.

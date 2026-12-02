@@ -754,6 +754,9 @@ def construir(nombre, esp, semilla=11):
         afinar_cola(ave, **esp.get("afinar_cola_kw", {}))
     if esp.get("pico_fino"):
         afinar_pico(ave, esp["pico_fino"])
+    if esp.get("cabeza"):
+        import sv_cabeza
+        ave.cuenta_cabeza = sv_cabeza.redondear_cabeza(ave, **esp["cabeza"])
     usar_patas = esp.get("patas", {}).get("modo") is not None
     if usar_patas:
         import sv_patas
