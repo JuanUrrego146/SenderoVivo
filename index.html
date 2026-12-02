@@ -207,9 +207,32 @@
         <!-- ============ ELEGIR SENDERO: los senderos de la EAAB por sector (config/senderos.json) ============ -->
         <section id="senderos-lista" class="senderos" role="dialog" aria-modal="true" aria-labelledby="senderos-titulo" hidden></section>
 
-        <!-- Cierre del recorrido: pantalla propia, todavía sin contenido; espera su ilustración -->
-        <section id="cierre-recorrido" hidden>
-            <div class="hueco-ilustracion" data-ilustracion="cierre"></div>
+        <!-- Cierre del recorrido: pantalla propia que sale al llegar a la última parada (src/ui/cierreRecorrido.js arma el nombre y las cifras) -->
+        <section id="cierre-recorrido" role="dialog" aria-modal="true" aria-labelledby="cierre-titulo" hidden>
+            <div class="cierre-contenido">
+                <div class="cierre-marco">
+                    <div class="hueco-ilustracion" data-ilustracion="cierre"></div>
+                </div>
+                <div class="cierre-texto">
+                    <span class="sendero-etiqueta">Recorrido completo</span>
+                    <h2 id="cierre-titulo" class="cierre-titulo" tabindex="-1"></h2>
+                    <ul class="cierre-cifras">
+                        <li id="cierre-paradas"></li>
+                        <li id="cierre-puntos"></li>
+                    </ul>
+                    <div class="cierre-frase">
+                        <p class="cierre-mirador">Llegaste al mirador de la Cumbre.</p>
+                        <p>Lo que viste sigue vivo en los Cerros Orientales: para visitarlo, reserva en la app Caminos de los Cerros Orientales y deja el camino como lo encontraste.</p>
+                    </div>
+                    <div class="cierre-botones">
+                        <button type="button" class="hero-btn-primary" data-accion="cierreVerAlbum">Ver mi álbum</button>
+                        <button type="button" class="hero-btn-primary" data-accion="cierreVerBitacora">Bitácora</button>
+                        <button type="button" class="hero-btn-secondary" data-accion="cierreElegirSendero">Elegir otro sendero</button>
+                        <button type="button" class="hero-btn-secondary" data-accion="cierreVolverAlInicio">Volver al inicio</button>
+                    </div>
+                    <button type="button" class="cierre-seguir" data-accion="cierreSeguirMirando">Seguir mirando el mirador</button>
+                </div>
+            </div>
         </section>
 
         <div id="preparar-visita-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="preparar-trail-title" data-accion-fondo="closePrepararVisita">

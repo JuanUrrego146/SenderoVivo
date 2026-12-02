@@ -3523,7 +3523,11 @@ button,
 [data-ilustracion="bitacora-cabecera"] { margin-bottom: 12px; }
 [data-ilustracion="album-cabecera"] img,
 [data-ilustracion="bitacora-cabecera"] img { object-fit: cover; object-position: center top; }
-[data-ilustracion="cierre"] { width: var(--sv-hueco-cierre-ancho); height: var(--sv-hueco-cierre-alto); }
+[data-ilustracion="cierre"] {
+    width: min(var(--sv-cierre-ilu-ancho-max), calc(var(--sv-cierre-ilu-alto-max) * 640 / 510));
+    max-width: 100%;
+    aspect-ratio: var(--sv-cierre-ilu-proporcion);
+}
 [data-ilustracion^="especie-"] { width: var(--sv-hueco-especie-ancho); height: var(--sv-hueco-especie-alto); }
 
 /* Una especie con su ilustración ocupa el lugar del icono de reserva */
@@ -3583,18 +3587,170 @@ button,
     z-index: 3;
 }
 
+/* ==========================================================================
+   CIERRE DEL RECORRIDO (src/ui/cierreRecorrido.js)
+   Pantalla propia que sale al llegar a la última parada, con el fondo de papel de Elegir sendero.
+   Va por encima de la ficha (z-index 50) y del seguimiento (20), y por debajo de la Bitácora (55) y del
+   álbum (10005), que se abren encima de ella sin cerrarla.
+   ========================================================================== */
 #cierre-recorrido {
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: 54;
+    box-sizing: border-box;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
+    padding: clamp(16px, 3vw, 32px);
+    overflow-y: auto;
+    background: var(--sv-surface-inset);
+    color: var(--sv-text-primary);
+    font-family: var(--sv-font-body);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 #cierre-recorrido[hidden] {
     display: none;
+}
+
+#cierre-recorrido.cierre--visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* El conjunto va centrado en los dos ejes; si no cabe, la pantalla hace scroll */
+.cierre-contenido {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 4vw, 64px);
+    width: 100%;
+    max-width: var(--sv-cierre-ancho-max);
+    margin: auto;
+}
+
+/* La ilustración va enmarcada como el mapa de Elegir sendero: papel de panel, borde y esquinas redondeadas */
+.cierre-marco {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: clamp(12px, 1.4vw, 20px);
+    background: var(--sv-surface-panel);
+    border: var(--sv-panel-border);
+    border-radius: var(--sv-radius-lg);
+    box-shadow: var(--sv-surface-shadow);
+}
+
+.cierre-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 40rem;
+}
+
+.cierre-titulo {
+    margin: 0;
+    font-family: var(--sv-font-title);
+    font-weight: var(--sv-font-weight-titulo);
+    font-size: clamp(1.75rem, 3.2vw, 2.6rem);
+    line-height: 1.1;
+    outline: none;
+}
+
+.cierre-cifras {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--sv-font-title);
+    font-weight: var(--sv-font-weight-titulo);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.15rem;
+}
+
+.cierre-frase {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--sv-text-muted);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.cierre-frase p {
+    margin: 0;
+}
+
+.cierre-frase .cierre-mirador {
+    color: var(--sv-text-primary);
+    font-family: var(--sv-font-title);
+    font-weight: var(--sv-font-weight-titulo);
+    font-size: 1.15rem;
+}
+
+.cierre-botones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.cierre-botones > button {
+    width: 100%;
+}
+
+/* «Seguir mirando el mirador»: botón de texto, sin borde, con el alto mínimo de un toque */
+.cierre-seguir {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--sv-primary-hover);
+    font-family: var(--sv-font-title);
+    font-weight: var(--sv-font-weight-titulo);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .cierre-contenido {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .cierre-marco {
+        align-self: center;
+    }
+
+    /* Los cuatro botones en dos columnas, con el rótulo en dos líneas si no cabe: la pantalla entra en el celular sin scroll */
+    .cierre-botones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .cierre-botones > button {
+        min-height: 52px;
+        padding: 10px 12px;
+        font-size: 15px;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #cierre-recorrido {
+        transition: none;
+        transform: none;
+    }
 }
 
 #overlay-content .hueco-ilustracion {

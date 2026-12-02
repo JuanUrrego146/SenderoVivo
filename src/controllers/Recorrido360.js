@@ -14,9 +14,12 @@
  *
  * Lo que recibe se republica como eventos del DOM en window, para el resto de la carcasa:
  *   sv360:listo, sv360:parada, sv360:abrir-ficha, sv360:error      (con el contenido en event.detail)
+ * y uno propio, sv360:fin, una vez por cada llegada a la última parada (indice === total), no en cada
+ * mensaje estando en ella: lo usa la pantalla de cierre (src/ui/cierreRecorrido.js).
  *
  * Se expone window.senderoRecorrido con entrar(), ocultar(), mostrar(), fichaAbierta(bool),
- * silencio(bool) e irAPoi(id).
+ * silencio(bool), irAPoi(id) y estado(); estado().paradasRecorridas cuenta los paradaId distintos
+ * que el visor informó desde que se entró al recorrido.
  */
 
 // Con la barra antes del ?: con v2/index.html el servidor reescribe a /v2 sin barra y fallan las rutas relativas del visor.
@@ -48,6 +51,8 @@ export class Recorrido360 {
         this.cargadoAlgunaVez = false;   // el src ya se puso: el visor está cargando o cargado
         this.visorListo = null;          // datos del último 'listo', o null mientras el visor no responde
         this.ultimaParada = null;        // datos del último 'parada'
+        this.paradasVistas = new Set();  // paradaId distintos informados desde que se entró al recorrido
+        this._enLaUltima = false;        // la parada anterior ya era la última: el cierre sale solo al llegar
         this.oculta = true;
         this.fichaEstaAbierta = false;
         this.silencioActivo = leerSilencio();
@@ -144,7 +149,9 @@ export class Recorrido360 {
                         ? { nombre: String(datos.siguienteHito.nombre || ''), paradasFaltan: Number(datos.siguienteHito.paradasFaltan) || 0 }
                         : null
                 };
+                this.paradasVistas.add(this.ultimaParada.paradaId || `indice-${this.ultimaParada.indice}`);
                 this._emitir('parada', this.ultimaParada);
+                this._avisarLlegadaAlFinal();
                 break;
             case 'abrir-ficha':
                 if (typeof datos.poiId === 'string' && datos.poiId) this._emitir('abrir-ficha', { poiId: datos.poiId });
@@ -162,6 +169,16 @@ export class Recorrido360 {
 
     _emitir(nombre, detalle) {
         window.dispatchEvent(new CustomEvent(`sv360:${nombre}`, { detail: detalle }));
+    }
+
+    /** sv360:fin sale al llegar a la última parada (indice === total), una vez por llegada. */
+    _avisarLlegadaAlFinal() {
+        const parada = this.ultimaParada;
+        const total = parada.total || (this.visorListo && this.visorListo.total) || 0;
+        const enLaUltima = total > 0 && parada.indice === total;
+        const llego = enLaUltima && !this._enLaUltima;
+        this._enLaUltima = enLaUltima;
+        if (llego) this._emitir('fin', { indice: parada.indice, total, paradaId: parada.paradaId });
     }
 
     /* ------------------------------------------------------------------ carga y errores */
@@ -290,6 +307,12 @@ export class Recorrido360 {
 
     /** Lo último que se sabe del recorrido, para quien abre la interfaz después de los eventos. */
     estado() {
-        return { listo: this.visorListo, parada: this.ultimaParada, oculta: this.oculta, silencio: this.silencioActivo };
+        return {
+            listo: this.visorListo,
+            parada: this.ultimaParada,
+            paradasRecorridas: this.paradasVistas.size,
+            oculta: this.oculta,
+            silencio: this.silencioActivo
+        };
     }
 }

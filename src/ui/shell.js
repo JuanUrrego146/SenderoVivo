@@ -766,8 +766,14 @@ function markAsDiscovered(id) {
 }
 
 
+/** Cuántos puntos del recorrido se han visto y cuántos hay: lo usan la tarjeta de seguimiento y la pantalla de cierre. */
+function resumenPuntosVistos() {
+    return { vistos: trailData.filter(x => x.discovered).length, total: trailData.length };
+}
+window.resumenPuntosVistos = resumenPuntosVistos;
+
 function updateDiscoveredProgress() {
-    const count = trailData.filter(x => x.discovered).length;
+    const count = resumenPuntosVistos().vistos;
     const elem = document.getElementById('discovered-counter');
     if (elem) {
         elem.innerText = `${count} de ${trailData.length} puntos vistos`;
@@ -2080,7 +2086,9 @@ cargarCatalogo()
                 closeOnboarding();
                 const lobby = document.getElementById('trail-lobby');
                 if (lobby && lobby.classList.contains('reopened')) {
+                    // La portada se reabrió desde el cierre del recorrido: al cerrarla vuelve el visor, que seguía oculto.
                     closeTrailLobby();
+                    reanudarAudioAlVolverAlRecorrido();
                 }
                 if (window.app && typeof window.app.fire === 'function') {
                     window.app.fire('poi:request-close');
