@@ -3843,7 +3843,25 @@ button,
 }
 
 .portada--ilustrada .hero-footer-content::before {
-    inset: -70% -25%;
+    inset: -100% -30%;
+}
+
+/* «Vivo» se lee sobre su propio difuminado: el mismo degradado, centrado en la palabra y con su parte de
+   opacidad completa (el 40 % central) cubriendo la caja de «Vivo». Los porcentajes son del alto y del ancho del
+   título, que crece con el tamaño de letra, así que valen a 1440 y a 375 de ancho. El título solo es position:
+   relative, sin contexto de apilamiento propio: así el degradado queda en la capa de atrás del bloque, sobre el
+   difuminado grande y debajo de todo el texto, también del lema y los botones. */
+.portada--ilustrada .hero-brand-title {
+    position: relative;
+}
+
+.portada--ilustrada .hero-brand-title::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--sv-hero-difuminado);
+    inset: -43% -27.5% -90% -70%;
 }
 
 .portada--ilustrada .hero-brand-sendero,
