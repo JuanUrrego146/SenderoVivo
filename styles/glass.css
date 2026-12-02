@@ -622,69 +622,37 @@
     box-shadow: var(--sv-surface-shadow);
 }
 
-.mobile-brand-pill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    text-align: left;
-    min-width: 0;
-    flex: 1;
-}
-
-.mobile-brand-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--sv-primary), var(--sv-primary-hover));
+.expedition-badge-icon .ic {
     color: var(--sv-text-inverse);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    flex-shrink: 0;
-    box-shadow: 0 2px 8px var(--sv-primary-glow);
-}
-
-.expedition-badge-icon .ic,
-.mobile-brand-icon .ic {
-    color: var(--sv-text-inverse);
-}
-
-.mobile-brand-titles {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
 }
 
 .mobile-brand-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
     font-family: var(--sv-font-title);
-    font-size: 11.5px;
+    font-size: 13.5px;
     font-weight: 700;
     color: var(--sv-text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.15;
 }
 
-.mobile-brand-sub {
-    font-size: 8.5px;
-    font-weight: 600;
-    color: var(--sv-primary);
+.mobile-chip-avance {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    border: var(--sv-btn-border);
+    border-radius: var(--sv-radius-full);
+    background: var(--sv-surface-inset);
+    color: var(--sv-primary-hover);
+    font-family: var(--sv-font-title);
+    font-weight: var(--sv-font-weight-titulo);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.15;
-}
-
-.mobile-top-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    cursor: pointer;
 }
 
 .mobile-action-icon {
@@ -746,12 +714,14 @@
         display: flex !important;
     }
 
+    /* En el recorrido del celular no hay barra de detalles ni navegación de abajo: el avance y las secciones
+       salen de la línea de arriba (chip y menú «⋯»). La tarjeta de detalles solo existe como hoja abierta. */
     #mobile-details-card {
-        display: block !important;
+        display: none !important;
     }
 
     #shell-nav-mobile {
-        display: flex !important;
+        display: none !important;
     }
 
     #filter-bar-mobile {
@@ -2977,41 +2947,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
         z-index: 35 !important;
     }
 
+    /* Una sola línea arriba: 48 px de alto, con 12 px de margen a los lados */
     .mobile-top-main {
-        padding: 6px 10px 6px 10px !important;
+        box-sizing: border-box;
+        height: 48px;
+        gap: 6px;
+        padding: 4px 6px 4px 4px !important;
     }
 
     .mobile-action-icon {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
-        min-height: 36px !important;
-        font-size: 12px !important;
-    }
-
-    #shell-nav-mobile {
-        position: absolute !important;
-        bottom: max(10px, env(safe-area-inset-bottom, 10px)) !important;
-        left: 12px !important;
-        right: 12px !important;
-        padding: 8px 10px !important;
-        min-height: 54px !important;
-        z-index: 40 !important;
-    }
-
-    #shell-nav-mobile button {
-        min-height: 44px !important;
-        padding: 4px 6px !important;
-    }
-
-    #mobile-details-card {
-        position: absolute !important;
-        /* 8 px encima de la barra de navegación medida (src/ui/acomodoMovil.js);
-           sin medición, el valor de antes. */
-        bottom: calc(var(--sv-tope-nav-movil, calc(max(10px, env(safe-area-inset-bottom, 10px)) + 58px)) + 8px) !important;
-        left: 12px !important;
-        right: 12px !important;
-        z-index: 35 !important;
+        flex: 0 0 auto;
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        font-size: 14px !important;
     }
 
     .sv-poi-card {
@@ -3199,23 +3149,112 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     color: var(--sv-text-dim);
 }
 
-@media (max-width: 640px) {
-
-    /* Abajo solo la barra de secciones, más baja: tapa menos de la mitad de abajo. */
-    #shell-nav-mobile {
-        padding: 2px 10px !important;
+/* ==========================================================================
+   HOJAS DEL CELULAR (src/ui/hojasMovil.js)
+   En el recorrido del celular el avance y el menú «⋯» salen como hojas desde abajo, de a lo sumo el 60 %
+   del alto, sobre un fondo que cierra la hoja al tocarlo. Mientras una está abierta el visor no dibuja.
+   ========================================================================== */
+@media (max-width: 639px) {
+    .fondo-hoja-movil {
+        position: fixed;
+        inset: 0;
+        z-index: 44;
+        background: var(--sv-scrim);
+        pointer-events: auto;
     }
 
-    #shell-nav-mobile button {
-        min-height: 40px !important;
+    .fondo-hoja-movil[hidden] {
+        display: none;
     }
 
-    /* En celular los datos van arriba, bajo la barra del título; abajo, la barra de secciones. */
-    #mobile-details-card {
-        top: var(--sv-tope-datos-movil, 136px) !important;
-        bottom: auto !important;
+    .hoja-movil {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom, 12px));
+        z-index: 46;
+        box-sizing: border-box;
+        max-height: 60vh;
+        max-height: 60dvh;
+        overflow-y: auto;
+        padding: 6px 14px 14px;
+        background: var(--sv-surface-panel);
+        border: var(--sv-panel-border);
+        border-radius: var(--sv-radius-lg);
+        box-shadow: var(--sv-surface-shadow-lg);
+        color: var(--sv-text-primary);
+        pointer-events: auto;
     }
 
+    .hoja-movil[hidden] {
+        display: none;
+    }
+
+    #mobile-details-card.hoja-movil--abierta {
+        display: block !important;
+        top: auto !important;
+    }
+
+    .hoja-movil-cabecera {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+    }
+
+    .hoja-movil-titulo {
+        margin: 0;
+        font-family: var(--sv-font-title);
+        font-weight: var(--sv-font-weight-titulo);
+        font-size: 17px;
+    }
+
+    .hoja-movil-cerrar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: var(--sv-btn-border);
+        border-radius: var(--sv-radius-full);
+        background: var(--sv-surface-inset);
+        color: var(--sv-text-primary);
+        cursor: pointer;
+    }
+
+    .hoja-menu {
+        padding: 4px 14px;
+    }
+
+    .hoja-menu-fila {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        height: 48px;
+        padding: 0 4px;
+        border: 0;
+        border-top: 1px solid var(--sv-surface-border-subtle);
+        background: transparent;
+        color: var(--sv-text-primary);
+        font-family: var(--sv-font-title);
+        font-weight: var(--sv-font-weight-titulo);
+        font-size: 15px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .hoja-menu-fila:first-child {
+        border-top: 0;
+    }
+
+    .hoja-menu-fila .ic {
+        width: 22px;
+        height: 22px;
+        color: var(--sv-primary);
+    }
 }
 
 /* El velo de la portada cubre toda la foto: la regla #trail-lobby > * le ponía

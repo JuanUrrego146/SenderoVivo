@@ -573,23 +573,17 @@
             <!-- ============ BARRA SUPERIOR MÓVIL (MINIMALISTA) ============ -->
             <header id="mobile-top-bar">
                 <div class="mobile-top-main">
-                    <button class="mobile-brand-pill" data-accion="abrirSenderos" title="Elegir sendero">
-                        <div class="mobile-brand-icon">
-                            <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#monte"/></svg>
-                        </div>
-                        <div class="mobile-brand-titles">
-                            <span class="mobile-brand-title">Sendero Santa Ana</span>
-                            <span class="mobile-brand-sub" style="font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento); font-weight: 700;">Cerros Orientales · Bogotá</span>
-                        </div>
+                    <button type="button" class="mobile-action-icon" data-accion="abrirSenderos" aria-label="Elegir sendero" title="Elegir sendero">
+                        <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
                     </button>
-                    <div class="mobile-top-controls">
-                        <button id="btn-ambient-audio-toggle-m" data-accion="toggleAmbientAudio" class="mobile-action-icon" aria-label="Sonido ambiental" title="Activar / Silenciar sonido de bosque">
-                            <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sonido"/></svg>
-                        </button>
-                        <button data-accion="abrirSenderos" class="mobile-action-icon" aria-label="Elegir sendero" title="Elegir sendero">
-                            <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sendero"/></svg>
-                        </button>
-                    </div>
+                    <h2 class="mobile-brand-title">Sendero Santa Ana</h2>
+                    <button type="button" id="chip-avance-movil" class="mobile-chip-avance" data-accion="abrirAvanceMovil" aria-label="Ver el avance del recorrido" aria-haspopup="dialog">0 % · 0/0</button>
+                    <button id="btn-ambient-audio-toggle-m" type="button" data-accion="toggleAmbientAudio" class="mobile-action-icon" aria-label="Sonido ambiental" title="Activar / Silenciar sonido de bosque">
+                        <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#sonido"/></svg>
+                    </button>
+                    <button type="button" id="boton-menu-movil" class="mobile-action-icon" data-accion="abrirMenuMovil" aria-label="Más opciones" aria-haspopup="dialog">
+                        <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#mas"/></svg>
+                    </button>
                 </div>
             </header>
 
@@ -636,17 +630,15 @@
                 </button>
             </section>
 
-            <!-- Tarjeta Detalles móvil (Compacta, desplegable) -->
-            <div id="mobile-details-card" class="absolute bottom-20 left-4 right-4 z-30 glass-panel rounded-2xl shadow-xl pointer-events-auto">
-                <div class="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none"
-                    data-accion="toggleDetailsCard" data-touch="toggleDetailsCard" data-previene="1">
-                    <div class="flex items-center gap-2">
-                        <svg class="ic text-xs transition-transform duration-300" id="details-arrow-icon" style="color: var(--sv-primary);" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#arriba"/></svg>
-                        <span class="text-xs font-bold" style="color: var(--sv-text-primary);">Detalles del sendero</span>
-                    </div>
-                    <span id="hud-datos-mobile" class="text-xs font-bold" style="color: var(--sv-primary); font-family: var(--sv-font-display); font-style: var(--sv-font-style-acento);">—</span>
+            <!-- Hoja de avance del celular: se abre con el chip de la línea de arriba (src/ui/hojasMovil.js); lleva la tarjeta de seguimiento completa -->
+            <div id="mobile-details-card" class="hoja-movil hoja-avance" role="dialog" aria-modal="true" aria-labelledby="hoja-avance-titulo">
+                <div class="hoja-movil-cabecera">
+                    <h2 id="hoja-avance-titulo" class="hoja-movil-titulo">Avance del recorrido</h2>
+                    <button type="button" class="hoja-movil-cerrar" data-accion="cerrarHojasMovil" aria-label="Cerrar">
+                        <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#cerrar"/></svg>
+                    </button>
                 </div>
-                <div id="details-content" class="hidden" style="border-top: 1px solid var(--sv-surface-border);">
+                <div id="details-content" style="border-top: 1px solid var(--sv-surface-border);">
                     <div class="grid grid-cols-2 gap-1 px-3 py-2.5" style="font-variant-numeric: tabular-nums;">
                         <div class="text-center">
                             <div class="text-[11px] font-bold uppercase" style="color: var(--sv-text-dim);">Parada</div>
@@ -671,12 +663,31 @@
                                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#binoculares"/></svg>
                                 <span id="discovered-counter-mobile">0 de 0 puntos vistos</span>
                             </div>
-                            <button type="button" data-accion="switchTab" data-arg="quest" class="telemetry-btn-bitacora">
+                            <button type="button" data-accion="menuMovilBitacora" class="telemetry-btn-bitacora">
                                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg> Bitácora
                             </button>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Fondo de las hojas del celular: tocarlo cierra la que esté abierta -->
+            <div id="fondo-hoja-movil" class="fondo-hoja-movil" data-accion-fondo="cerrarHojasMovil" hidden></div>
+
+            <!-- Menú «⋯» del celular: tres filas -->
+            <div id="menu-movil" class="hoja-movil hoja-menu" role="dialog" aria-modal="true" aria-label="Más opciones" hidden>
+                <button type="button" class="hoja-menu-fila" data-accion="menuMovilEspecies">
+                    <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#especies"/></svg>
+                    <span>Especies</span>
+                </button>
+                <button type="button" class="hoja-menu-fila" data-accion="menuMovilBitacora">
+                    <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#bitacora"/></svg>
+                    <span>Bitácora</span>
+                </button>
+                <button type="button" class="hoja-menu-fila" data-accion="menuMovilComoMoverte">
+                    <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#ayuda"/></svg>
+                    <span>Cómo moverte</span>
+                </button>
             </div>
 
             <!-- Nav PC -->
@@ -763,7 +774,6 @@
         </div>
         <!-- ============ FIN DEL CASCARÓN ============ -->
         <script type="module" src="src/controllers/carcasa.js"></script>
-        <script type="module" src="src/ui/acomodoMovil.js"></script>
         <script src="src/ui/shell.js" defer></script>
         <script src="src/ui/acciones.js" defer></script>
         <script src="src/ui/selectorSenderos.js" defer></script>
