@@ -8,7 +8,7 @@ Se armó el 28/11/2026 sobre el árbol de `dev/juan-urrego`. Lo del recorrido 36
 
 | Pieza | Versión | Licencia | Origen | Dónde está |
 |---|---|---|---|---|
-| model-viewer | 4.0.0 | Apache 2.0 | `https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js` (955.556 bytes); el texto de la licencia sale de `https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/LICENSE` | `assets/vendor/model-viewer/4.0.0/` |
+| model-viewer | 4.0.0 | Apache 2.0 | `https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js` (955.556 bytes); el texto de la licencia sale de `https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/LICENSE` | `assets/vendor/model-viewer/4.0.0/`; esta versión mete un bloque `<style>` en su shadow root y la política de contenido de `_headers` lo permite por su huella (`style-src` y `style-src-elem`), así que al cambiar de versión hay que recalcularla |
 | three.js dentro de model-viewer | revisión 169 (la constante `REVISION` del archivo) | MIT (la cabecera del propio archivo dice «Copyright 2010-2024 Three.js Authors, SPDX-License-Identifier: MIT») | viene empaquetado dentro de `model-viewer.min.js` | `assets/vendor/model-viewer/4.0.0/model-viewer.min.js` |
 | three.js del recorrido 360 | 0.187.0 | MIT | registro de npm, copiado sin cambios el 27/11/2026 (`v2/vendor/LEEME.md`): `three.module.js`, `three.core.js` y, de `examples/jsm`, `GLTFLoader.js`, `BufferGeometryUtils.js` y `SkeletonUtils.js` | `v2/vendor/three/` (con su `LICENSE`), en la rama `dev/v2-panoramas` |
 | Font Awesome Free | 6.5.1 | iconos CC BY 4.0, fuentes SIL OFL 1.1 y código MIT (así lo declara la cabecera de `all.min.css`) | https://fontawesome.com | `assets/vendor/fontawesome/` |

@@ -6,14 +6,22 @@
 # la del texto con finales de línea LF, que es como lo sirve Cloudflare desde Git, y la del mismo texto con
 # CRLF, por si el sitio se copia a un servidor desde una carpeta de Windows. Si se cambia una letra de ese
 # import map, se vuelven a calcular las dos.
+# Los únicos bloques <style> permitidos van por su huella, en style-src y en style-src-elem: el de index.html (también
+# LF y CRLF) y el que model-viewer 4.0.0 (assets/vendor/model-viewer/4.0.0) mete en su shadow root al crear cada visor 3D.
+# La huella de model-viewer es de esa versión: si se cambia la versión del visor, hay que recalcularla; la de index.html,
+# si se cambia una letra de su bloque. Ningún otro bloque <style> ni hoja inyectada se aplica.
+# style-src-attr conserva 'unsafe-inline' porque unos 130 atributos style="..." de index.html, shell.js y PoiCardView.js se pintan desde plantillas; los bloques <style> no lo necesitan.
 # img-src y connect-src admiten blob: para el cargador de modelos de three.js (v2/vendor/three/).
 # Permissions-Policy deja el giroscopio y el acelerómetro a la propia página porque el recorrido 360 los usa
 # (el botón del teléfono); el iframe lo pide con allow="accelerometer; gyroscope".
 # form-action 'none' porque la app no tiene formularios: nada se envía a ningún sitio.
+# Cloudflare Pages agrega Access-Control-Allow-Origin: * a los archivos estáticos; "! Access-Control-Allow-Origin"
+# lo quita, así que ninguna página de otro sitio puede leer las respuestas de este desde el navegador.
 # Cuando se sepa el dominio del Acueducto, se agrega a frame-ancestors y se quita X-Frame-Options, que no
 # admite listas de dominios.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TCQjodja3ktH01cTB7LwVQgTmMjeLTzCsuSoGtZ5I3U=' 'sha256-SiF3+wXewkfEds3Q+hM2d2pGfvCW7xJCBlJ3YZUUEPk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'
+  ! Access-Control-Allow-Origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TCQjodja3ktH01cTB7LwVQgTmMjeLTzCsuSoGtZ5I3U=' 'sha256-SiF3+wXewkfEds3Q+hM2d2pGfvCW7xJCBlJ3YZUUEPk='; style-src 'self' 'sha256-0808cVXltFruTWux7pFPevsjDw/gFovOyi1SAjPZAE0=' 'sha256-bACMKCEOxvT5SLs8Ekw29H2EOvlGmDMW+7KbjmGysVU=' 'sha256-yhlpZVZMy2vXExwTGihUWVSrOxyhMuvj+Ygg7pyBWek='; style-src-elem 'self' 'sha256-0808cVXltFruTWux7pFPevsjDw/gFovOyi1SAjPZAE0=' 'sha256-bACMKCEOxvT5SLs8Ekw29H2EOvlGmDMW+7KbjmGysVU=' 'sha256-yhlpZVZMy2vXExwTGihUWVSrOxyhMuvj+Ygg7pyBWek='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
