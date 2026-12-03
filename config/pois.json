@@ -41,7 +41,8 @@
       "curiosity": "Su nombre viene del canto insistente y chillón que emite desde perchas altas, sobre todo al amanecer.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de shortDesc: «POI confirmado del catálogo.»"
+      "contentNote": "Retirado de shortDesc: «POI confirmado del catálogo.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-helecho-arborescente",
@@ -192,7 +193,8 @@
       "conservation": "[por verificar] la historia",
       "curiosity": "",
       "anchorNote": "Ubicación del paso patrimonial sobre la quebrada en el Tramo 1. En el Tramo 1 propio va en la misma proporción del recorrido (d por 72,0 / 56,84) más 16 m, porque los primeros 16 m del trazado se quitaron por borrosos (campo cuts) y el recorrido empieza ahí; del mismo lado y a 1,9 m o más del trazado, fuera de su corredor de 1,5 m.",
-      "contentNote": "Texto anterior de typeLabel: «Patrimonio · POI confirmado» Texto anterior de fullDesc: «Punto patrimonial candidato. Los elementos construidos concretos dentro de los 200 m se identifican en la visita de reconocimiento. La regla del patrimonio no cambia: sin fuente citable la ficha describe lo que se ve y marca la historia como pendiente.» Texto anterior de curiosity: «Los Cerros Orientales guardan patrimonio de acueducto documentado: si aparece infraestructura análoga en la quebrada, hay dónde buscar fuente.»"
+      "contentNote": "Texto anterior de typeLabel: «Patrimonio · POI confirmado» Texto anterior de fullDesc: «Punto patrimonial candidato. Los elementos construidos concretos dentro de los 200 m se identifican en la visita de reconocimiento. La regla del patrimonio no cambia: sin fuente citable la ficha describe lo que se ve y marca la historia como pendiente.» Texto anterior de curiosity: «Los Cerros Orientales guardan patrimonio de acueducto documentado: si aparece infraestructura análoga en la quebrada, hay dónde buscar fuente.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-pino",
@@ -268,7 +270,8 @@
       "fullDesc": "Caza insectos en pleno vuelo, con pasadas rápidas y bajas sobre los claros, el camino y los potreros. Se posa en ramas secas, cercas y cables, casi siempre en grupos pequeños, y anida en huecos de taludes y barrancos. En el sendero se ve mejor en la mañana, cuando los insectos vuelan cerca del suelo.",
       "conservation": "Verificado",
       "curiosity": "Es una de las pocas golondrinas residentes en la cordillera; anida en taludes y barrancos a lo largo de senderos y valles altoandinos.",
-      "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo."
+      "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo. Se convirtió a GLB sin Maya, con un proceso propio y reproducible del equipo (scripts/modelos/extraer_mb.py y ensamblar_glb.py)."
     },
     {
       "id": "poi-tablero-informativo",
@@ -657,7 +660,8 @@
       "curiosity": "Durante la migración casi no come: recorre más de 10.000 km viviendo de la grasa que acumuló antes de salir.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-copeton",
@@ -696,7 +700,8 @@
       "curiosity": "Cada región tiene su propio dialecto de canto: los copetones de los cerros no cantan exactamente igual que los de otras partes del país.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-tucan-andino",
@@ -735,7 +740,8 @@
       "curiosity": "Su pico parece pesado, pero es liviano: por dentro es una red de hueso esponjoso llena de aire.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-carpintero-candela",
@@ -775,7 +781,7 @@
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
       "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
-      "modelNote": "Modelo de 27/11/2026 armado con el proceso de las aves v4 (scripts/modelos/mejora, sv_nuevos.py) sobre el cuerpo posado del pibí ahumado de Alberto Alemán, pintado como Colaptes rivolii y con el pico alargado."
+      "modelNote": "Modelo de 27/11/2026 armado con el proceso de las aves v4 (scripts/modelos/mejora, sv_nuevos.py) sobre el cuerpo posado del pibí ahumado de Felipe Acevedo, pintado como Colaptes rivolii y con el pico alargado."
     },
     {
       "id": "poi-cucarachero-rufo",
@@ -814,7 +820,8 @@
       "curiosity": "Su canto en coro es tan coordinado que cada pájaro entra en el silencio exacto que deja el otro.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-pibi-ahumado",
@@ -853,7 +860,8 @@
       "curiosity": "Defiende su percha favorita durante días: si se le espanta, suele volver al mismo punto en pocos minutos.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-saltapared-comun",
@@ -892,7 +900,8 @@
       "curiosity": "Es una de las aves con distribución más amplia de América: se encuentra desde México hasta Tierra del Fuego.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-vireo-ojirrojo",
@@ -931,7 +940,8 @@
       "curiosity": "En su tierra de cría es de los cantores más insistentes: un solo macho puede repetir su frase miles de veces en un día.",
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono y normalizada para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
-      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»"
+      "contentNote": "Retirado de fullDesc: «La ficha de la especie está por completar.»",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     },
     {
       "id": "poi-atlapetes-nuquipalido",
@@ -970,7 +980,8 @@
       "anchorNote": "Ubicación al azar (encargo de Juan del 17/11/2026, semilla 20261117): el ave se reparte por el tramo para que se vea y su canto suene desde ahí. No es un punto de avistamiento medido en campo.",
       "mediaNote": "Canto original para la ficha en assets/audio/Audios Pajaros; versión mono a −23 LUFS para el audio espacial en assets/audio/espacial. Créditos completos en assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md.",
       "contentNote": "Retirado de fullDesc: «Su registro en el sendero está por verificar contra la lista de eBird y su canto todavía no está en el catálogo.»",
-      "audioCredit": "Canto: Nicolás Baresch Uribe, Facatativá, Cundinamarca, Colombia · iNaturalist (observación 112829169) · CC BY 4.0 · https://www.inaturalist.org/observations/112829169"
+      "audioCredit": "Canto: Nicolás Baresch Uribe, Facatativá, Cundinamarca, Colombia · iNaturalist (observación 112829169) · CC BY 4.0 · https://www.inaturalist.org/observations/112829169",
+      "modelNote": "Modelo de Felipe Acevedo, del equipo Sendero Vivo."
     }
   ]
 }

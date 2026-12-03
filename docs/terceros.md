@@ -58,7 +58,7 @@ Los dos CC BY-SA obligan a compartir las versiones derivadas con la misma licenc
 
 | Archivo | Uso | Autoría y licencia | Estado |
 |---|---|---|---|
-| `assets/audio/AudioPrueba.mp3` | ambiente del recorrido (`ambienceUrl` en `config/soundscape.json`) | autoría propia del equipo, según una nota de David en `assets/audio/Audios Pajaros/CREDITOS_Y_LICENCIAS.md` | 🔴 **Sin crédito formal.** Ningún archivo de créditos lo registra con autor y fecha: la única constancia es esa nota. Hay que confirmarlo con quien lo grabó antes de entregarlo. |
+| `assets/audio/AudioPrueba.mp3` | ambiente del recorrido (`ambienceUrl` en `config/soundscape.json`) | David Beltrán, del equipo Sendero Vivo; uso confirmado por Juan Urrego el 03/12/2026 | con autoría y uso confirmados (`assets/CREDITOS.md`) |
 | `v2/sonidos/pasos-tierra-1.mp3` y `pasos-tierra-2.mp3` | pasos del recorrido 360 | Mixkit, «Footsteps in woods loop» (efecto 533), https://mixkit.co/free-sound-effects/footsteps/, Mixkit Sound Effects Free License (uso comercial permitido, sin atribución obligatoria), https://mixkit.co/license/#sfxFree | con crédito (`v2/sonidos/CREDITOS.md`) |
 | `v2/sonidos/viento-cumbre.mp3` | viento de la cumbre | Mixkit, «Wind in the top of the mountain» (efecto 1267), https://mixkit.co/free-sound-effects/wind/, Mixkit Sound Effects Free License, https://mixkit.co/license/#sfxFree | con crédito |
 | `v2/sonidos/pasos-tablas.mp3` | pasos sobre los puentes de madera | Pixabay, «FOOTSTEPS ON WOOD BRIDGE» (sonido 99382) de freesound_community, https://pixabay.com/sound-effects/household-footsteps-on-wood-bridge-99382/, Pixabay Content License (uso comercial permitido, sin atribución obligatoria), https://pixabay.com/service/license-summary/ | con crédito |
@@ -88,9 +88,9 @@ Los `.glb` de `assets/models/` salen del trabajo del equipo y de su carpeta comp
 | Modelos | Autoría |
 |---|---|
 | Diez objetos del sendero: tablero informativo, letrero de indicaciones, letrero del bosque alto andino, banca vieja, letrero del observatorio de aves, letrero de prohibido el paso, letrero del bosque andino y de pinos, letrero de servicios ambientales, silla rota y letrero flecha | Alberto Alemán, del equipo. Modelo y texturas de la carpeta compartida «Texturas - Sendero Vivo» (subcarpeta «Modelos glb»), copiados el 20/10/2026 sin tocar un byte (`assets/models/LEEME.md` trae el sha256 de cada uno). Las versiones de `v2/`, `v3/` y `v4/` son trabajo del equipo sobre esos originales, hecho en Blender 4.5.1 LTS entre el 17 y el 27/11/2026 con los scripts de `scripts/modelos/mejora/` |
-| Diez aves y el puente de madera | Versiones trabajadas por el equipo en Blender a partir de los `.glb` de la carpeta compartida «Modelos glb» (subcarpetas «Aves» y «Puntos de interes»), con el mismo proceso. `config/pois.json` no trae `modelNote` para estos once puntos: el repositorio no registra quién hizo cada original, y eso hay que completarlo con el equipo |
+| Diez aves y el puente de madera | Felipe Acevedo, del equipo, confirmado por Juan Urrego el 03/12/2026. Versiones trabajadas por el equipo en Blender a partir de los `.glb` de la carpeta compartida «Modelos glb» (subcarpetas «Aves» y «Puntos de interes»), con el mismo proceso; la golondrina plomiza se convirtió a GLB desde su archivo de Maya sin Maya, con un proceso propio del equipo (`scripts/modelos/extraer_mb.py` y `ensamblar_glb.py`). Los once puntos traen su `modelNote` en `config/pois.json` |
 | Helecho arborescente, aliso, cusumbo y pino | Hechos por código por el equipo el 27/11/2026 (`scripts/modelos/mejora/sv_flora.py` y `sv_cusumbo.py`); no hay original de nadie |
-| Carpintero candela | Armado por el equipo el 27/11/2026 (`scripts/modelos/mejora/sv_nuevos.py`) sobre el cuerpo posado del pibí ahumado de Alberto Alemán, pintado como *Colaptes rivolii* y con el pico alargado |
+| Carpintero candela | Armado por el equipo el 27/11/2026 (`scripts/modelos/mejora/sv_nuevos.py`) sobre el cuerpo posado del pibí ahumado de Felipe Acevedo, pintado como *Colaptes rivolii* y con el pico alargado |
 
 ## 5 bis. Altitudes de las fichas
 
