@@ -73,8 +73,11 @@ const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL, powerPreference: '
 // Densidad del lienzo. Juan, 01/12, en su iPhone de densidad 3: «se ve como en resolución 720p». Con el tope
 // de 2 el lienzo medía 780 x 1688 en una pantalla de 1170 x 2532, estirado 1,5 veces. En el celular el tope
 // sube a 3 (la densidad real); el computador sigue en 2 y el nivel bajo en 1. ?densidad=N lo fuerza para medir.
-const DENSIDAD = Number(PARAM.get('densidad')) || (BAJO ? 1 : Math.min(devicePixelRatio, MOVIL ? 3 : 2));
-renderer.setPixelRatio(DENSIDAD);
+// Se vuelve a calcular en cada ajustar() (03/12, Juan: «se ve como de 360p»): fijada al cargar, una pestaña abierta
+// de fondo quedaba en 1 sobre una pantalla de 1,75, y no seguía el zoom del navegador ni el cambio de monitor.
+const DENSIDAD_PEDIDA = Number(PARAM.get('densidad')) || 0;
+const densidad = () => DENSIDAD_PEDIDA || (BAJO ? 1 : Math.min(devicePixelRatio || 1, MOVIL ? 3 : 2));
+renderer.setPixelRatio(densidad());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 contenedor.appendChild(renderer.domElement);
 const camara = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
@@ -96,6 +99,8 @@ const camOrto = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 function ajustar() {
     const w = contenedor.clientWidth, h = contenedor.clientHeight;
+    const d = densidad();
+    if (d !== renderer.getPixelRatio()) renderer.setPixelRatio(d);
     renderer.setSize(w, h, false);
     camara.aspect = w / h;
     camara.updateProjectionMatrix();
@@ -104,6 +109,12 @@ function ajustar() {
     rtB.setSize(w * pr, h * pr);
 }
 window.addEventListener('resize', ajustar);
+// el zoom del navegador suele llegar como resize; el cambio de monitor no, así que se vigila la densidad con una
+// consulta que se vuelve a armar con el valor nuevo cada vez que cambia
+(function vigilarDensidad() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { ajustar(); vigilarDensidad(); }, { once: true });
+})();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ajustar(); });
 
 // ---------------------------------------------------------------- polen
 const aire = new THREE.Scene();
@@ -1466,6 +1477,7 @@ async function iniciar() {
         reloj.update(ahora);
         const dt = Math.min(0.05, reloj.getDelta());
         if ((fichaAbierta || oculto) && !paso) { tAnt = ahora; return; }   // la ficha tapa la vista o está oculto: no se dibuja
+        if (renderer.getPixelRatio() !== densidad()) ajustar();   // por si el navegador no avisó del cambio de densidad
         // una textura por cuadro a la tarjeta grafica (dos si no se esta caminando)
         for (let k = 0; k < (paso ? 1 : 2) && colaSubida.length; k++) {
             const { t, listo } = colaSubida.shift();
