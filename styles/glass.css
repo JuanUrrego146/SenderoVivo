@@ -1110,6 +1110,29 @@
     background: var(--sv-surface-panel-warm) !important;
 }
 
+/* «También en el sendero» de la Bitácora: el título y su nota juntos, con aire arriba y abajo */
+.bitacora-tambien-cabecera {
+    margin: 28px 0 14px;
+}
+
+.bitacora-tambien-cabecera .bitacora-section-header {
+    margin-bottom: 6px !important;
+}
+
+/* Etiqueta de texto de la Guía de especies: el punto no sale en las fotos 360 */
+.etiqueta-fuera-del-recorrido {
+    flex-shrink: 0;
+    align-self: center;
+    padding: 2px 10px;
+    border: var(--sv-btn-border);
+    border-radius: var(--sv-radius-full);
+    background: var(--sv-surface-inset);
+    color: var(--sv-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* Estado de especie en bitácora limpio (sin recuadro redondeado de botón) */
 .bitacora-status-inline {
     display: inline-flex !important;
@@ -3228,6 +3251,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     font-size: 11px;
     line-height: 1.4;
     color: var(--sv-text-dim);
+}
+
+/* Transcripción de la narración: el botón abierto se marca con el color de la marca y el texto se despliega debajo. */
+.ficha-boton-transcripcion[aria-expanded="true"] {
+    background: var(--sv-surface-inset-solid) !important;
+    border-color: var(--sv-primary) !important;
+}
+
+.ficha-transcripcion {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--sv-surface-inset-solid);
+    border: 1px solid var(--sv-surface-border);
+}
+
+.ficha-transcripcion-texto {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--sv-text-muted);
+    white-space: pre-line;
 }
 
 /* ==========================================================================

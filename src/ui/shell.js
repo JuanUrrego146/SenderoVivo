@@ -119,6 +119,8 @@ function desdeContrato(poi) {
         illustrationUrl: poi.illustrationUrl || '',
         idleAnimation: poi.idleAnimation || '',
         narrationUrl: poi.narrationUrl || '',
+        // El texto de la narración (RF-024): sin ruta no hay botón de transcripción.
+        transcriptUrl: poi.transcriptUrl || '',
         birdCallUrl: poi.birdCallUrl || '',
         // Procedencia y licencia del canto: va como línea de créditos bajo el botón, no en la descripción.
         audioCredit: campoVisible(poi.audioCredit)
@@ -402,34 +404,42 @@ function figuraDelPunto(item, claseImagen, claseIcono, icono) {
 /**
  * Botones interactivos de la ficha de especie.
  * Distribución:
- * - Fila 1: Canto y Narración alineados horizontalmente (lado a lado)
- * - Fila 2: Marcar como Visto, con separación y mayor tamaño
+ * - Fila del canto (solo si el punto tiene canto): el botón solo y, justo debajo, su crédito
+ * - Fila de la voz: Narración y Transcripción lado a lado; el texto de la transcripción se despliega debajo
+ * - Última fila: Marcar como Visto, con separación y mayor tamaño
  */
+const CLASE_BOTON_AUDIO = 'w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]';
+const ESTILO_BOTON_AUDIO = 'background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;';
+
 function accionesMediaHTML(item) {
     const filas = [];
 
-    // Fila 1: Audio / Canto y Narración alineados horizontalmente (lado a lado)
-    const audioYnarracion = [];
-
     if (item.birdCallUrl) {
-        audioYnarracion.push(`
-            <button
-                data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
-            >
-                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#canto"/></svg>
-                <span class="truncate">Escuchar canto</span>
-            </button>
+        filas.push(`
+            <div class="grid grid-cols-1 gap-3 w-full">
+                <button
+                    data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
+                    class="${CLASE_BOTON_AUDIO}"
+                    style="${ESTILO_BOTON_AUDIO}"
+                >
+                    <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#canto"/></svg>
+                    <span class="truncate">Escuchar canto</span>
+                </button>
+            </div>
         `);
+        if (item.audioCredit) {
+            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
+        }
     }
 
+    const voz = [];
+
     if (item.narrationUrl) {
-        audioYnarracion.push(`
+        voz.push(`
             <button
                 data-accion="sonarNarracion" data-arg="${escaparHtml(item.id)}"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
+                class="${CLASE_BOTON_AUDIO}"
+                style="${ESTILO_BOTON_AUDIO}"
             >
                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#voz"/></svg>
                 <span class="truncate">Narración</span>
@@ -437,19 +447,38 @@ function accionesMediaHTML(item) {
         `);
     }
 
-    if (audioYnarracion.length > 0) {
-        const gridCols = audioYnarracion.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
-        filas.push(`
-            <div class="grid ${gridCols} gap-3 w-full">
-                ${audioYnarracion.join('')}
-            </div>
+    // Sin transcriptUrl no hay botón. El texto se pide la primera vez que se abre y se pinta con textContent.
+    if (item.transcriptUrl) {
+        voz.push(`
+            <button
+                data-accion="alternarTranscripcion" data-arg="${escaparHtml(item.id)}" data-elemento="1"
+                class="${CLASE_BOTON_AUDIO} ficha-boton-transcripcion"
+                style="${ESTILO_BOTON_AUDIO}"
+                aria-expanded="false" aria-controls="ficha-transcripcion"
+            >
+                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#texto"/></svg>
+                <span class="truncate">Transcripción</span>
+            </button>
         `);
-        if (item.birdCallUrl && item.audioCredit) {
-            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
-        }
     }
 
-    // Fila 2: Botón de Marcar como Visto, grande y prominente. El modelo 3D no lleva botón:
+    if (voz.length > 0) {
+        filas.push(`
+            <div class="grid ${voz.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-3 w-full">
+                ${voz.join('')}
+            </div>
+        `);
+    }
+
+    if (item.transcriptUrl) {
+        filas.push(`
+            <div id="ficha-transcripcion" class="ficha-transcripcion" role="region" aria-label="Transcripción de la narración" hidden>
+                <p class="ficha-transcripcion-texto"></p>
+            </div>
+        `);
+    }
+
+    // Última fila: Botón de Marcar como Visto, grande y prominente. El modelo 3D no lleva botón:
     // la hoja ya trae el visor arriba (visorHojaHTML).
     filas.push(`
         <div class="w-full">
@@ -491,9 +520,11 @@ function selectHotspot(id) {
     // Otra ficha con visor abierta: se destruye antes de armar esta.
     destruirVisorHoja();
 
-    // Cerrar el panel de catálogo o pestañas si estaba desplegado
+    // Cerrar el panel de catálogo o pestañas si estaba desplegado; la ficha recuerda de cuál salió
     const tabContainer = document.getElementById('tab-panel-container');
+    pestanaDeLaFicha = null;
     if (tabContainer && !tabContainer.classList.contains('hidden')) {
+        pestanaDeLaFicha = pestanaAbierta;
         tabContainer.classList.add('hidden');
         tabContainer.classList.remove('flex');
     }
@@ -516,7 +547,7 @@ function selectHotspot(id) {
         <div class="relative pt-1 font-sans">
 
             <button
-                data-accion="closeBottomSheet"
+                data-accion="cerrarFicha"
                 class="absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm transition z-50 touch-manipulation cursor-pointer shadow-lg hover:scale-105"
                 style="background: var(--sv-surface-solid-warm); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);"
                 title="Cerrar ficha"
@@ -745,9 +776,18 @@ function precargarVisorModelos() {
 /**
  * Cierra la ficha.
  */
+/** El botón de cerrar de la ficha: si se abrió desde la Guía o la Bitácora, vuelve a esa misma vista. */
+function cerrarFicha() {
+    const origen = pestanaDeLaFicha;
+    closeBottomSheet();
+    if (origen) switchTab(origen);
+}
+
 function closeBottomSheet() {
+    pestanaDeLaFicha = null;
     destruirVisorHoja();
     detenerAudioEspecie();
+    cerrarTranscripcion();
     sincronizarVisor();
 
     const sheet =
@@ -814,7 +854,13 @@ function actualizarFilaMovil() {
 }
 window.actualizarFilaMovil = actualizarFilaMovil;
 
+// La pestaña del panel que está a la vista (Guía o Bitácora) y la de la que salió la ficha abierta: al cerrar la ficha
+// con su botón, el visitante vuelve a esa misma vista y la 360 sigue en su parada.
+let pestanaAbierta = null;
+let pestanaDeLaFicha = null;
+
 function switchTab(tab) {
+    pestanaAbierta = (tab === 'catalog' || tab === 'quest') ? tab : null;
     // Los huecos de ilustración del panel (cabecera de la bitácora) se llenan cuando ya está armado.
     queueMicrotask(() => llenarHuecosDeIlustracion(document.getElementById('tab-panel-content') || document));
     const panel = document.getElementById('tab-panel-container');
@@ -872,8 +918,9 @@ function switchTab(tab) {
         if (modalIcon) modalIcon.className = 'fa-solid fa-book-bookmark';
         if (modalTitle) modalTitle.innerText = 'Guía de Especies del Sendero';
         if (modalSub) modalSub.innerText = 'Biodiversidad verificada · Cerros Orientales';
+        // La Guía muestra siempre el catálogo completo, también cuando el recorrido 360 tiene solo una parte de los puntos.
         if (modalBadge) {
-            modalBadge.innerText = `${trailData.length} registros`;
+            modalBadge.innerText = `${catalogoCompleto.length} registros`;
             modalBadge.style.display = 'inline-block';
         }
 
@@ -882,13 +929,13 @@ function switchTab(tab) {
             // innerHTML: plantilla fija, datos escapados (solo entran números)
             filterBar.innerHTML = `
                 <button data-accion="filterCatalogCards" data-arg="all" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    Todo (${trailData.length})
+                    Todo (${catalogoCompleto.length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="flora" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${trailData.filter(x => x.category === 'flora').length})
+                    <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${catalogoCompleto.filter(x => x.category === 'flora').length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="fauna" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${trailData.filter(x => x.category === 'fauna').length})
+                    <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${catalogoCompleto.filter(x => x.category === 'fauna').length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="curiosidades" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-landmark mr-1" style="color: var(--sv-patrimonio-hover);"></i> Patrimonio
@@ -984,8 +1031,63 @@ function switchTab(tab) {
                 `;
                 }).join('')}
             </div>
+            ${seccionTambienEnElSendero()}
         `;
     }
+}
+
+/**
+ * «También en el sendero»: los puntos del catálogo que no están en el recorrido 360, calculados como catálogo menos
+ * los ids que el visor dijo en 'listo' (nada de una lista fija). No cuentan en el progreso: abrir su ficha no lo mueve.
+ * Antes de 'listo', o si la 360 no llega, no hay nada que restar y la sección no aparece.
+ */
+function seccionTambienEnElSendero() {
+    const delRecorrido = idsDelRecorrido();
+    if (!delRecorrido.size) return '';
+    const fuera = catalogoCompleto.filter(item => !delRecorrido.has(item.id));
+    if (!fuera.length) return '';
+
+    return `
+            <div class="bitacora-tambien-cabecera">
+                <h3 class="bitacora-section-header text-xs font-bold tracking-wider uppercase flex items-center gap-2" style="color: var(--sv-text-muted);">
+                    <i class="fa-solid fa-signs-post text-xs" style="color: var(--sv-primary);"></i> También en el sendero
+                </h3>
+                <p class="text-xs" style="color: var(--sv-text-muted);">Puntos del sendero que no salen en las fotos 360. Su ficha está a la mano y no cuenta en tu avance.</p>
+            </div>
+
+            <div class="bitacora-species-list bitacora-tambien flex flex-col gap-4 sm:gap-5">
+                ${fuera.map((item) => {
+                    const theme = getCategoryTheme(item.category);
+                    return `
+                    <div
+                        data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
+                        class="species-catalog-card bitacora-species-card ${theme.cardClass}"
+                        data-status="fuera-del-recorrido"
+                    >
+                        ${medallonHTML(item, 'w-11 h-11')}
+
+                        <div class="flex-1 min-w-0 pr-3">
+                            ${item.typeLabel ? `<div class="mb-1">
+                                <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
+                                    ${escaparHtml(item.typeLabel)}
+                                </span>
+                            </div>` : ''}
+                            <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
+                                ${escaparHtml(item.name)}
+                            </h4>
+                            ${(item.scientific || item.typeLabel) ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                                ${escaparHtml(item.scientific || item.typeLabel)}
+                            </p>` : ''}
+                        </div>
+
+                        <div class="bitacora-status-inline">
+                            <i class="fa-solid fa-book-open text-xs" style="color: var(--sv-primary);"></i> <span>Ver ficha</span>
+                        </div>
+                    </div>
+                `;
+                }).join('')}
+            </div>
+    `;
 }
 
 /**
@@ -998,8 +1100,10 @@ function renderCatalogCards(category = 'all') {
     // El botón «Patrimonio» (id tab-cat-curiosidades) pide 'curiosidades', pero desdeContrato deja esos puntos como 'patrimonio'.
     const categoria = category === 'curiosidades' ? 'patrimonio' : category;
     const filtered = (category === 'all')
-        ? trailData
-        : trailData.filter(item => item.category === categoria);
+        ? catalogoCompleto
+        : catalogoCompleto.filter(item => item.category === categoria);
+    // Con la 360 lista, los puntos que no salen en ella llevan una etiqueta de texto; antes de 'listo' no hay ninguna.
+    const delRecorrido = idsDelRecorrido();
 
     if (filtered.length === 0) {
         // innerHTML: plantilla fija, datos escapados (sin datos)
@@ -1036,6 +1140,8 @@ function renderCatalogCards(category = 'all') {
                         ${escaparHtml(item.scientific)}
                     </p>` : ''}
                 </div>
+
+                ${delRecorrido.size && !delRecorrido.has(item.id) ? '<span class="etiqueta-fuera-del-recorrido">Fuera del recorrido 360</span>' : ''}
             </div>
         `;
     }).join('');
@@ -1171,6 +1277,56 @@ function sonarNarracion(id) {
     }).catch(error => {
         console.warn('Narración no disponible:', item.narrationUrl, error);
     });
+}
+
+
+// Transcripciones ya pedidas (id del punto a texto): cada archivo se pide una sola vez por visita.
+const transcripcionesPedidas = new Map();
+
+/** Cierra el bloque de la transcripción de la ficha abierta, si lo hay. */
+function cerrarTranscripcion() {
+    const bloque = document.getElementById('ficha-transcripcion');
+    if (bloque) bloque.hidden = true;
+    const boton = document.querySelector('.ficha-boton-transcripcion');
+    if (boton) boton.setAttribute('aria-expanded', 'false');
+}
+
+/**
+ * El botón «Transcripción» de la ficha: despliega o recoge el texto de la narración debajo de los botones.
+ * El archivo es del mismo origen; el texto se pinta con textContent y nunca como HTML.
+ */
+async function alternarTranscripcion(id, boton) {
+    const item = buscarPunto(id);
+    const bloque = document.getElementById('ficha-transcripcion');
+    if (!item || !item.transcriptUrl || !bloque || !boton) return;
+
+    if (!bloque.hidden) {
+        cerrarTranscripcion();
+        return;
+    }
+
+    const texto = bloque.querySelector('.ficha-transcripcion-texto');
+    bloque.hidden = false;
+    boton.setAttribute('aria-expanded', 'true');
+
+    if (transcripcionesPedidas.has(id)) {
+        texto.textContent = transcripcionesPedidas.get(id);
+        return;
+    }
+
+    texto.textContent = 'Cargando la transcripción…';
+    try {
+        const respuesta = await fetch(item.transcriptUrl);
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        const contenido = (await respuesta.text()).replace(/\r\n?/g, '\n').trim();
+        if (!contenido) throw new Error('archivo vacío');
+        transcripcionesPedidas.set(id, contenido);
+        // Si mientras tanto se cambió de punto, el bloque ya no está en pantalla y no se toca.
+        if (bloque.isConnected) texto.textContent = contenido;
+    } catch (error) {
+        console.warn('Transcripción no disponible:', item.transcriptUrl, error);
+        if (bloque.isConnected) texto.textContent = 'La transcripción no está disponible.';
+    }
 }
 
 
@@ -2002,6 +2158,7 @@ window.addEventListener('sv360:abrir-ficha', (evento) => {
 
 window.selectHotspot = selectHotspot;
 window.closeBottomSheet = closeBottomSheet;
+window.cerrarFicha = cerrarFicha;
 window.markAsDiscovered = markAsDiscovered;
 window.switchTab = switchTab;
 window.closeTabPanel = closeTabPanel;
@@ -2022,6 +2179,7 @@ window.toggleAmbientAudio = toggleAmbientAudio;
 
 window.sonarEspecie = sonarEspecie;
 window.sonarNarracion = sonarNarracion;
+window.alternarTranscripcion = alternarTranscripcion;
 
 window.verModelo3D = verModelo3D;
 

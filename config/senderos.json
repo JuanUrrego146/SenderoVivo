@@ -3,13 +3,13 @@
   "nota": "Los senderos de la EAAB en los Cerros Orientales de Bogotá, por sector. Sumar un sendero es agregar una entrada, sin tocar código (RNF-009). El mapa es la ilustración assets/ilustraciones/selector-mapa.webp, un esquema sin escala ni coordenadas reales: mapa.x y mapa.y van de 0 a 1 y son el lugar del punto sobre esa imagen (x desde el borde izquierdo, y desde el de arriba). Se midieron a ojo sobre la imagen de 1280 por 723 px, con el norte arriba, la ciudad a la izquierda y los cerros al centro: los del sector Norte arriba, los del Centro en medio y el Sur abajo, con el Humedal Córdoba en la parte urbana de arriba a la izquierda, porque es un humedal de la ciudad. Solo ordenan los puntos en el dibujo; no son la ubicación exacta de ningún sendero. Los senderos «proximamente» no llevan distancia, duración, desnivel ni dificultad porque las fuentes no los dan: no se inventan. La lista sale de la página de senderos de la EAAB, el boletín de reapertura de octubre de 2024 y la reapertura de marzo de 2025 reportada por Infobae; falta que el Acueducto confirme la lista vigente.",
   "reservaNota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
   "visitaGeneral": {
-    "revisado": false,
+    "revisado": true,
     "antesDeSalir": [
       {
         "titulo": "Reserva confirmada",
-        "texto": "Todos los senderos exigen reserva previa en la app Caminos de los Cerros Orientales o en la página del Acueducto. Ten a mano el correo de confirmación de cada persona inscrita.",
+        "texto": "Todos los senderos exigen reserva previa y gratuita en la app Caminos de los Cerros Orientales o en la página del Acueducto. Los cupos se abren tres días antes. Ten a mano el correo de confirmación con los códigos QR de cada persona inscrita.",
         "obligatorio": true,
-        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/pasos-para-agendar-cita-y-visitar-los-senderos-ecologicos-en-bogota"
+        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/2026-10/pueden-ingresar-menores-de-edad-los-senderos-ecologicos-de-bogota"
       },
       {
         "titulo": "Agua",
@@ -31,38 +31,47 @@
     "reglas": [
       {
         "titulo": "Ingreso",
-        "texto": "En la entrada, el personal del sendero pide el correo de confirmación de todas las personas inscritas.",
-        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/pasos-para-agendar-cita-y-visitar-los-senderos-ecologicos-en-bogota"
+        "texto": "En la entrada, el personal del sendero pide el correo de confirmación con los códigos QR de todas las personas inscritas.",
+        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/2026-10/pueden-ingresar-menores-de-edad-los-senderos-ecologicos-de-bogota"
       },
       {
         "titulo": "Horario",
-        "texto": "El horario cambia según el sendero y la temporada, y puede haber cierres por mantenimiento. Consúltalo en la app al reservar.",
+        "texto": "El horario cambia según el sendero y la temporada. Los senderos no abren los lunes y pueden cerrar en festivos especiales o con lluvias fuertes. Consúltalo en la app al reservar.",
         "fuente": "https://www.infobae.com/colombia/2024/04/11/habilitan-caminos-de-los-cerros-orientales-de-bogota-para-los-visitantes-horarios-y-recomendaciones/"
       },
       {
         "titulo": "Sin mascotas",
         "texto": "No se permite entrar con mascotas.",
-        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/caminatas-ecologicas-en-senderos-de-cerro-orientales-de-bogota-2025",
-        "verificar": "La guía de la Alcaldía es de 2025; confirmar que sigue vigente."
+        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/caminatas-ecologicas-en-senderos-de-cerro-orientales-de-bogota-2025"
       },
       {
         "titulo": "Sin residuos",
         "texto": "No dejes basura ni ningún otro elemento en el área natural: lo que entra contigo sale contigo.",
         "fuente": "https://bogota.gov.co/en/node/179876"
+      },
+      {
+        "titulo": "Menores de edad",
+        "texto": "Pueden ir, inscritos en la reserva y acompañados por una persona adulta responsable durante todo el recorrido.",
+        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/2026-10/pueden-ingresar-menores-de-edad-los-senderos-ecologicos-de-bogota"
+      },
+      {
+        "titulo": "Sin fuego",
+        "texto": "No hagas fogatas ni fumes: en temporada seca hay riesgo de incendio en los cerros.",
+        "fuente": "https://bogota.gov.co/mi-ciudad/habitat/2026-10/cambios-operativos-para-visitar-el-sendero-la-serrania-en-bogota"
       }
     ]
   },
   "sectores": {
     "norte": {
-      "revisado": false,
+      "revisado": true,
       "texto": "Los senderos del norte suben por el bosque de los cerros hacia sus miradores. Arriba hace más frío que en la ciudad y el clima cambia rápido, así que lleva una capa de abrigo aunque salgas con sol."
     },
     "centro": {
-      "revisado": false,
+      "revisado": true,
       "texto": "Los senderos del centro acompañan quebradas y ríos que bajan de los cerros. Con lluvia, la piedra y el barro junto al agua se ponen resbalosos: camina despacio en las bajadas y no te salgas del camino."
     },
     "sur": {
-      "revisado": false,
+      "revisado": true,
       "texto": "El sendero del sur sube hacia las partes altas de los cerros, donde puede haber niebla, viento y lluvia aunque en la ciudad haga sol. Lleva abrigo e impermeable."
     }
   },
@@ -87,21 +96,22 @@
         "nota": "Lo medido del recorrido en fotos 360 de Santa Ana, tomado de v2/datos/resumen.json (28/11/2026). paradas: las fotos 360 de la subida del 07/10/2026 a las 12:53, una cada 5 o 6 s de caminata, sin las que salieron con gotas, movidas o con otra persona (v2/datos/recorrido.json, v2/inventario/eleccion.csv). puntosDeInteres: los puntos del catálogo (config/pois.json) que tienen una parada en el recorrido. La longitud, las altitudes y el desnivel no se pueden sacar de las fotos (la cámara no registró posición ni altitud), así que no se publican."
       },
       "visita": {
-        "etiquetaEcosistema": "Circuito Bosque de Pinos y Cuenca Hídrica",
-        "descripcion": "Camino ecológico ancestral rodeado de imponentes bosques de pinos y vegetación nativa altoandina. Un sendero de pendiente amable ideal para caminatas contemplativas, avistamiento de aves andinas y conexión profunda con la naturaleza.",
+        "etiquetaEcosistema": "Circuito Bosque de Pinos y mirador de Santa Ana",
+        "descripcion": "Camino entre bosque de pinos y vegetación nativa altoandina, con la quebrada Santa Bárbara cerca. El tramo bajo es de dificultad baja a moderada; la subida al mirador de Santa Ana es empinada y exigente. Es un buen camino para observar aves andinas.",
         "imagen": "assets/portada-mirador.webp",
         "imagenMapa": "assets/portada-mirador.webp",
         "hitos": [
           "01 · Entrada Cl. 119",
           "02 · Bosque Pinos",
-          "03 · Mirador Aguadora",
+          "03 · Mirador de Santa Ana",
           "04 · Reserva"
         ],
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
           "Antes de ir, recorre en Sendero Vivo el recorrido en fotos 360 para reconocer el camino y los puntos que vas a encontrar.",
-          "En las escaleras, baja despacio y con las manos libres: guarda el celular mientras caminas.",
-          "Desde el mirador se ve la ciudad: es el mejor lugar para detenerse, mirar y escuchar las aves."
+          "La subida al mirador es empinada: lleva calzado antideslizante y, si lo usas, bastón. Guarda el celular mientras caminas.",
+          "El ingreso es temprano en la mañana (de 6:30 a 9:30 a. m. según el último boletín del Acueducto): confírmalo en la app al reservar.",
+          "Desde el mirador de Santa Ana se ve la ciudad: es buen lugar para detenerse, mirar y escuchar las aves."
         ]
       }
     },
@@ -117,10 +127,12 @@
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
-          "Revisa en la app el horario y el punto de ingreso de este sendero antes de salir de casa.",
-          "Lleva ropa por capas: en los cerros puedes pasar del sol a la niebla en pocos minutos."
+          "Desde finales de octubre de 2026 abre solo los miércoles: revisa en la app la fecha y el horario antes de planear la salida.",
+          "Es un recorrido largo y exigente, de unos 13 km y de 6 a 7 horas, que llega a 3.050 m: lleva agua y comida.",
+          "Hay arena y piedra suelta: usa calzado de trekking o tenis con buen agarre.",
+          "No hay parqueadero en el ingreso."
         ]
       }
     },
@@ -137,6 +149,7 @@
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
         "revisado": false,
+        "verificar": "Sin boletín oficial de 2026; confirmar con el Acueducto que sigue abierto.",
         "recomendacionesEquipo": [
           "Lleva calzado con buen agarre: en los caminos de tierra y piedra el piso se pone resbaloso con la lluvia.",
           "Camina por el trazado marcado y no tomes atajos: los atajos erosionan la ladera."
@@ -156,10 +169,12 @@
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
         "revisado": false,
+        "verificar": "La reserva por la app no está confirmada para 2026; en 2024 se agendaba con la EAAB por correo.",
         "recomendacionesEquipo": [
           "A diferencia de los otros senderos del norte, este no sube a los cerros: es un humedal dentro de la ciudad.",
           "Camina en silencio y, si puedes, lleva binoculares: así ves las aves del humedal sin espantarlas.",
-          "No te salgas del camino: la orilla del humedal es frágil y es refugio de muchas especies."
+          "No te salgas del camino: la orilla del humedal es frágil y es refugio de muchas especies.",
+          "Tiene senderos elevados y miradores, con acceso para personas con movilidad reducida."
         ]
       }
     },
@@ -175,10 +190,11 @@
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
           "El camino acompaña la quebrada: no te metas al agua, no la ensucies y no saques plantas ni piedras.",
-          "Con lluvia, las piedras junto al agua resbalan: pisa despacio y busca dónde apoyarte."
+          "Con lluvia, las piedras junto al agua resbalan: pisa despacio y busca dónde apoyarte.",
+          "El camino sube por bosque altoandino hasta el subpáramo, con frailejones: lleva abrigo y no lleves plásticos de un solo uso."
         ]
       }
     },
@@ -194,10 +210,10 @@
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
-          "Revisa en la app el horario y el punto de ingreso antes de salir: no todos los senderos abren los mismos días.",
-          "Lleva agua suficiente para la ida y la vuelta: no cuentes con conseguirla en el camino."
+          "En 2026 ha abierto solo en recorridos especiales: revisa en la app si hay fechas disponibles.",
+          "Es un camino de unos 9,8 km que entra por el kilómetro 11 de la vía a Choachí y sale en Quebrada La Vieja: lleva agua para todo el trayecto."
         ]
       }
     },
@@ -213,10 +229,11 @@
       "fuente": "EAAB, boletín del 10/10/2024: https://www.acueducto.com.co/wps/portal/EAB2/Home/general/sala-de-prensa/boletines/detalle/apertura+caminos+cerros+orientales+octubre",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
-          "Como dice su nombre, el camino cruza varias quebradas: cuida el agua y no dejes nada en ella.",
-          "Al cruzar sobre piedras mojadas, pisa despacio y con las manos libres."
+          "Llega 10 minutos antes: al ingreso hay una charla de inducción de unos 20 minutos.",
+          "Lleva botas de buen agarre e impermeable: hay tramos con lodo y pendientes con barandas de soga.",
+          "Como dice su nombre, el camino cruza varias quebradas: cuida el agua y no dejes nada en ella."
         ]
       }
     },
@@ -232,11 +249,11 @@
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
-        "verificar": "Confirmar que el camino va junto al río San Francisco en todo su trazado.",
+        "revisado": true,
         "recomendacionesEquipo": [
           "El camino acompaña el río San Francisco: cuida el agua, no la ensucies y no saques plantas ni piedras.",
-          "Detente un momento en silencio cerca del agua: es buen lugar para escuchar las aves."
+          "Detente un momento en silencio cerca del agua: es buen lugar para escuchar las aves.",
+          "Es un camino corto, de unos 1,5 km, cerca de Monserrate, que pasa por el Chorro de Padilla."
         ]
       }
     },
@@ -252,8 +269,10 @@
       "fuente": "EAAB, página de senderos: https://www.acueducto.com.co/wps/portal/EAB2/Home/ambiente/senderos",
       "nota": "La visita real requiere reserva en la app Caminos de los Cerros Orientales",
       "visita": {
-        "revisado": false,
+        "revisado": true,
         "recomendacionesEquipo": [
+          "Abre sábados, domingos y festivos de 7:30 a. m. a 12 m., y no se permite entrar fuera de ese horario.",
+          "La cumbre del cerro Aguanoso se sube solo con guía, a las 7:30 a. m.; la ruta del bosque de pinos es libre hasta las 10:30 a. m.",
           "Sal temprano y lleva abrigo e impermeable: arriba el clima cambia rápido.",
           "Lleva agua y algo de comer para todo el recorrido."
         ]
