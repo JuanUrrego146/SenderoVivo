@@ -1110,6 +1110,29 @@
     background: var(--sv-surface-panel-warm) !important;
 }
 
+/* «También en el sendero» de la Bitácora: el título y su nota juntos, con aire arriba y abajo */
+.bitacora-tambien-cabecera {
+    margin: 28px 0 14px;
+}
+
+.bitacora-tambien-cabecera .bitacora-section-header {
+    margin-bottom: 6px !important;
+}
+
+/* Etiqueta de texto de la Guía de especies: el punto no sale en las fotos 360 */
+.etiqueta-fuera-del-recorrido {
+    flex-shrink: 0;
+    align-self: center;
+    padding: 2px 10px;
+    border: var(--sv-btn-border);
+    border-radius: var(--sv-radius-full);
+    background: var(--sv-surface-inset);
+    color: var(--sv-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* Estado de especie en bitácora limpio (sin recuadro redondeado de botón) */
 .bitacora-status-inline {
     display: inline-flex !important;

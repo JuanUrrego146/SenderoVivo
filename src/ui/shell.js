@@ -491,9 +491,11 @@ function selectHotspot(id) {
     // Otra ficha con visor abierta: se destruye antes de armar esta.
     destruirVisorHoja();
 
-    // Cerrar el panel de catálogo o pestañas si estaba desplegado
+    // Cerrar el panel de catálogo o pestañas si estaba desplegado; la ficha recuerda de cuál salió
     const tabContainer = document.getElementById('tab-panel-container');
+    pestanaDeLaFicha = null;
     if (tabContainer && !tabContainer.classList.contains('hidden')) {
+        pestanaDeLaFicha = pestanaAbierta;
         tabContainer.classList.add('hidden');
         tabContainer.classList.remove('flex');
     }
@@ -516,7 +518,7 @@ function selectHotspot(id) {
         <div class="relative pt-1 font-sans">
 
             <button
-                data-accion="closeBottomSheet"
+                data-accion="cerrarFicha"
                 class="absolute -top-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-sm transition z-50 touch-manipulation cursor-pointer shadow-lg hover:scale-105"
                 style="background: var(--sv-surface-solid-warm); border: 1px solid var(--sv-surface-border); color: var(--sv-text-muted);"
                 title="Cerrar ficha"
@@ -745,7 +747,15 @@ function precargarVisorModelos() {
 /**
  * Cierra la ficha.
  */
+/** El botón de cerrar de la ficha: si se abrió desde la Guía o la Bitácora, vuelve a esa misma vista. */
+function cerrarFicha() {
+    const origen = pestanaDeLaFicha;
+    closeBottomSheet();
+    if (origen) switchTab(origen);
+}
+
 function closeBottomSheet() {
+    pestanaDeLaFicha = null;
     destruirVisorHoja();
     detenerAudioEspecie();
     sincronizarVisor();
@@ -814,7 +824,13 @@ function actualizarFilaMovil() {
 }
 window.actualizarFilaMovil = actualizarFilaMovil;
 
+// La pestaña del panel que está a la vista (Guía o Bitácora) y la de la que salió la ficha abierta: al cerrar la ficha
+// con su botón, el visitante vuelve a esa misma vista y la 360 sigue en su parada.
+let pestanaAbierta = null;
+let pestanaDeLaFicha = null;
+
 function switchTab(tab) {
+    pestanaAbierta = (tab === 'catalog' || tab === 'quest') ? tab : null;
     // Los huecos de ilustración del panel (cabecera de la bitácora) se llenan cuando ya está armado.
     queueMicrotask(() => llenarHuecosDeIlustracion(document.getElementById('tab-panel-content') || document));
     const panel = document.getElementById('tab-panel-container');
@@ -872,8 +888,9 @@ function switchTab(tab) {
         if (modalIcon) modalIcon.className = 'fa-solid fa-book-bookmark';
         if (modalTitle) modalTitle.innerText = 'Guía de Especies del Sendero';
         if (modalSub) modalSub.innerText = 'Biodiversidad verificada · Cerros Orientales';
+        // La Guía muestra siempre el catálogo completo, también cuando el recorrido 360 tiene solo una parte de los puntos.
         if (modalBadge) {
-            modalBadge.innerText = `${trailData.length} registros`;
+            modalBadge.innerText = `${catalogoCompleto.length} registros`;
             modalBadge.style.display = 'inline-block';
         }
 
@@ -882,13 +899,13 @@ function switchTab(tab) {
             // innerHTML: plantilla fija, datos escapados (solo entran números)
             filterBar.innerHTML = `
                 <button data-accion="filterCatalogCards" data-arg="all" id="tab-cat-all" class="tab-filter-pill active-tab-filter px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    Todo (${trailData.length})
+                    Todo (${catalogoCompleto.length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="flora" id="tab-cat-flora" class="tab-filter-pill tab-cat-flora px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${trailData.filter(x => x.category === 'flora').length})
+                    <i class="fa-solid fa-seedling mr-1" style="color: var(--sv-flora-hover);"></i> Flora (${catalogoCompleto.filter(x => x.category === 'flora').length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="fauna" id="tab-cat-fauna" class="tab-filter-pill tab-cat-fauna px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
-                    <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${trailData.filter(x => x.category === 'fauna').length})
+                    <i class="fa-solid fa-dove mr-1" style="color: var(--sv-fauna-hover);"></i> Fauna (${catalogoCompleto.filter(x => x.category === 'fauna').length})
                 </button>
                 <button data-accion="filterCatalogCards" data-arg="curiosidades" id="tab-cat-curiosidades" class="tab-filter-pill tab-cat-curiosidades px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition">
                     <i class="fa-solid fa-landmark mr-1" style="color: var(--sv-patrimonio-hover);"></i> Patrimonio
@@ -984,8 +1001,63 @@ function switchTab(tab) {
                 `;
                 }).join('')}
             </div>
+            ${seccionTambienEnElSendero()}
         `;
     }
+}
+
+/**
+ * «También en el sendero»: los puntos del catálogo que no están en el recorrido 360, calculados como catálogo menos
+ * los ids que el visor dijo en 'listo' (nada de una lista fija). No cuentan en el progreso: abrir su ficha no lo mueve.
+ * Antes de 'listo', o si la 360 no llega, no hay nada que restar y la sección no aparece.
+ */
+function seccionTambienEnElSendero() {
+    const delRecorrido = idsDelRecorrido();
+    if (!delRecorrido.size) return '';
+    const fuera = catalogoCompleto.filter(item => !delRecorrido.has(item.id));
+    if (!fuera.length) return '';
+
+    return `
+            <div class="bitacora-tambien-cabecera">
+                <h3 class="bitacora-section-header text-xs font-bold tracking-wider uppercase flex items-center gap-2" style="color: var(--sv-text-muted);">
+                    <i class="fa-solid fa-signs-post text-xs" style="color: var(--sv-primary);"></i> También en el sendero
+                </h3>
+                <p class="text-xs" style="color: var(--sv-text-muted);">Puntos del sendero que no salen en las fotos 360. Su ficha está a la mano y no cuenta en tu avance.</p>
+            </div>
+
+            <div class="bitacora-species-list bitacora-tambien flex flex-col gap-4 sm:gap-5">
+                ${fuera.map((item) => {
+                    const theme = getCategoryTheme(item.category);
+                    return `
+                    <div
+                        data-accion="selectHotspot" data-arg="${escaparHtml(item.id)}"
+                        class="species-catalog-card bitacora-species-card ${theme.cardClass}"
+                        data-status="fuera-del-recorrido"
+                    >
+                        ${medallonHTML(item, 'w-11 h-11')}
+
+                        <div class="flex-1 min-w-0 pr-3">
+                            ${item.typeLabel ? `<div class="mb-1">
+                                <span class="text-[11px] font-semibold tracking-wide truncate block" style="color: var(--sv-text-muted);">
+                                    ${escaparHtml(item.typeLabel)}
+                                </span>
+                            </div>` : ''}
+                            <h4 class="text-sm sm:text-base font-bold truncate font-syne mb-0.5" style="color: var(--sv-text-primary);">
+                                ${escaparHtml(item.name)}
+                            </h4>
+                            ${(item.scientific || item.typeLabel) ? `<p class="text-xs italic font-mono truncate" style="color: var(--sv-text-muted);">
+                                ${escaparHtml(item.scientific || item.typeLabel)}
+                            </p>` : ''}
+                        </div>
+
+                        <div class="bitacora-status-inline">
+                            <i class="fa-solid fa-book-open text-xs" style="color: var(--sv-primary);"></i> <span>Ver ficha</span>
+                        </div>
+                    </div>
+                `;
+                }).join('')}
+            </div>
+    `;
 }
 
 /**
@@ -998,8 +1070,10 @@ function renderCatalogCards(category = 'all') {
     // El botón «Patrimonio» (id tab-cat-curiosidades) pide 'curiosidades', pero desdeContrato deja esos puntos como 'patrimonio'.
     const categoria = category === 'curiosidades' ? 'patrimonio' : category;
     const filtered = (category === 'all')
-        ? trailData
-        : trailData.filter(item => item.category === categoria);
+        ? catalogoCompleto
+        : catalogoCompleto.filter(item => item.category === categoria);
+    // Con la 360 lista, los puntos que no salen en ella llevan una etiqueta de texto; antes de 'listo' no hay ninguna.
+    const delRecorrido = idsDelRecorrido();
 
     if (filtered.length === 0) {
         // innerHTML: plantilla fija, datos escapados (sin datos)
@@ -1036,6 +1110,8 @@ function renderCatalogCards(category = 'all') {
                         ${escaparHtml(item.scientific)}
                     </p>` : ''}
                 </div>
+
+                ${delRecorrido.size && !delRecorrido.has(item.id) ? '<span class="etiqueta-fuera-del-recorrido">Fuera del recorrido 360</span>' : ''}
             </div>
         `;
     }).join('');
@@ -2002,6 +2078,7 @@ window.addEventListener('sv360:abrir-ficha', (evento) => {
 
 window.selectHotspot = selectHotspot;
 window.closeBottomSheet = closeBottomSheet;
+window.cerrarFicha = cerrarFicha;
 window.markAsDiscovered = markAsDiscovered;
 window.switchTab = switchTab;
 window.closeTabPanel = closeTabPanel;
