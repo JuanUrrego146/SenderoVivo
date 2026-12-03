@@ -119,6 +119,8 @@ function desdeContrato(poi) {
         illustrationUrl: poi.illustrationUrl || '',
         idleAnimation: poi.idleAnimation || '',
         narrationUrl: poi.narrationUrl || '',
+        // El texto de la narración (RF-024): sin ruta no hay botón de transcripción.
+        transcriptUrl: poi.transcriptUrl || '',
         birdCallUrl: poi.birdCallUrl || '',
         // Procedencia y licencia del canto: va como línea de créditos bajo el botón, no en la descripción.
         audioCredit: campoVisible(poi.audioCredit)
@@ -402,34 +404,42 @@ function figuraDelPunto(item, claseImagen, claseIcono, icono) {
 /**
  * Botones interactivos de la ficha de especie.
  * Distribución:
- * - Fila 1: Canto y Narración alineados horizontalmente (lado a lado)
- * - Fila 2: Marcar como Visto, con separación y mayor tamaño
+ * - Fila del canto (solo si el punto tiene canto): el botón solo y, justo debajo, su crédito
+ * - Fila de la voz: Narración y Transcripción lado a lado; el texto de la transcripción se despliega debajo
+ * - Última fila: Marcar como Visto, con separación y mayor tamaño
  */
+const CLASE_BOTON_AUDIO = 'w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]';
+const ESTILO_BOTON_AUDIO = 'background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;';
+
 function accionesMediaHTML(item) {
     const filas = [];
 
-    // Fila 1: Audio / Canto y Narración alineados horizontalmente (lado a lado)
-    const audioYnarracion = [];
-
     if (item.birdCallUrl) {
-        audioYnarracion.push(`
-            <button
-                data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
-            >
-                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#canto"/></svg>
-                <span class="truncate">Escuchar canto</span>
-            </button>
+        filas.push(`
+            <div class="grid grid-cols-1 gap-3 w-full">
+                <button
+                    data-accion="sonarEspecie" data-arg="${escaparHtml(item.id)}"
+                    class="${CLASE_BOTON_AUDIO}"
+                    style="${ESTILO_BOTON_AUDIO}"
+                >
+                    <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#canto"/></svg>
+                    <span class="truncate">Escuchar canto</span>
+                </button>
+            </div>
         `);
+        if (item.audioCredit) {
+            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
+        }
     }
 
+    const voz = [];
+
     if (item.narrationUrl) {
-        audioYnarracion.push(`
+        voz.push(`
             <button
                 data-accion="sonarNarracion" data-arg="${escaparHtml(item.id)}"
-                class="w-full py-3.5 px-3 rounded-xl text-xs sm:text-[13px] font-bold transition flex items-center justify-center gap-2 touch-manipulation cursor-pointer shadow-sm hover:translate-y-[-1px] active:scale-[0.98]"
-                style="background: var(--sv-surface-solid-warm); border: 1.5px solid var(--sv-surface-border); color: var(--sv-text-primary); min-height: 46px;"
+                class="${CLASE_BOTON_AUDIO}"
+                style="${ESTILO_BOTON_AUDIO}"
             >
                 <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#voz"/></svg>
                 <span class="truncate">Narración</span>
@@ -437,19 +447,38 @@ function accionesMediaHTML(item) {
         `);
     }
 
-    if (audioYnarracion.length > 0) {
-        const gridCols = audioYnarracion.length > 1 ? 'grid-cols-2' : 'grid-cols-1';
-        filas.push(`
-            <div class="grid ${gridCols} gap-3 w-full">
-                ${audioYnarracion.join('')}
-            </div>
+    // Sin transcriptUrl no hay botón. El texto se pide la primera vez que se abre y se pinta con textContent.
+    if (item.transcriptUrl) {
+        voz.push(`
+            <button
+                data-accion="alternarTranscripcion" data-arg="${escaparHtml(item.id)}" data-elemento="1"
+                class="${CLASE_BOTON_AUDIO} ficha-boton-transcripcion"
+                style="${ESTILO_BOTON_AUDIO}"
+                aria-expanded="false" aria-controls="ficha-transcripcion"
+            >
+                <svg class="ic" aria-hidden="true"><use href="assets/ilustraciones/iconos.svg#texto"/></svg>
+                <span class="truncate">Transcripción</span>
+            </button>
         `);
-        if (item.birdCallUrl && item.audioCredit) {
-            filas.push(`<p class="ficha-credito-canto">${escaparHtml(item.audioCredit)}</p>`);
-        }
     }
 
-    // Fila 2: Botón de Marcar como Visto, grande y prominente. El modelo 3D no lleva botón:
+    if (voz.length > 0) {
+        filas.push(`
+            <div class="grid ${voz.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-3 w-full">
+                ${voz.join('')}
+            </div>
+        `);
+    }
+
+    if (item.transcriptUrl) {
+        filas.push(`
+            <div id="ficha-transcripcion" class="ficha-transcripcion" role="region" aria-label="Transcripción de la narración" hidden>
+                <p class="ficha-transcripcion-texto"></p>
+            </div>
+        `);
+    }
+
+    // Última fila: Botón de Marcar como Visto, grande y prominente. El modelo 3D no lleva botón:
     // la hoja ya trae el visor arriba (visorHojaHTML).
     filas.push(`
         <div class="w-full">
@@ -758,6 +787,7 @@ function closeBottomSheet() {
     pestanaDeLaFicha = null;
     destruirVisorHoja();
     detenerAudioEspecie();
+    cerrarTranscripcion();
     sincronizarVisor();
 
     const sheet =
@@ -1247,6 +1277,56 @@ function sonarNarracion(id) {
     }).catch(error => {
         console.warn('Narración no disponible:', item.narrationUrl, error);
     });
+}
+
+
+// Transcripciones ya pedidas (id del punto a texto): cada archivo se pide una sola vez por visita.
+const transcripcionesPedidas = new Map();
+
+/** Cierra el bloque de la transcripción de la ficha abierta, si lo hay. */
+function cerrarTranscripcion() {
+    const bloque = document.getElementById('ficha-transcripcion');
+    if (bloque) bloque.hidden = true;
+    const boton = document.querySelector('.ficha-boton-transcripcion');
+    if (boton) boton.setAttribute('aria-expanded', 'false');
+}
+
+/**
+ * El botón «Transcripción» de la ficha: despliega o recoge el texto de la narración debajo de los botones.
+ * El archivo es del mismo origen; el texto se pinta con textContent y nunca como HTML.
+ */
+async function alternarTranscripcion(id, boton) {
+    const item = buscarPunto(id);
+    const bloque = document.getElementById('ficha-transcripcion');
+    if (!item || !item.transcriptUrl || !bloque || !boton) return;
+
+    if (!bloque.hidden) {
+        cerrarTranscripcion();
+        return;
+    }
+
+    const texto = bloque.querySelector('.ficha-transcripcion-texto');
+    bloque.hidden = false;
+    boton.setAttribute('aria-expanded', 'true');
+
+    if (transcripcionesPedidas.has(id)) {
+        texto.textContent = transcripcionesPedidas.get(id);
+        return;
+    }
+
+    texto.textContent = 'Cargando la transcripción…';
+    try {
+        const respuesta = await fetch(item.transcriptUrl);
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        const contenido = (await respuesta.text()).replace(/\r\n?/g, '\n').trim();
+        if (!contenido) throw new Error('archivo vacío');
+        transcripcionesPedidas.set(id, contenido);
+        // Si mientras tanto se cambió de punto, el bloque ya no está en pantalla y no se toca.
+        if (bloque.isConnected) texto.textContent = contenido;
+    } catch (error) {
+        console.warn('Transcripción no disponible:', item.transcriptUrl, error);
+        if (bloque.isConnected) texto.textContent = 'La transcripción no está disponible.';
+    }
 }
 
 
@@ -2099,6 +2179,7 @@ window.toggleAmbientAudio = toggleAmbientAudio;
 
 window.sonarEspecie = sonarEspecie;
 window.sonarNarracion = sonarNarracion;
+window.alternarTranscripcion = alternarTranscripcion;
 
 window.verModelo3D = verModelo3D;
 

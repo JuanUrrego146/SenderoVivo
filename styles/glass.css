@@ -3253,6 +3253,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
     color: var(--sv-text-dim);
 }
 
+/* Transcripción de la narración: el botón abierto se marca con el color de la marca y el texto se despliega debajo. */
+.ficha-boton-transcripcion[aria-expanded="true"] {
+    background: var(--sv-surface-inset-solid) !important;
+    border-color: var(--sv-primary) !important;
+}
+
+.ficha-transcripcion {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--sv-surface-inset-solid);
+    border: 1px solid var(--sv-surface-border);
+}
+
+.ficha-transcripcion-texto {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--sv-text-muted);
+    white-space: pre-line;
+}
+
 /* ==========================================================================
    HOJAS DEL CELULAR (src/ui/hojasMovil.js)
    En el recorrido del celular el avance y el menú «⋯» salen como hojas desde abajo, de a lo sumo el 60 %
