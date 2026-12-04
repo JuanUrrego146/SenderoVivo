@@ -317,24 +317,19 @@ async function leerProfundidad(url) {
 // iPhone, subía la saturación media de las panorámicas p045, p142 y p006 de 58, 53 y 49 a 91, 79 y 76 y
 // oscurecía las sombras con contraste; esta la deja en 73, 64 y 59, a mitad de camino, y la luminancia
 // media sube de 61,8, 61,0 y 54,6 a 63,6, 62,8 y 56,3 (L de 0 a 100). ?color=0 lo apaga para comparar.
-// 01/12, Juan en una pantalla 4K: «se ve como lavada». Medido en p094 contra los mosaicos publicados: sin el
-// ajuste el visor los reproduce (L media 27,7 frente a 27,6, desviación 19,6 frente a 20,4), así que el espacio
-// de color y el tone mapping están bien; lo que lavaba era la gama 0,92, que aclaraba los medios tonos y
-// levantaba los negros (L media 30,5, percentil 2 de 3,1 a 3,9). Ahora la gama queda en 1 y un contraste leve
-// (1,06 alrededor de 0,25, el tono medio de estas fotos de bosque) devuelve profundidad sin oscurecer: la L media
-// queda igual que la foto (27,7), la desviación sube de 19,9 a 20,9 y el croma de 9,0 a 12,8, como el del 28/11.
-const GRADO = PARAM.get('color') === '0' ? null : { viveza: 0.18, verde: 0.12, azul: 0.14, contraste: 1.06, pivote: 0.25, gama: 1.0 };
-// Filtro de grano y bordes (01/12). Juan vio la foto «como con muchos puntos» en su PC (ventana de 2000 px): el
-// grano viene de los mosaicos (ruido de la cámara reforzado por el enfoque de mosaicos.py), y el enfoque al
-// ampliar que se probó primero lo subía en 4K (ruido en zonas planas de 1,62 a 1,85). Ahora cada punto se
-// compara con sus cuatro vecinos a un píxel de pantalla: si se aparta poco (grano) se acerca a ellos, y solo si
-// es un borde real y la foto se está ampliando se enfoca. Medido en p006, en el 10 % de bloques más planos de
-// la parte de arriba del cuadro: a 2000 x 1008 el ruido baja de 1,71 a 1,25 y en 3840 x 2160 de 1,62 a 1,10,
-// con la fuerza de los bordes un 6 a 8 % menor. ?nitidez=0 lo apaga; ?limpieza, ?umbral0, ?umbral1 y ?enfoque
-// lo ajustan para comparar. En el nivel bajo no va.
+// 04/12, Juan: «puedes volver a la versión inicial cuando te dije que estaba lavado? ahora se ve pesimo». El
+// color es otra vez el del 01/12 (504f0bfc), con la gama 0,92. ?color=nuevo deja, para comparar, el que hubo del
+// 01/12 al 03/12: gama 1 y un contraste leve de 1,06 alrededor de 0,25.
+const GRADO = PARAM.get('color') === '0' ? null
+    : PARAM.get('color') === 'nuevo' ? { viveza: 0.18, verde: 0.12, azul: 0.14, contraste: 1.06, pivote: 0.25, gama: 1.0 }
+    : { viveza: 0.28, verde: 0.16, azul: 0.14, contraste: 1.0, pivote: 0.42, gama: 0.92 };
+// Filtro de grano y bordes, apagado desde el 04/12 como en la versión del 01/12; ?filtro=1 lo enciende para
+// comparar (nunca en el nivel bajo). Cada punto se compara con sus cuatro vecinos a un píxel de pantalla: si se
+// aparta poco (grano) se acerca a ellos, y solo si es un borde real y la foto se está ampliando se enfoca.
+// ?limpieza, ?umbral0, ?umbral1 y ?enfoque lo ajustan.
 const NUM = (k, def) => (PARAM.has(k) && Number.isFinite(Number(PARAM.get(k))) ? Number(PARAM.get(k)) : def);
 const FILTRO = { limpieza: NUM('limpieza', 0.3), umbral0: NUM('umbral0', 0.04), umbral1: NUM('umbral1', 0.1), nitidez: NUM('enfoque', 0.5) };
-const NITIDEZ = PARAM.get('nitidez') === '0' || BAJO ? 0 : 1;
+const NITIDEZ = PARAM.get('filtro') === '1' && !BAJO ? 1 : 0;
 function conGrado(mat) {
     if (!GRADO && !NITIDEZ) return mat;
     const f = (x) => x.toFixed(3);
@@ -380,10 +375,10 @@ function conGrado(mat) {
     return mat;
 }
 
-// Formato de las fotos (01/12): WebP de calidad 90. Frente al JPEG 85 de antes da unos 3 dB más de fidelidad con
-// un peso parecido (medido en p006 y p094, scripts/v2-panoramas/prueba_limpieza.py). Safari lo lee desde iOS 14.
+// Formato de las fotos: los JPEG de calidad 85 del 28/11, los de la versión del 01/12 (504f0bfc), a pedido de Juan
+// el 04/12.
 function foto(ruta, preparar = null, señal = null) {
-    return textura(`${ruta}.webp`, preparar, señal);
+    return textura(`${ruta}.jpg`, preparar, señal);
 }
 function texturaN1(p, m) {
     return foto(`${p.dir}n1_${m.c}_${m.r}`, null, p.señal);
@@ -1346,7 +1341,7 @@ async function iniciar() {
                 `centro: mosaico ${c},${r} en ${nivel} (${NIVEL_PX[nivel]})`,
                 `px por grado: foto ${(NIVEL_PX[nivel] / 360).toFixed(1)} · pantalla ${(lienzoGL.width / hfov).toFixed(1)} (campo ${hfov.toFixed(0)}°)`,
                 `deviceMemory ${navigator.deviceMemory ?? 'no lo da'} · núcleos ${navigator.hardwareConcurrency ?? 'no lo da'}`,
-                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${GRADO ? 'ajustado' : 'sin ajuste'}`,
+                `texturas ${mem.gpuMB} MB · n0 ${mem.n0} · n1 ${mem.n1} · color ${!GRADO ? 'sin ajuste' : PARAM.get('color') === 'nuevo' ? 'nuevo' : 'del 01/12'}${NITIDEZ ? ' · filtro' : ''}`,
                 `parada ${actual.id}`,
             ].join('\n');
         };
